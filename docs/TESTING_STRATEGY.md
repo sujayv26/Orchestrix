@@ -625,6 +625,8 @@ Adjust targets based on implementation risk and justified exclusions.
 
 ## 23. CI testing workflow
 
+The initial workflow in Milestone 1.2 runs backend lint, formatting, types and database-free tests. The database and migration steps in this diagram apply from Milestone 1.3.
+
 ```mermaid
 flowchart TD
     Change["Complete a logical change"] --> Local["Run relevant local tests"]

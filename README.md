@@ -286,6 +286,8 @@ For Linux or macOS, use `uv run --locked ruff` for Ruff and `uv run --locked pyt
 
 The locked direct dependencies verified on Python 3.11.16 were FastAPI 0.168.3, Uvicorn 0.58.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, pytest 9.2.0, HTTPX 0.29.0, pytest-cov 7.1.0, Ruff 0.17.8 and mypy 2.5.0. `backend/uv.lock` pins the full dependency graph.
 
+[Backend CI](.github/workflows/backend-ci.yml) installs from the lockfile and runs dependency compatibility checks, Ruff, mypy and pytest on Python 3.11. The workflow covers backend changes and uses no database service at this milestone.
+
 ## Engineering principles
 
 - Modular and maintainable architecture.
