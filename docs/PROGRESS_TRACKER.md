@@ -112,12 +112,14 @@ Milestone 1.1 is completed and owner-approved. Bootstrap commit `38360162daa642d
 - [x] Initialize FastAPI with a reserved /api/v1 business router.
 - [x] Implement validated application settings and local OpenAPI.
 - [x] Implement root health and application readiness probes.
-- [ ] Establish structured logging.
+- [x] Establish structured logging, per-request correlation and safe error handling.
 - [ ] Configure initial automated checks.
 
 - [ ] Add initial database-free backend CI. PostgreSQL and migration checks are reserved for Milestone 1.3.
 
 The first backend increment passed 8 tests, Ruff lint and formatting, mypy and dependency compatibility checks. A live Uvicorn smoke check returned HTTP 200 from health, readiness, Swagger UI and the OpenAPI schema. Readiness checks completed application startup only.
+
+The observability increment passed 12 tests and the same static and dependency checks. It verified correlated logs and safe 404, 405, 422, 500 and 503 responses. A second Uvicorn smoke run confirmed the response and structured logging behavior.
 
 ### Milestone 1.3: Database foundation
 

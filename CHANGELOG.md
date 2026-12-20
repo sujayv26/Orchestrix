@@ -29,6 +29,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 - Contribution guidelines.
 - Initial changelog structure.
 - Initialized FastAPI with validated environment settings, root liveness and readiness probes, and local OpenAPI documentation.
+- Added structured request logs, server-generated correlation IDs and consistent, redacted API error responses.
 
 ### Changed
 

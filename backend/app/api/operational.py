@@ -5,6 +5,8 @@ from typing import Literal
 from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel
 
+from app.api.errors import ErrorEnvelope
+
 router = APIRouter(tags=["operations"])
 
 
@@ -24,12 +26,9 @@ async def health() -> Liveness:
     return Liveness()
 
 
-@router.get("/ready")
+@router.get("/ready", responses={503: {"model": ErrorEnvelope}})
 async def ready(request: Request) -> Readiness:
     """Check application startup. Database checks are added in Milestone 1.3."""
     if not request.app.state.started:
-        raise HTTPException(
-            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-            detail="Application startup has not completed.",
-        )
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
     return Readiness(checks={"application": "ready"})

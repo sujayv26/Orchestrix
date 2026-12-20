@@ -269,6 +269,8 @@ On Linux or macOS use `uv run --locked python -m uvicorn app.main:create_app --f
 
 The future business API router reserves `/api/v1`. Settings use the `ORCHESTRIX_` prefix and can be set through the environment or `backend/.env`.
 
+The application writes JSON operational logs with a server-generated correlation ID, route template, HTTP status and duration. The same ID is returned in `X-Correlation-ID`. API errors use the documented error envelope and omit credentials, rejected input and internal exception details. The local server command disables Uvicorn access logging to avoid recording full request URLs alongside those structured logs.
+
 ### Backend checks
 
 Run from `backend` in a second terminal:

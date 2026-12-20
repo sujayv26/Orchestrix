@@ -461,6 +461,8 @@ Use structured errors:
 
 Do not expose internal stack traces, database connection information or confidential payloads.
 
+The backend foundation returns `X-Correlation-ID` on responses, including handled errors. The backend generates the identifier and includes it in the corresponding structured operational log. Request validation errors return HTTP 422 with `VALIDATION_ERROR` and an error count, without echoing rejected values. Unexpected request failures return HTTP 500 with `INTERNAL_ERROR` and a generic message.
+
 Health-check endpoints and standard protocol responses may use explicitly documented alternative formats.
 
 ## 18. HTTP status codes
@@ -558,7 +560,7 @@ For approval, match proposal, authenticated reviewer and original version precon
 | GET | /health | Application liveness |
 | GET | /ready | Application readiness |
 
-These paths are at the root, outside /api/v1. Readiness includes required database connectivity and remains independent of optional provider availability.
+These paths are at the root, outside /api/v1. In Milestone 1.2, /ready checks completed application startup and returns HTTP 503 with SERVICE_UNAVAILABLE outside the ready lifecycle. Database connectivity joins the readiness check during Milestone 1.3. Optional provider availability remains outside standard readiness.
 
 Operational endpoints must not expose credentials, private documents or internal configuration.
 
