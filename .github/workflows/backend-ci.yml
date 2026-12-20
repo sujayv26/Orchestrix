@@ -6,11 +6,13 @@ on:
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
+      - "compose.yaml"
   pull_request:
     branches: [main]
     paths:
       - "backend/**"
       - ".github/workflows/backend-ci.yml"
+      - "compose.yaml"
 
 permissions:
   contents: read
@@ -24,6 +26,9 @@ jobs:
         working-directory: backend
     env:
       ORCHESTRIX_ENVIRONMENT: testing
+      ORCHESTRIX_TEST_DATABASE_HOST: 127.0.0.1
+      ORCHESTRIX_TEST_DATABASE_PORT: "15433"
+      ORCHESTRIX_TEST_DATABASE_USER: orchestrix_test
       UV_PYTHON_DOWNLOADS: never
     steps:
       - name: Check out source
@@ -47,5 +52,26 @@ jobs:
         run: uv run --no-sync ruff format --check .
       - name: Type check
         run: uv run --no-sync python -m mypy
-      - name: Run backend tests
-        run: uv run --no-sync python -m pytest --cov=app --cov-report=term-missing
+      - name: Start disposable PostgreSQL service
+        id: postgres
+        run: |
+          password="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
+          printf '::add-mask::%s\n' "$password"
+          export ORCHESTRIX_TEST_DATABASE_PASSWORD="$password"
+          printf 'ORCHESTRIX_TEST_DATABASE_PASSWORD=%s\n' "$password" >> "$GITHUB_ENV"
+          printf 'ORCHESTRIX_DATABASE_PASSWORD=%s\n' "$password" >> "$GITHUB_ENV"
+          docker compose -f ../compose.yaml --profile test up --wait --wait-timeout 60 postgres-test
+      - name: Apply and check migrations
+        env:
+          ORCHESTRIX_DATABASE_HOST: 127.0.0.1
+          ORCHESTRIX_DATABASE_PORT: "15433"
+          ORCHESTRIX_DATABASE_NAME: orchestrix_test
+          ORCHESTRIX_DATABASE_USER: orchestrix_test
+        run: |
+          uv run --no-sync python -m alembic upgrade head
+          uv run --no-sync python -m alembic check
+      - name: Run backend and PostgreSQL integration tests with coverage
+        run: uv run --no-sync python -m pytest --require-postgres --cov=app --cov-report=term-missing
+      - name: Stop disposable PostgreSQL service
+        if: ${{ always() && steps.postgres.outcome == 'success' }}
+        run: docker compose -f ../compose.yaml --profile test stop postgres-test

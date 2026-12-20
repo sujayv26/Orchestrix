@@ -37,7 +37,7 @@ Managers and contributors may make authorized manual task and dependency edits. 
 
 ### FR-01: Authentication and authorization
 
-- User authentication and session management.
+- Local email and password authentication with Argon2id and server-managed opaque browser sessions.
 - Role-based access control.
 - Protected API endpoints.
 - Workspace-specific authorization.
@@ -278,7 +278,6 @@ Coverage for all functional and non-functional requirements is planned in [Testi
 ## 12. Constraints and open decisions
 
 - LLM and embedding provider selection.
-- Authentication provider selection.
 - Hosting platform selection.
 - Working-calendar and scheduling conventions.
 - AI usage budget and document retention policies.

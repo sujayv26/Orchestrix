@@ -8,9 +8,9 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Phase 1, Milestone 1.2 — Backend Setup.
+**Current stage:** Phase 1, Milestone 1.3 — Database Foundation.
 
-The approved documentation baseline is in place. The implemented backend currently provides validated settings, application liveness and readiness, and local API documentation.
+The backend implements application liveness, PostgreSQL readiness, local OpenAPI, five foundational tables and repeatable synthetic fixtures.
 
 All features described below represent planned capabilities unless explicitly marked as implemented.
 
@@ -143,7 +143,7 @@ flowchart LR
 | CI/CD | GitHub Actions |
 | Version control | Git, Conventional Commits |
 
-The final LLM provider, authentication mechanism and hosting platform remain subject to selection.
+The planned authentication uses local email and passwords, Argon2id and server-managed browser sessions. The LLM provider and hosting platform remain open.
 
 ## Development roadmap
 
@@ -233,12 +233,23 @@ Additional application source directories will be introduced during their approv
 
 ### Windows PowerShell
 
-Use CPython 3.11 and uv. The verified setup used CPython 3.11.16 and uv 0.12.5. From the repository root:
+Use CPython 3.11, uv and a running Docker engine with Compose. The verified setup used CPython 3.11.16 and uv 0.12.5. From the repository root, copy the environment template once and fill in both database password fields with distinct random values:
+
+```powershell
+Copy-Item backend/.env.example backend/.env
+notepad backend/.env
+docker compose --env-file backend/.env up --wait postgres
+```
+
+The ignored `backend/.env` file is read by Compose and the backend. The development service stores data in the `postgres_data` volume. With the default settings it listens on `127.0.0.1:15432`. Change the port in `backend/.env` if Windows has reserved it.
+
+From the repository root, install dependencies and start the API:
 
 ```powershell
 Set-Location backend
 uv sync --locked --python 3.11
-Copy-Item .env.example .env   # Optional. Run once if .env does not exist.
+.\.venv\Scripts\python.exe -m alembic upgrade head
+.\.venv\Scripts\python.exe -m app.seed   # Optional synthetic demo data
 .\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
@@ -258,12 +269,27 @@ Set-Location backend
 uv sync --locked --no-binary-package mypy --reinstall-package mypy
 ```
 
-On Linux or macOS use `uv run --locked python -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log` from `backend`.
+On Linux or macOS, run `uv run --locked python -m alembic upgrade head`, optionally run `uv run --locked python -m app.seed`, then start Uvicorn with the same module and flags from `backend`.
+
+### Linux container on Windows
+
+Use this PowerShell setup from the repository root if Windows Application Control blocks Psycopg's bundled DLL. It runs the same uv lockfile in Linux with access to both PostgreSQL services over the Compose network.
+
+```powershell
+docker compose --env-file backend/.env --profile test up --wait postgres postgres-test
+$backendPath = (Resolve-Path backend).Path
+docker run --detach --name orchestrix-backend-local --network orchestrix_default --publish 127.0.0.1:8000:8000 --mount "type=bind,source=$backendPath,target=/src,readonly" --workdir /src --env UV_PROJECT_ENVIRONMENT=/opt/venv --env PYTHONDONTWRITEBYTECODE=1 --env ORCHESTRIX_DATABASE_HOST=postgres --env ORCHESTRIX_DATABASE_PORT=5432 --env ORCHESTRIX_TEST_DATABASE_HOST=postgres-test --env ORCHESTRIX_TEST_DATABASE_PORT=5432 python:3.11-slim-bookworm sleep infinity
+docker exec orchestrix-backend-local python -m pip install uv==0.12.5
+docker exec orchestrix-backend-local uv sync --locked
+docker exec orchestrix-backend-local uv run --no-sync python -m alembic upgrade head
+docker exec orchestrix-backend-local uv run --no-sync python -m app.seed
+docker exec orchestrix-backend-local uv run --no-sync python -m uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000 --no-access-log
+```
 
 | Local endpoint | Behavior |
 |---|---|
 | [`GET /health`](http://127.0.0.1:8000/health) | Process liveness |
-| [`GET /ready`](http://127.0.0.1:8000/ready) | Application startup readiness. Database connectivity checks begin in Milestone 1.3. |
+| [`GET /ready`](http://127.0.0.1:8000/ready) | Application startup and PostgreSQL connectivity. Returns HTTP 503 when the database is unavailable. |
 | [Swagger UI](http://127.0.0.1:8000/docs) | API documentation in the local environment |
 | [`GET /openapi.json`](http://127.0.0.1:8000/openapi.json) | Local OpenAPI schema |
 
@@ -273,20 +299,31 @@ The application writes JSON operational logs with a server-generated correlation
 
 ### Backend checks
 
-Run from `backend` in a second terminal:
+From the repository root, start the separate, disposable PostgreSQL test service, then run the backend checks:
 
 ```powershell
+docker compose --env-file backend/.env --profile test up --wait postgres-test
+Set-Location backend
 .\.venv\Scripts\ruff.exe check .
 .\.venv\Scripts\ruff.exe format --check .
 .\.venv\Scripts\python.exe -m mypy
-.\.venv\Scripts\python.exe -m pytest --cov=app --cov-report=term-missing
+.\.venv\Scripts\python.exe -m pytest --require-postgres --cov=app --cov-report=term-missing
 ```
 
-For Linux or macOS, use `uv run --locked ruff` for Ruff and `uv run --locked python -m` for mypy and pytest.
+For the Linux container setup, run these checks from the repository root:
 
-The locked direct dependencies verified on Python 3.11.16 were FastAPI 0.168.3, Uvicorn 0.58.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, pytest 9.2.0, HTTPX 0.29.0, pytest-cov 7.1.0, Ruff 0.17.8 and mypy 2.5.0. `backend/uv.lock` pins the full dependency graph.
+```powershell
+docker exec orchestrix-backend-local uv run --no-sync ruff check . --no-cache
+docker exec orchestrix-backend-local uv run --no-sync ruff format --check . --no-cache
+docker exec orchestrix-backend-local uv run --no-sync python -m mypy --cache-dir /tmp/orchestrix-mypy
+docker exec --env COVERAGE_FILE=/tmp/orchestrix-coverage orchestrix-backend-local uv run --no-sync python -m pytest -o cache_dir=/tmp/orchestrix-pytest --require-postgres --cov=app --cov-report=term-missing
+```
 
-[Backend CI](.github/workflows/backend-ci.yml) installs from the lockfile and runs dependency compatibility checks, Ruff, mypy and pytest on Python 3.11. The workflow covers backend changes and uses no database service at this milestone.
+On Linux or macOS with a native Python install, use `uv run --locked ruff` for Ruff and `uv run --locked python -m` for mypy and pytest. To run unit tests only, pass `--ignore=tests/integration`. The full suite creates and drops randomly named scratch databases inside the dedicated test service.
+
+The PostgreSQL foundation uses PostgreSQL 17.12, SQLAlchemy 2.0.59, Alembic 1.20.1 and Psycopg 3.3.10. `backend/uv.lock` pins the complete Python dependency graph.
+
+[Backend CI](.github/workflows/backend-ci.yml) installs from the lockfile and runs dependency compatibility checks, Ruff and mypy on Python 3.11. The workflow starts disposable PostgreSQL, applies and checks migrations, and requires the PostgreSQL suite when running pytest and reporting coverage.
 
 ## Engineering principles
 

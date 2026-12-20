@@ -10,7 +10,7 @@ The API provides controlled access to authentication, workspaces, projects, task
 
 - Business endpoints use /api/v1. All business paths shown below are relative to it. The root operational exceptions are GET /health and GET /ready.
 - Communication format: JSON.
-- Authentication: approved session or token-based authentication.
+- Authentication: local email and password with server-managed opaque browser sessions.
 - Data validation: Pydantic.
 - Entity identifiers: UUID.
 - Timestamp format: ISO 8601 with timezone information.
@@ -38,7 +38,7 @@ Destructive operations must follow documented retention and deletion policies.
 
 ## 4. Authentication endpoints
 
-These endpoints describe the required capabilities. Final routes and credential schemas depend on the selected authentication mechanism.
+The planned Milestone 1.4 routes use local email and password. Successful login issues a server-managed opaque session identifier in a browser cookie. Deployed cookies use `HttpOnly`, `Secure`, and `SameSite` with CSRF protection for state-changing requests. Logout revokes the session. Workspace permissions are evaluated server-side.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -537,7 +537,7 @@ Filters must not bypass authorization or expose inaccessible resources.
 - Apply role-based permissions.
 - Validate UUID identifiers and request payloads.
 - Restrict cross-origin requests.
-- Apply CSRF protection when required by the selected authentication mechanism.
+- Apply CSRF protection to state-changing requests authenticated by the browser session cookie.
 - Implement appropriate rate limits.
 - Enforce maximum payload sizes.
 - Protect sensitive AI and integration endpoints.
@@ -560,7 +560,7 @@ For approval, match proposal, authenticated reviewer and original version precon
 | GET | /health | Application liveness |
 | GET | /ready | Application readiness |
 
-These paths are at the root, outside /api/v1. In Milestone 1.2, /ready checks completed application startup and returns HTTP 503 with SERVICE_UNAVAILABLE outside the ready lifecycle. Database connectivity joins the readiness check during Milestone 1.3. Optional provider availability remains outside standard readiness.
+These paths are at the root, outside `/api/v1`. `/health` checks process liveness. `/ready` returns HTTP 200 with `status: ready` and `application` and `database` checks after startup and a successful PostgreSQL `SELECT 1`. It returns HTTP 503 with `SERVICE_UNAVAILABLE` when startup or PostgreSQL connectivity is unavailable. The database probe has a three-second request deadline. Optional AI providers are outside standard readiness.
 
 Operational endpoints must not expose credentials, private documents or internal configuration.
 

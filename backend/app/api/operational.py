@@ -6,6 +6,7 @@ from fastapi import APIRouter, HTTPException, Request, status
 from pydantic import BaseModel
 
 from app.api.errors import ErrorEnvelope
+from app.core.database import Database
 
 router = APIRouter(tags=["operations"])
 
@@ -28,7 +29,8 @@ async def health() -> Liveness:
 
 @router.get("/ready", responses={503: {"model": ErrorEnvelope}})
 async def ready(request: Request) -> Readiness:
-    """Check application startup. Database checks are added in Milestone 1.3."""
-    if not request.app.state.started:
+    """Check completed application startup and required PostgreSQL connectivity."""
+    database: Database | None = request.app.state.database
+    if not request.app.state.started or database is None or not await database.is_ready():
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
-    return Readiness(checks={"application": "ready"})
+    return Readiness(checks={"application": "ready", "database": "ready"})

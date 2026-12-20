@@ -100,9 +100,11 @@ API routes must not contain complex business logic or directly orchestrate uncon
 
 ### 6.1 Authentication service
 
-- Authenticate users.
-- Manage authenticated sessions or tokens.
+- Authenticate local users by normalized email and an Argon2id password hash.
+- Manage revocable opaque sessions server-side and send the session identifier in a secure browser cookie.
 - Resolve current user identity.
+
+Milestone 1.3 supplies the identity schema with optional future provider identifiers. Milestone 1.4 implements credentials and sessions.
 
 ### 6.2 Authorization service
 
@@ -212,6 +214,10 @@ Responsibilities:
 Use SQLAlchemy for persistence and Alembic for schema migrations.
 
 Application services define business rules. Repositories handle persistence rather than owning business decisions.
+
+Milestone 1.3 uses synchronous SQLAlchemy and Psycopg for request sessions, migrations and seeding. This keeps transaction ownership explicit in ordinary Python context managers and uses the same driver in development and CI. Use synchronous handlers or dependencies for future blocking database operations. The asynchronous readiness endpoint dispatches its synchronous probe to a worker thread and bounds its wait.
+
+The FastAPI lifespan owns the engines and disposes them during shutdown. Request dependencies close each session and roll back uncommitted work. Application services define write boundaries with `session.begin()`. Repositories may flush changes and leave commits to the service transaction.
 
 ## 8. AI architecture
 

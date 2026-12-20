@@ -30,10 +30,15 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 - Initial changelog structure.
 - Initialized FastAPI with validated environment settings, root liveness and readiness probes, and local OpenAPI documentation.
 - Added structured request logs, server-generated correlation IDs and consistent, redacted API error responses.
+- Added a local PostgreSQL Compose setup and scoped SQLAlchemy sessions.
+- Added Alembic revision `20261220_0001` for users, workspaces, memberships, projects and tasks, with PostgreSQL integration tests for constraints and rollback.
+- Added repeatable development fixtures for two workspaces, three credentialless identities and four e-commerce tasks.
+- Added disposable PostgreSQL migration and integration checks to Backend CI.
 
 ### Changed
 
 - Aligned the planning baseline with the approved audit corrections for workspace administration, project versioning, proposal revisions, evidence lifecycle, MVP scope, validation coverage and release governance.
+- Extended application readiness to check PostgreSQL connectivity.
 
 ### Fixed
 
@@ -46,8 +51,8 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ## Project release status
 
-- Current stage: Phase 1, Milestone 1.2 — Backend Setup.
-- Application implementation: Local backend foundation.
+- Current stage: Phase 1, Milestone 1.3 — Database Foundation.
+- Application implementation: Backend and database foundations.
 - Published application releases: None.
 - Deployment status: Not deployed.
 - Measured performance benchmarks: Not available.

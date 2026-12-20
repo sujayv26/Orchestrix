@@ -30,10 +30,10 @@ Authentication establishes the identity of a user.
 
 Requirements:
 
-- Use a secure session or token-based authentication mechanism.
+- Use local email and password credentials and server-managed, revocable opaque sessions.
 - Use established authentication libraries.
 - Never store plaintext passwords.
-- Use an appropriate password-hashing algorithm such as Argon2id if local passwords are supported.
+- Hash local passwords with Argon2id using an established library.
 - Protect authentication endpoints through rate limiting.
 - Support appropriate session expiration and revocation.
 - Invalidate applicable authenticated sessions on logout.
@@ -41,9 +41,9 @@ Requirements:
 - Avoid account enumeration through authentication errors.
 - Store authentication credentials securely.
 
-The final authentication approach remains an open technical decision.
+Set `HttpOnly`, `Secure` and an appropriate `SameSite` policy on deployed session cookies. Protect state-changing requests against CSRF. Authorize each protected request against the user's current workspace membership and separate administrator grant.
 
-If cookie-based authentication is selected, configure appropriate HttpOnly, Secure and SameSite settings and implement relevant CSRF protection.
+Milestone 1.3 persists identities and membership attributes. A missing hash disables local sign-in for that identity. Milestone 1.4 implements credential verification, cookie issuance, revocation and enforcement. Provider identifiers allow future external integration.
 
 ## 4. Authorization and RBAC
 
@@ -508,7 +508,6 @@ A release must be blocked if:
 
 ## 28. Open security decisions
 
-- Final authentication mechanism.
 - Optional per-document permissions if justified after the inherited MVP model.
 - Session and token expiration policies.
 - Production credential management.

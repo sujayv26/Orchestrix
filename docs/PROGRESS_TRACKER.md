@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 1 — Backend foundation.
-- Current milestone: Milestone 1.2 — Backend setup. This is the only authorized development milestone.
-- Application implementation: Backend setup in progress.
+- Current milestone: Milestone 1.3 — Database foundation. This is the authorized development milestone.
+- Application implementation: Backend foundation complete. Database foundation implemented and locally verified.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -121,22 +121,31 @@ The first backend increment passed 8 tests, Ruff lint and formatting, mypy and d
 
 The observability increment passed 12 tests and the same static and dependency checks. It verified correlated logs and safe 404, 405, 422, 500 and 503 responses. A second Uvicorn smoke run confirmed the response and structured logging behavior.
 
-Verified foundation and observability pushes at `8b334fdf13536353727f61edb72fb63f5442061c` and `a637c3353daa2fa12cc26d944b5205b52c30a495` on the authorized feature branch. The CI workflow is configured. Its hosted run and this increment's push are verified separately from the source commit.
+Milestone 1.2 is completed and owner-approved. The [PR #1 backend check](https://github.com/sujayv26/Orchestrix/actions/runs/50615678088) passed at `ce409ef468a8570913a61c333cdc6b9e29253410`. Verified merge commit `d23323ba870154675f89b7ff55123f9896d50242` on remote `main` and fast-forwarded local `main` to it. The merge preserves the three backend foundation commits.
 
 ### Milestone 1.3: Database foundation
 
-- [ ] Configure PostgreSQL.
-- [ ] Configure SQLAlchemy.
-- [ ] Configure Alembic.
-- [ ] Implement approved foundational models.
-- [ ] Create initial migrations.
-- [ ] Establish dedicated test database.
-- [ ] Implement reproducible seed fixtures.
-- [ ] Verify migrations and constraints.
+- [x] Configure separate local PostgreSQL services for persistent development and disposable tests.
+- [x] Configure SQLAlchemy sessions and the database readiness query.
+- [x] Configure Alembic.
+- [x] Implement approved foundational models.
+- [x] Create initial migration `20261220_0001`.
+- [x] Establish dedicated test database.
+- [x] Implement reproducible seed fixtures.
+- [x] Verify migrations and constraints.
+- [x] Configure PostgreSQL migration and integration checks in Backend CI.
+
+The connection increment brings up PostgreSQL 17.12 on distinct local development and test ports. The existing suite passed 17 tests. A Linux-container smoke run verified readiness with a working connection, HTTP 503 with invalid credentials, and independent liveness. Windows Application Control blocked the native Psycopg binary, so live database validation uses Linux with the same uv lockfile.
+
+Revision `20261220_0001` reached head on the development database. The disposable PostgreSQL suite verified a fresh upgrade, index presence, scope and integrity constraints, downgrade, re-upgrade and metadata parity. The model and migration increment passed 45 tests with 98% application line coverage, plus Ruff lint and formatting and mypy.
+
+The development seed ran twice and left 3 synthetic identities, 2 workspaces, 4 memberships, 1 project and 4 tasks, with 0 password hashes. The integration test verifies that a repeat preserves task edits. The full local suite passed 46 tests with 94% application line coverage. Uvicorn returned HTTP 200 from both operational probes against the development database.
+
+Backend CI uses the disposable Compose service and a run-specific masked password. The hosted branch and pull request results are recorded by the workflow. Milestone 1.4 needs a separate owner approval following review of the database foundation.
 
 ### Milestone 1.4: Authentication and authorization
 
-- [ ] Finalize authentication mechanism.
+- [x] Approve local email and password authentication with Argon2id and server-managed opaque cookie sessions.
 - [ ] Implement user authentication.
 - [ ] Implement workspace memberships.
 - [ ] Establish administration permission model.
@@ -390,9 +399,9 @@ Update this table when approved functional requirements change.
 
 | Test category | Status |
 |---|---|
-| Backend unit tests | NOT RUN |
-| Database integration tests | NOT RUN |
-| API tests | NOT RUN |
+| Backend unit tests | PASSED locally |
+| Database integration tests | PASSED locally on PostgreSQL 17.12 |
+| API tests | PASSED locally for health, readiness, errors and request correlation |
 | Graph algorithm tests | NOT RUN |
 | Approval concurrency tests | NOT RUN |
 | Security tests | NOT RUN |
@@ -432,7 +441,7 @@ Link detailed results to verified evaluation artifacts.
 |---|---|---|---|
 | DEC-01 | Private sujayv26/Orchestrix repository and main default branch | Phase 1 | CONFIRMED |
 | DEC-02 | Git author identity and reviewed merge commits by default | Phase 1 | CONFIRMED |
-| DEC-03 | Final authentication mechanism | Authentication milestone | OPEN |
+| DEC-03 | Local passwords with Argon2id and server-managed opaque cookie sessions | Identity schema in 1.3, authentication workflows in 1.4 | APPROVED |
 | DEC-04 | Separate administrator grant and workspace permission model | Authentication milestone | APPROVED DESIGN |
 | DEC-05 | Scheduling calendar conventions | Scheduling milestone | OPEN |
 | DEC-06 | LLM provider and model | AI integration | OPEN |

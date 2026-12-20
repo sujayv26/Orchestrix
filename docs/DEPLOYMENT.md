@@ -48,6 +48,8 @@ Use Docker Compose where appropriate to coordinate local services:
 
 Begin with the minimum services required by the current development phase.
 
+Milestone 1.3 uses the root `compose.yaml` to run PostgreSQL 17. The development service binds `127.0.0.1:15432` and stores its data in a named volume. The test profile runs a separate instance on `127.0.0.1:15433` with in-memory storage. Set distinct passwords in the ignored `backend/.env` file. The backend and developer tools run in the local uv environment.
+
 Do not introduce background workers before they are justified.
 
 ```mermaid
@@ -185,7 +187,7 @@ Trigger CI for relevant branch pushes and pull requests. Start backend checks an
 
 ### Backend CI stages
 
-Milestone 1.2 runs the Python setup, locked dependency install, static checks and database-free tests. Include the disposable PostgreSQL service and migration stages below starting in Milestone 1.3.
+Milestone 1.3 uses the same digest-pinned Compose test service in development and GitHub Actions. CI generates and masks a new password for each run and starts the test service on the runner's loopback interface. It applies migrations before running the mandatory integration suite and discards the service's in-memory data on stop.
 
 1. Check out repository.
 2. Configure approved Python version.
@@ -355,6 +357,8 @@ Purpose: Confirm that the application process is operational.
 GET /ready
 
 Purpose: Confirm that the application is ready to serve requests, including required database connectivity.
+
+The readiness probe uses a fresh, non-pooled PostgreSQL connection and a single `SELECT 1`. It allows two seconds for the driver to connect and one second for PostgreSQL to execute a statement. The HTTP request waits at most three seconds for the entire database probe.
 
 Requirements:
 

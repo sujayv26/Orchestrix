@@ -230,6 +230,8 @@ Verify:
 
 Use disposable PostgreSQL test environments rather than production data.
 
+The Milestone 1.3 tests create databases from the empty PostgreSQL template on the dedicated test service and drop only the randomly named databases they created. To require the suite, run `python -m pytest --require-postgres` from `backend` through the locked Python environment. The migration test verifies upgrade from empty, downgrade, re-upgrade and Alembic metadata parity. Additional tests exercise the real database constraints, rollback, session cleanup, fixtures and readiness.
+
 ## 10. API testing
 
 Test every implemented API against API_CONTRACT.md.
@@ -625,7 +627,7 @@ Adjust targets based on implementation risk and justified exclusions.
 
 ## 23. CI testing workflow
 
-The initial workflow in Milestone 1.2 runs backend lint, formatting, types and database-free tests. The database and migration steps in this diagram apply from Milestone 1.3.
+The backend workflow runs locked dependency installation, static checks, disposable PostgreSQL setup, migration validation and the required pytest suite with a line coverage report.
 
 ```mermaid
 flowchart TD

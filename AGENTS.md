@@ -114,9 +114,9 @@ Identify conflicts, explain their consequences and request clarification when im
 
 ## 7. Current development restriction
 
-The project owner approved and accepted Milestone 1.1. Phase 1, Milestone 1.2 — Backend Setup is now the only authorized development milestone.
+The project owner approved Milestones 1.1 and 1.2. Phase 1, Milestone 1.3 — Database Foundation is the authorized development milestone.
 
-Work on `feat/backend-foundation` under the standing feature-branch authorization. Limit implementation to the isolated Python environment, minimal FastAPI structure, configuration, health and readiness, logging, errors, tests, CI and milestone documentation. Database models and migrations, authentication, domain features, AI, frontend and deployment remain outside the authorized scope. Milestone 1.3 requires separate owner approval.
+Work on `feat/database-foundation` under the standing feature-branch authorization. Scope includes PostgreSQL, database configuration, sessions, the five foundational models, migrations, synthetic seed data, database readiness, tests, CI and milestone documentation. Milestone 1.4 requires separate owner approval before implementing authentication or authorization workflows.
 
 ## 8. Development phase control
 

@@ -1,0 +1,181 @@
+"""Foundational SQLAlchemy mappings and PostgreSQL constraints."""
+
+from datetime import datetime
+from uuid import UUID
+
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    ForeignKeyConstraint,
+    Index,
+    MetaData,
+    String,
+    Text,
+    UniqueConstraint,
+    false,
+    func,
+    text,
+    true,
+)
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
+
+
+class Base(DeclarativeBase):
+    """Declarative model registry used by Alembic."""
+
+    metadata = MetaData(naming_convention={"pk": "pk_%(table_name)s"})
+
+
+class EntityTimestamps:
+    """Database-generated creation times and ORM-managed update times."""
+
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
+    )
+
+
+class User(EntityTimestamps, Base):
+    __tablename__ = "users"
+    __table_args__ = (
+        UniqueConstraint("email", name="uq_users_email"),
+        UniqueConstraint("auth_provider", "external_subject", name="uq_users_external_identity"),
+        CheckConstraint(
+            "email <> '' AND email = lower(btrim(email))", name="ck_users_email_normalized"
+        ),
+        CheckConstraint(
+            "password_hash IS NULL OR starts_with(password_hash, '$argon2id$')",
+            name="ck_users_argon2id_hash",
+        ),
+        CheckConstraint(
+            "(auth_provider IS NULL AND external_subject IS NULL) OR "
+            "(auth_provider IS NOT NULL AND external_subject IS NOT NULL "
+            "AND btrim(auth_provider) <> '' AND btrim(external_subject) <> '')",
+            name="ck_users_external_identity_pair",
+        ),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
+    full_name: Mapped[str] = mapped_column(String(150))
+    email: Mapped[str] = mapped_column(String(255))
+    password_hash: Mapped[str | None] = mapped_column(Text)
+    auth_provider: Mapped[str | None] = mapped_column(String(50))
+    external_subject: Mapped[str | None] = mapped_column(Text)
+    is_active: Mapped[bool] = mapped_column(server_default=true())
+
+
+class Workspace(EntityTimestamps, Base):
+    __tablename__ = "workspaces"
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
+    name: Mapped[str] = mapped_column(String(150))
+    description: Mapped[str | None] = mapped_column(Text)
+    created_by: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", name="fk_workspaces_created_by_users", ondelete="RESTRICT")
+    )
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Membership(Base):
+    __tablename__ = "memberships"
+    __table_args__ = (
+        CheckConstraint("role IN ('manager', 'contributor', 'viewer')", name="ck_memberships_role"),
+        CheckConstraint(
+            "NOT is_workspace_admin OR (role = 'manager' AND revoked_at IS NULL)",
+            name="ck_memberships_active_admin",
+        ),
+        Index("ix_memberships_user_workspace", "user_id", "workspace_id"),
+    )
+
+    workspace_id: Mapped[UUID] = mapped_column(
+        ForeignKey("workspaces.id", name="fk_memberships_workspace", ondelete="RESTRICT"),
+        primary_key=True,
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", name="fk_memberships_user", ondelete="RESTRICT"), primary_key=True
+    )
+    role: Mapped[str] = mapped_column(String(30))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    is_workspace_admin: Mapped[bool] = mapped_column(server_default=false())
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Project(EntityTimestamps, Base):
+    __tablename__ = "projects"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "id", name="uq_projects_workspace_id"),
+        CheckConstraint(
+            "status IN ('planned', 'active', 'on_hold', 'completed', 'archived')",
+            name="ck_projects_status",
+        ),
+        CheckConstraint("version > 0", name="ck_projects_positive_version"),
+        CheckConstraint(
+            "(status = 'archived') = (archived_at IS NOT NULL)", name="ck_projects_archive_state"
+        ),
+        Index("ix_projects_workspace_status", "workspace_id", "status"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
+    workspace_id: Mapped[UUID] = mapped_column(
+        ForeignKey("workspaces.id", name="fk_projects_workspace", ondelete="RESTRICT")
+    )
+    name: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(30))
+    version: Mapped[int] = mapped_column(BigInteger, server_default=text("1"))
+    created_by: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", name="fk_projects_created_by_users", ondelete="RESTRICT")
+    )
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    tasks: Mapped[list["Task"]] = relationship(back_populates="project", passive_deletes="all")
+
+
+class Task(EntityTimestamps, Base):
+    __tablename__ = "tasks"
+    __table_args__ = (
+        UniqueConstraint("project_id", "id", name="uq_tasks_project_id"),
+        ForeignKeyConstraint(
+            ["workspace_id", "project_id"],
+            ["projects.workspace_id", "projects.id"],
+            name="fk_tasks_workspace_project",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["workspace_id", "assigned_to"],
+            ["memberships.workspace_id", "memberships.user_id"],
+            name="fk_tasks_workspace_assignee",
+            ondelete="RESTRICT",
+        ),
+        CheckConstraint(
+            "status IN ('todo', 'in_progress', 'blocked', 'completed', 'cancelled')",
+            name="ck_tasks_status",
+        ),
+        CheckConstraint(
+            "priority IN ('low', 'medium', 'high', 'critical')", name="ck_tasks_priority"
+        ),
+        CheckConstraint("duration_minutes > 0", name="ck_tasks_positive_duration"),
+        Index("ix_tasks_project_status", "project_id", "status"),
+        Index("ix_tasks_project_assignee", "project_id", "assigned_to"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
+    workspace_id: Mapped[UUID]
+    project_id: Mapped[UUID]
+    title: Mapped[str] = mapped_column(String(250))
+    description: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[str] = mapped_column(String(30))
+    priority: Mapped[str] = mapped_column(String(20))
+    assigned_to: Mapped[UUID | None]
+    start_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    duration_minutes: Mapped[int | None]
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    created_by: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", name="fk_tasks_created_by_users", ondelete="RESTRICT")
+    )
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    project: Mapped[Project] = relationship(back_populates="tasks")

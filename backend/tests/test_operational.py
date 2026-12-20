@@ -14,7 +14,10 @@ def anyio_backend() -> str:
     return "asyncio"
 
 
-async def test_liveness_and_readiness_during_lifespan() -> None:
+async def test_liveness_is_independent_of_database_configuration(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("ORCHESTRIX_DATABASE_PASSWORD", raising=False)
     app = create_app(Settings(environment="testing", _env_file=None))
 
     async with (
@@ -26,8 +29,8 @@ async def test_liveness_and_readiness_during_lifespan() -> None:
 
     assert health.status_code == 200
     assert health.json() == {"status": "healthy", "service": "orchestrix-api"}
-    assert ready.status_code == 200
-    assert ready.json() == {"status": "ready", "checks": {"application": "ready"}}
+    assert ready.status_code == 503
+    assert ready.json()["error"]["code"] == "SERVICE_UNAVAILABLE"
     assert not app.state.started
 
 
