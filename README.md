@@ -8,7 +8,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Phase 1, Milestone 1.3 — Database Foundation.
+**Current stage:** Phase 1, Milestone 1.4 — Authentication and Authorization.
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, five foundational tables and repeatable synthetic fixtures.
 
@@ -296,6 +296,24 @@ docker exec orchestrix-backend-local uv run --no-sync python -m uvicorn app.main
 The future business API router reserves `/api/v1`. Settings use the `ORCHESTRIX_` prefix and can be set through the environment or `backend/.env`.
 
 The application writes JSON operational logs with a server-generated correlation ID, route template, HTTP status and duration. The same ID is returned in `X-Correlation-ID`. API errors use the documented error envelope and omit credentials, rejected input and internal exception details. The local server command disables Uvicorn access logging to avoid recording full request URLs alongside those structured logs.
+
+### Provision a local demonstration account
+
+Run the migrations first. For a loopback-only Uvicorn session, set `ORCHESTRIX_AUTH_ALLOW_INSECURE_LOCAL_COOKIES=true` and temporarily set `ORCHESTRIX_AUTH_REGISTRATION_ENABLED=true` in the ignored `backend/.env`. Restart the API, then provision the desired user through the browser API. The following PowerShell example prompts for credentials without storing them in the repository:
+
+```powershell
+$origin = 'http://127.0.0.1:8000'
+$email = Read-Host 'Demo email'
+$name = Read-Host 'Demo display name'
+$credential = [PSCredential]::new($email, (Read-Host 'New password (at least 15 characters)' -AsSecureString))
+$csrf = Invoke-RestMethod "$origin/api/v1/auth/csrf" -SessionVariable demo
+$headers = @{ Origin = $origin; 'X-CSRF-Token' = $csrf.csrf_token }
+$body = @{ full_name = $name; email = $email; password = $credential.GetNetworkCredential().Password } | ConvertTo-Json
+Invoke-RestMethod "$origin/api/v1/auth/register" -WebSession $demo -Headers $headers -Method Post -ContentType 'application/json' -Body $body
+Remove-Variable body, credential
+```
+
+Disable registration again and restart the API after provisioning. Use a new `GET /api/v1/auth/csrf` token before login and after each successful login. Keep browser cookies and send the token in `X-CSRF-Token` on writes. The authenticated user can see their UUID through `GET /api/v1/auth/me` and share it with their workspace administrator. Synthetic seed users have no sign-in credentials. Session, CORS, cookie and throttle settings are documented in [Security](docs/SECURITY.md).
 
 ### Backend checks
 

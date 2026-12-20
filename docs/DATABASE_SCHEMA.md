@@ -61,7 +61,11 @@ Stores application user identities.
 
 Provider and external subject are either both absent or both populated. The pair is unique when populated.
 
-The initial authentication design uses local email and password with Argon2id and server-managed opaque sessions. Normalize and validate email in the identity service. The database enforces normalized uniqueness. An identity with a null hash is ineligible for local sign-in. Seed identities have null hashes. Milestone 1.4 implements password hashing, hash verification and session persistence. The provider fields reserve space for future external identity integrations.
+Local email and password authentication uses Argon2id and server-managed opaque sessions. The identity service lowercases and trims ASCII email addresses. PostgreSQL enforces normalized uniqueness. An identity with a null hash is ineligible for local sign-in. Seed identities have null hashes. Provider fields reserve space for future integrations.
+
+#### Authentication sessions
+
+Revision `20261220_0002` adds `auth_sessions` with a UUID key, restrictive user foreign key, unique 32-byte token digest, UTC creation and activity timestamps, fixed expiration and optional revocation timestamp and reason. The user and expiration indexes support session management. Session tokens remain in the browser cookie. Downgrading this revision removes sessions and requires a fresh login after upgrading.
 
 ### 4.2 workspaces
 

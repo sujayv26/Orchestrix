@@ -49,5 +49,7 @@ def test_production_requires_verified_database_tls(monkeypatch: pytest.MonkeyPat
     assert synthetic_secret not in str(error.value)
 
     monkeypatch.setenv("ORCHESTRIX_DATABASE_SSLMODE", "verify-full")
+    monkeypatch.setenv("ORCHESTRIX_AUTH_CSRF_SECRET", "synthetic-csrf-key-for-testing-settings")
+    monkeypatch.setenv("ORCHESTRIX_AUTH_TRUSTED_ORIGINS", '["https://test.example.com"]')
     settings = Settings(environment="production", _env_file=None)
     assert synthetic_secret not in repr(settings)

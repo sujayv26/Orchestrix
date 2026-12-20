@@ -34,6 +34,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 - Added Alembic revision `20261220_0001` for users, workspaces, memberships, projects and tasks, with PostgreSQL integration tests for constraints and rollback.
 - Added repeatable development fixtures for two workspaces, three credentialless identities and four e-commerce tasks.
 - Added disposable PostgreSQL migration and integration checks to Backend CI.
+- Added Argon2id credentials, opted-in local registration, opaque browser sessions, CSRF validation and authentication throttling.
 
 ### Changed
 
@@ -51,7 +52,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ## Project release status
 
-- Current stage: Phase 1, Milestone 1.3 — Database Foundation.
+- Current stage: Phase 1, Milestone 1.4 — Authentication and Authorization.
 - Application implementation: Backend and database foundations.
 - Published application releases: None.
 - Deployment status: Not deployed.

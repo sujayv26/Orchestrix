@@ -10,6 +10,7 @@ from sqlalchemy import (
     ForeignKey,
     ForeignKeyConstraint,
     Index,
+    LargeBinary,
     MetaData,
     String,
     Text,
@@ -64,6 +65,38 @@ class User(EntityTimestamps, Base):
     auth_provider: Mapped[str | None] = mapped_column(String(50))
     external_subject: Mapped[str | None] = mapped_column(Text)
     is_active: Mapped[bool] = mapped_column(server_default=true())
+
+
+class AuthSession(Base):
+    __tablename__ = "auth_sessions"
+    __table_args__ = (
+        UniqueConstraint("token_digest", name="uq_auth_sessions_token_digest"),
+        CheckConstraint("octet_length(token_digest) = 32", name="ck_auth_sessions_digest_size"),
+        CheckConstraint(
+            "created_at <= last_seen_at AND last_seen_at <= expires_at AND created_at < expires_at",
+            name="ck_auth_sessions_times",
+        ),
+        CheckConstraint(
+            "(revoked_at IS NULL AND revocation_reason IS NULL) OR "
+            "(revoked_at IS NOT NULL AND revoked_at >= created_at "
+            "AND revocation_reason IS NOT NULL "
+            "AND revocation_reason IN ('logout', 'rotation', 'inactive'))",
+            name="ck_auth_sessions_revocation",
+        ),
+        Index("ix_auth_sessions_user_id", "user_id"),
+        Index("ix_auth_sessions_expires_at", "expires_at"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", name="fk_auth_sessions_user", ondelete="RESTRICT")
+    )
+    token_digest: Mapped[bytes] = mapped_column(LargeBinary)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    last_seen_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    revocation_reason: Mapped[str | None] = mapped_column(String(20))
 
 
 class Workspace(EntityTimestamps, Base):

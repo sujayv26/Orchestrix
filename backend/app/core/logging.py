@@ -20,6 +20,7 @@ class JsonFormatter(logging.Formatter):
         "status_code",
         "duration_ms",
         "exception_type",
+        "error_code",
     )
 
     def format(self, record: logging.LogRecord) -> str:

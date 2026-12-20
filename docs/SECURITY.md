@@ -43,7 +43,13 @@ Requirements:
 
 Set `HttpOnly`, `Secure` and an appropriate `SameSite` policy on deployed session cookies. Protect state-changing requests against CSRF. Authorize each protected request against the user's current workspace membership and separate administrator grant.
 
-Milestone 1.3 persists identities and membership attributes. A missing hash disables local sign-in for that identity. Milestone 1.4 implements credential verification, cookie issuance, revocation and enforcement. Provider identifiers allow future external integration.
+Passwords use Argon2id with 19 MiB memory, two iterations and parallelism one. Registration accepts 15 to 128 characters and preserves whitespace and Unicode in passwords. Login verifies a dummy hash for absent or ineligible accounts. Successful verification upgrades an older hash when its settings differ. A missing hash disables local sign-in for synthetic identities. Hosted registration remains disabled while email ownership and account lifecycle requirements are open. [OWASP Password Storage](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) · [OWASP Authentication](https://cheatsheetseries.owasp.org/cheatsheets/Authentication_Cheat_Sheet.html)
+
+Sessions store a SHA-256 digest of a randomly generated 256-bit token. Activity extends the default 30-minute idle deadline up to the fixed 8-hour lifetime. A successful login rotates the browser token. Logout and detection of inactive users revoke the active session. Secure cookies use the `__Host-` prefix, `HttpOnly`, `SameSite=Strict`, path `/` and an absolute Max-Age. Local loopback HTTP needs an explicit configuration exception. [OWASP Session Management](https://cheatsheetseries.owasp.org/cheatsheets/Session_Management_Cheat_Sheet.html)
+
+The signed double-submit CSRF token expires in 30 minutes. It is bound to the session when one exists. Before login its signed cookie and matching header protect the authentication request. Validate the exact origin and signature on every versioned write. Use a stable, high-entropy signing secret in HTTPS environments. CORS grants credentials only to the configured origins. [OWASP CSRF Prevention](https://cheatsheetseries.owasp.org/cheatsheets/Cross-Site_Request_Forgery_Prevention_Cheat_Sheet.html)
+
+Authentication uses in-process source, account and aggregate limits. Defaults are 10 login attempts and five registration attempts per source or account per minute, with a combined 120 attempts per instance. Configure trusted proxies explicitly because source limits use the ASGI client address. A distributed limiter and breached-password screening remain future deployment controls.
 
 ## 4. Authorization and RBAC
 

@@ -9,6 +9,8 @@ from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException
 from starlette.responses import JSONResponse
 
+from app.core.logging import logger
+
 _ERROR_CODES = {
     400: "BAD_REQUEST",
     401: "AUTHENTICATION_REQUIRED",
@@ -33,6 +35,14 @@ class ErrorEnvelope(BaseModel):
     error: ErrorDetail
 
 
+class APIError(HTTPException):
+    """Allow an explicit caller-safe code while preserving standard error formatting."""
+
+    def __init__(self, status_code: int, code: str) -> None:
+        super().__init__(status_code)
+        self.code = code
+
+
 def error_response(
     status_code: int,
     code: str,
@@ -50,14 +60,28 @@ def register_error_handlers(app: FastAPI) -> None:
     """Preserve HTTP statuses and avoid echoing raw input or exception details."""
 
     @app.exception_handler(HTTPException)
-    async def handle_http_error(_request: Request, exc: HTTPException) -> JSONResponse:
+    async def handle_http_error(request: Request, exc: HTTPException) -> JSONResponse:
         try:
             message = HTTPStatus(exc.status_code).phrase
         except ValueError:
             message = "Request failed"
+        code = (
+            exc.code
+            if isinstance(exc, APIError)
+            else _ERROR_CODES.get(exc.status_code, "HTTP_ERROR")
+        )
+        if request.url.path.startswith("/api/v1/") and exc.status_code in {401, 403, 404, 429}:
+            logger.warning(
+                "security.request_denied",
+                extra={
+                    "correlation_id": getattr(request.state, "correlation_id", None),
+                    "status_code": exc.status_code,
+                    "error_code": code,
+                },
+            )
         return error_response(
             exc.status_code,
-            _ERROR_CODES.get(exc.status_code, "HTTP_ERROR"),
+            code,
             message,
             headers=exc.headers,
         )

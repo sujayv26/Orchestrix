@@ -38,7 +38,7 @@ Destructive operations must follow documented retention and deletion policies.
 
 ## 4. Authentication endpoints
 
-The planned Milestone 1.4 routes use local email and password. Successful login issues a server-managed opaque session identifier in a browser cookie. Deployed cookies use `HttpOnly`, `Secure`, and `SameSite` with CSRF protection for state-changing requests. Logout revokes the session. Workspace permissions are evaluated server-side.
+Successful login issues a server-managed opaque session in an `HttpOnly` cookie. The API prefix is `/api/v1` for every route in this section.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
@@ -46,11 +46,13 @@ The planned Milestone 1.4 routes use local email and password. Successful login 
 | POST | /auth/login | Authenticate user |
 | POST | /auth/logout | End authenticated session |
 | GET | /auth/me | Retrieve current user |
-| POST | /auth/refresh | Refresh credentials, if applicable |
+| GET | /auth/csrf | Obtain the CSRF cookie and matching JSON `csrf_token` |
 
 Do not return password hashes, secrets or internal authentication information.
 
-Use secure credential storage and appropriate session expiration.
+Login and `/auth/me` return `id`, `email` and `full_name`. Registration accepts `full_name`, `email` and `password`. Enabled registration returns 204 for a valid new or existing email. Failed credential checks return one 401 `INVALID_CREDENTIALS` response. Throttled attempts return 429 with `Retry-After`. Logout clears cookies and returns 204, including for an already invalid session.
+
+Send the CSRF token in `X-CSRF-Token` with browser credentials and an exact trusted `Origin` on every write, including registration, login and logout. Fetch a fresh token after successful login. Invalid origins and tokens return 403 `CSRF_REJECTED`. GET responses omit authentication secrets and use `Cache-Control: no-store`.
 
 ## 5. Workspace endpoints
 

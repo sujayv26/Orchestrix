@@ -65,6 +65,7 @@ def test_fresh_migration_and_round_trip(
         command.upgrade(empty_migration_config, "head")
         assert set(inspect(engine).get_table_names()) == {
             "alembic_version",
+            "auth_sessions",
             "users",
             "workspaces",
             "memberships",
