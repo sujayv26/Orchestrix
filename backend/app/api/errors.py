@@ -38,9 +38,12 @@ class ErrorEnvelope(BaseModel):
 class APIError(HTTPException):
     """Allow an explicit caller-safe code while preserving standard error formatting."""
 
-    def __init__(self, status_code: int, code: str) -> None:
+    def __init__(
+        self, status_code: int, code: str, *, details: dict[str, str | int] | None = None
+    ) -> None:
         super().__init__(status_code)
         self.code = code
+        self.public_details = details
 
 
 def error_response(
@@ -83,6 +86,7 @@ def register_error_handlers(app: FastAPI) -> None:
             exc.status_code,
             code,
             message,
+            details=exc.public_details if isinstance(exc, APIError) else None,
             headers=exc.headers,
         )
 

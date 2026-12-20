@@ -1,12 +1,15 @@
 """Browser-style API requests against the PostgreSQL integration environment."""
 
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from secrets import token_urlsafe
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
+from sqlalchemy import text
+from sqlalchemy.engine import Engine
 
 from app.core.config import Settings
 from app.main import create_app
@@ -36,11 +39,17 @@ async def csrf_headers(client: httpx.AsyncClient) -> dict[str, str]:
 
 
 async def write(
-    client: httpx.AsyncClient, method: str, path: str, json: dict[str, Any] | None = None
+    client: httpx.AsyncClient,
+    method: str,
+    path: str,
+    json: dict[str, Any] | None = None,
+    *,
+    version: int | str | None = None,
 ) -> httpx.Response:
-    return await client.request(
-        method, f"/api/v1{path}", json=json, headers=await csrf_headers(client)
-    )
+    headers = await csrf_headers(client)
+    if version is not None:
+        headers["X-Expected-Project-Version"] = str(version)
+    return await client.request(method, f"/api/v1{path}", json=json, headers=headers)
 
 
 def credentials() -> dict[str, str]:
@@ -55,3 +64,44 @@ async def register_and_login(client: httpx.AsyncClient) -> dict[str, Any]:
     assert result.status_code == 200, result.text
     actor: dict[str, Any] = result.json()
     return actor
+
+
+async def create_workspace(client: httpx.AsyncClient, name: str = "Workspace") -> UUID:
+    result = await write(client, "POST", "/workspaces", {"name": name})
+    assert result.status_code == 201, result.text
+    assert result.json()["role"] == "manager" and result.json()["is_workspace_admin"]
+    return UUID(result.json()["id"])
+
+
+async def add_member(client: httpx.AsyncClient, space: UUID, user: UUID, role: str) -> None:
+    result = await write(
+        client, "POST", f"/workspaces/{space}/members", {"user_id": str(user), "role": role}
+    )
+    assert result.status_code == 201, result.text
+    assert not result.json()["is_workspace_admin"]
+
+
+async def create_project(
+    client: httpx.AsyncClient, workspace: UUID, name: str = "Plan"
+) -> httpx.Response:
+    response = await write(client, "POST", f"/workspaces/{workspace}/projects", {"name": name})
+    assert response.status_code == 201, response.text
+    assert response.headers["X-Project-Version"] == "1"
+    return response
+
+
+async def wait_for_workspace_lock(engine: Engine, waiters: int) -> None:
+    def count_waiters() -> int:
+        with engine.connect() as connection:
+            return int(
+                connection.scalar(
+                    text(
+                        "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() "
+                        "AND wait_event_type = 'Lock' AND query LIKE '%workspaces%FOR UPDATE%'"
+                    )
+                )
+            )
+
+    async with asyncio.timeout(8):
+        while await asyncio.to_thread(count_waiters) < waiters:
+            await asyncio.sleep(0.05)

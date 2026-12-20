@@ -3,9 +3,8 @@
 import asyncio
 from uuid import UUID, uuid4
 
-import httpx
 import pytest
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
@@ -23,7 +22,15 @@ from app.workspaces import (
     require_workspace,
     revoke_membership,
 )
-from tests.integration.api_helpers import browser, csrf_headers, register_and_login, write
+from tests.integration.api_helpers import (
+    add_member,
+    browser,
+    create_workspace,
+    csrf_headers,
+    register_and_login,
+    wait_for_workspace_lock,
+    write,
+)
 
 pytestmark = pytest.mark.anyio
 
@@ -31,21 +38,6 @@ pytestmark = pytest.mark.anyio
 @pytest.fixture
 def anyio_backend() -> str:
     return "asyncio"
-
-
-async def create_workspace(client: httpx.AsyncClient, name: str = "Workspace") -> UUID:
-    result = await write(client, "POST", "/workspaces", {"name": name})
-    assert result.status_code == 201, result.text
-    assert result.json()["role"] == "manager" and result.json()["is_workspace_admin"]
-    return UUID(result.json()["id"])
-
-
-async def add_member(client: httpx.AsyncClient, space: UUID, user: UUID, role: str) -> None:
-    result = await write(
-        client, "POST", f"/workspaces/{space}/members", {"user_id": str(user), "role": role}
-    )
-    assert result.status_code == 201, result.text
-    assert not result.json()["is_workspace_admin"]
 
 
 async def test_workspace_roles_and_untrusted_identifiers(
@@ -213,23 +205,6 @@ async def test_assignment_cleanup_scopes_versions_and_audit(
         if revoke:
             await add_member(admin, alpha, member_id, "viewer")
             assert (await member.get(f"/api/v1/workspaces/{alpha}")).json()["role"] == "viewer"
-
-
-async def wait_for_workspace_lock(engine: Engine, waiters: int) -> None:
-    def count_waiters() -> int:
-        with engine.connect() as connection:
-            return int(
-                connection.scalar(
-                    text(
-                        "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() "
-                        "AND wait_event_type = 'Lock' AND query LIKE '%workspaces%FOR UPDATE%'"
-                    )
-                )
-            )
-
-    async with asyncio.timeout(8):
-        while await asyncio.to_thread(count_waiters) < waiters:
-            await asyncio.sleep(0.05)
 
 
 @pytest.mark.parametrize("operation", ["last_admin", "queued_revocation"])

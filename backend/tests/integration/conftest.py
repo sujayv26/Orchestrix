@@ -66,6 +66,22 @@ def empty_migration_config(empty_database: Settings) -> Config:
     return migration_config(empty_database)
 
 
+@pytest.fixture
+def plan_database(empty_database: Settings, empty_migration_config: Config) -> Settings:
+    """Isolate API tests whose workspace and plan writes commit through the app."""
+    command.upgrade(empty_migration_config, "head")
+    return empty_database
+
+
+@pytest.fixture
+def plan_engine(plan_database: Settings) -> Iterator[Engine]:
+    engine = create_migration_engine(plan_database)
+    try:
+        yield engine
+    finally:
+        engine.dispose()
+
+
 @pytest.fixture(scope="session")
 def migrated_database(postgres_settings: Settings) -> Iterator[Settings]:
     with disposable_database(postgres_settings) as settings:

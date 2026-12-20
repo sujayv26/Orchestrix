@@ -8,7 +8,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Phase 1, Milestone 1.4 — Authentication and Authorization.
+**Current stage:** Phase 1, Milestone 1.5 — Project and Task Management.
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, the database foundation, local authentication and workspace administration.
 

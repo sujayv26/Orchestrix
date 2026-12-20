@@ -6,7 +6,7 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 1 — Backend foundation.
-- Current milestone: Milestone 1.4 — Authentication and authorization.
+- Current milestone: Milestone 1.5 — Project and task management.
 - Application implementation: Backend and database foundations complete. Authentication and workspace authorization implemented and locally verified.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
@@ -153,15 +153,17 @@ Milestone 1.3 is complete and owner-approved. [PR #2 CI](https://github.com/suja
 
 The authentication increment passed 52 tests against PostgreSQL, plus locked dependency compatibility, Ruff lint and formatting, and mypy. Session migration `20261220_0002` is covered by fresh and round-trip migration tests.
 
-The full milestone suite passed 62 tests at 94% application line coverage. In concurrent PostgreSQL tests, one competing removal succeeded, the other returned 409, and a write queued behind actor revocation returned 404. Revision `20261220_0003` reached head on the development database with the existing seed data preserved. Disposable databases verified upgrade from the previous milestone, table-scoped downgrade and repeat upgrade. Live Uvicorn verified registration, login, workspace creation and logout against disposable data. The existing Backend CI workflow runs these checks on branch pushes and the review pull request. Milestone 1.5 requires owner approval.
+The full milestone suite passed 62 tests at 94% application line coverage. In concurrent PostgreSQL tests, one competing removal succeeded, the other returned 409, and a write queued behind actor revocation returned 404. Revision `20261220_0003` reached head on the development database with the existing seed data preserved. Disposable databases verified upgrade from the previous milestone, table-scoped downgrade and repeat upgrade. Live Uvicorn verified registration, login, workspace creation and logout against disposable data. Milestone 1.4 is complete and owner-approved. [PR #3 CI](https://github.com/sujayv26/Orchestrix/actions/runs/50645489152) passed. Verified merge commit `3c102e894b6775a9c27397d97fbd6982bc876555` on remote and local `main`. The merge preserved both feature commits.
 
 ### Milestone 1.5: Projects and tasks
 
-- [ ] Implement project management APIs.
+- [x] Implement workspace-scoped project creation, reads, filtering, updates and archival.
 - [ ] Implement task management APIs.
 - [ ] Validate task input.
 - [ ] Validate project ownership.
-- [ ] Implement project version tracking.
+- [x] Implement the project write boundary and optimistic version checks.
+
+The project increment verified 65 backend tests against PostgreSQL. Its focused project and workspace rerun passed eight tests, including version checks, no-op writes, archival, cursor traversal, isolation and transactional audit rollback. Ruff and mypy passed.
 
 - [ ] Verify manual mutation version preconditions and shared write boundary.
 - [ ] Execute relevant API integration tests.
