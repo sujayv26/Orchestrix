@@ -10,6 +10,7 @@ from app.api.operational import router as operational_router
 from app.api.request_logging import log_request
 from app.api.router import business_router
 from app.core.config import Settings
+from app.core.database import Database
 from app.core.logging import application_logging, logger
 
 
@@ -20,14 +21,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     @asynccontextmanager
     async def lifespan(application: FastAPI) -> AsyncIterator[None]:
-        """Configure application logging and track completed startup."""
+        """Configure logging and own the database connection lifecycle."""
         with application_logging(config.log_level):
+            database = Database(config) if config.database_password is not None else None
+            application.state.database = database
             application.state.started = True
             logger.info("application.started")
             try:
                 yield
             finally:
                 application.state.started = False
+                application.state.database = None
+                if database is not None:
+                    database.dispose()
                 logger.info("application.stopped")
 
     application = FastAPI(
@@ -38,6 +44,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url="/openapi.json" if local_docs else None,
     )
     application.state.started = False
+    application.state.database = None
     register_error_handlers(application)
     application.middleware("http")(log_request)
     application.include_router(operational_router)

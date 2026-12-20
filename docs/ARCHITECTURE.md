@@ -213,6 +213,10 @@ Use SQLAlchemy for persistence and Alembic for schema migrations.
 
 Application services define business rules. Repositories handle persistence rather than owning business decisions.
 
+Milestone 1.3 uses synchronous SQLAlchemy and Psycopg for request sessions, migrations and seeding. This keeps transaction ownership explicit in ordinary Python context managers and uses the same driver in development and CI. Use synchronous handlers or dependencies for future blocking database operations. The asynchronous readiness endpoint dispatches its synchronous probe to a worker thread and bounds its wait.
+
+The FastAPI lifespan owns the engines and disposes them during shutdown. Request dependencies close each session and roll back uncommitted work. Application services define write boundaries with `session.begin()`. Repositories may flush changes and leave commits to the service transaction.
+
 ## 8. AI architecture
 
 The initial AI subsystem contains:

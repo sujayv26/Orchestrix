@@ -30,10 +30,12 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 - Initial changelog structure.
 - Initialized FastAPI with validated environment settings, root liveness and readiness probes, and local OpenAPI documentation.
 - Added structured request logs, server-generated correlation IDs and consistent, redacted API error responses.
+- Added a local PostgreSQL Compose setup and scoped SQLAlchemy sessions.
 
 ### Changed
 
 - Aligned the planning baseline with the approved audit corrections for workspace administration, project versioning, proposal revisions, evidence lifecycle, MVP scope, validation coverage and release governance.
+- Extended application readiness to check PostgreSQL connectivity.
 
 ### Fixed
 
@@ -46,8 +48,8 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ## Project release status
 
-- Current stage: Phase 1, Milestone 1.2 — Backend Setup.
-- Application implementation: Local backend foundation.
+- Current stage: Phase 1, Milestone 1.3 — Database Foundation.
+- Application implementation: Local backend foundation with database setup in progress.
 - Published application releases: None.
 - Deployment status: Not deployed.
 - Measured performance benchmarks: Not available.

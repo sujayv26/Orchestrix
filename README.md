@@ -8,7 +8,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Phase 1, Milestone 1.2 — Backend Setup.
+**Current stage:** Phase 1, Milestone 1.3 — Database Foundation.
 
 The approved documentation baseline is in place. The implemented backend currently provides validated settings, application liveness and readiness, and local API documentation.
 
@@ -233,12 +233,21 @@ Additional application source directories will be introduced during their approv
 
 ### Windows PowerShell
 
-Use CPython 3.11 and uv. The verified setup used CPython 3.11.16 and uv 0.12.5. From the repository root:
+Use CPython 3.11, uv and a running Docker engine with Compose. The verified setup used CPython 3.11.16 and uv 0.12.5. From the repository root, copy the environment template once and fill in both database password fields with distinct random values:
+
+```powershell
+Copy-Item backend/.env.example backend/.env
+notepad backend/.env
+docker compose --env-file backend/.env up --wait postgres
+```
+
+The ignored `backend/.env` file is read by Compose and the backend. The development service stores data in the `postgres_data` volume. With the default settings it listens on `127.0.0.1:15432`. Change the port in `backend/.env` if Windows has reserved it.
+
+From the repository root, install dependencies and start the API:
 
 ```powershell
 Set-Location backend
 uv sync --locked --python 3.11
-Copy-Item .env.example .env   # Optional. Run once if .env does not exist.
 .\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
@@ -263,7 +272,7 @@ On Linux or macOS use `uv run --locked python -m uvicorn app.main:create_app --f
 | Local endpoint | Behavior |
 |---|---|
 | [`GET /health`](http://127.0.0.1:8000/health) | Process liveness |
-| [`GET /ready`](http://127.0.0.1:8000/ready) | Application startup readiness. Database connectivity checks begin in Milestone 1.3. |
+| [`GET /ready`](http://127.0.0.1:8000/ready) | Application startup and PostgreSQL connectivity. Returns HTTP 503 when the database is unavailable. |
 | [Swagger UI](http://127.0.0.1:8000/docs) | API documentation in the local environment |
 | [`GET /openapi.json`](http://127.0.0.1:8000/openapi.json) | Local OpenAPI schema |
 

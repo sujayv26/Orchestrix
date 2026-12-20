@@ -24,6 +24,10 @@ def test_environment_overrides_defaults(monkeypatch: pytest.MonkeyPatch) -> None
         ("ORCHESTRIX_APP_NAME", " "),
         ("ORCHESTRIX_ENVIRONMENT", "invalid"),
         ("ORCHESTRIX_LOG_LEVEL", "invalid"),
+        ("ORCHESTRIX_DATABASE_HOST", "localhost,other.example"),
+        ("ORCHESTRIX_DATABASE_PORT", "65536"),
+        ("ORCHESTRIX_DATABASE_NAME", "invalid name"),
+        ("ORCHESTRIX_DATABASE_SSLMODE", "prefer"),
     ],
 )
 def test_settings_reject_invalid_environment_values(
@@ -33,3 +37,17 @@ def test_settings_reject_invalid_environment_values(
 
     with pytest.raises(ValidationError):
         Settings(_env_file=None)
+
+
+def test_production_requires_verified_database_tls(monkeypatch: pytest.MonkeyPatch) -> None:
+    synthetic_secret = "synthetic-value-for-validation"
+    monkeypatch.setenv("ORCHESTRIX_DATABASE_PASSWORD", synthetic_secret)
+    monkeypatch.setenv("ORCHESTRIX_DATABASE_SSLMODE", "disable")
+
+    with pytest.raises(ValidationError, match="verified TLS") as error:
+        Settings(environment="production", _env_file=None)
+    assert synthetic_secret not in str(error.value)
+
+    monkeypatch.setenv("ORCHESTRIX_DATABASE_SSLMODE", "verify-full")
+    settings = Settings(environment="production", _env_file=None)
+    assert synthetic_secret not in repr(settings)

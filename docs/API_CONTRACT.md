@@ -560,7 +560,7 @@ For approval, match proposal, authenticated reviewer and original version precon
 | GET | /health | Application liveness |
 | GET | /ready | Application readiness |
 
-These paths are at the root, outside /api/v1. In Milestone 1.2, /ready checks completed application startup and returns HTTP 503 with SERVICE_UNAVAILABLE outside the ready lifecycle. Database connectivity joins the readiness check during Milestone 1.3. Optional provider availability remains outside standard readiness.
+These paths are at the root, outside `/api/v1`. `/health` checks process liveness. `/ready` returns HTTP 200 with `status: ready` and `application` and `database` checks after startup and a successful PostgreSQL `SELECT 1`. It returns HTTP 503 with `SERVICE_UNAVAILABLE` when startup or PostgreSQL connectivity is unavailable. The database probe has a three-second request deadline. Optional AI providers are outside standard readiness.
 
 Operational endpoints must not expose credentials, private documents or internal configuration.
 

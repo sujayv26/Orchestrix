@@ -48,6 +48,8 @@ Use Docker Compose where appropriate to coordinate local services:
 
 Begin with the minimum services required by the current development phase.
 
+Milestone 1.3 uses the root `compose.yaml` to run PostgreSQL 17. The development service binds `127.0.0.1:15432` and stores its data in a named volume. The test profile runs a separate instance on `127.0.0.1:15433` with in-memory storage. Set distinct passwords in the ignored `backend/.env` file. The backend and developer tools run in the local uv environment.
+
 Do not introduce background workers before they are justified.
 
 ```mermaid
@@ -355,6 +357,8 @@ Purpose: Confirm that the application process is operational.
 GET /ready
 
 Purpose: Confirm that the application is ready to serve requests, including required database connectivity.
+
+The readiness probe uses a fresh, non-pooled PostgreSQL connection and a single `SELECT 1`. It allows two seconds for the driver to connect and one second for PostgreSQL to execute a statement. The HTTP request waits at most three seconds for the entire database probe.
 
 Requirements:
 
