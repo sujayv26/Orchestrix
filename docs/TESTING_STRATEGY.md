@@ -1,0 +1,771 @@
+# Orchestrix AI — Testing Strategy
+
+## 1. Testing objectives
+
+- Verify functional requirements.
+- Prevent software regressions.
+- Validate deterministic dependency analysis.
+- Evaluate AI-generated recommendations.
+- Verify workspace isolation.
+- Protect transactional data integrity.
+- Prevent duplicate and unauthorized project modifications.
+- Measure performance under documented conditions.
+- Establish reliable release acceptance criteria.
+
+## 2. Testing principles
+
+- Write tests alongside implementation.
+- Prioritize critical business logic and security boundaries.
+- Maintain reproducible test fixtures.
+- Use deterministic tests wherever possible.
+- Isolate external providers in ordinary automated tests.
+- Separate AI quality evaluations from conventional software tests.
+- Never fabricate test results or performance measurements.
+- Fix failing mandatory tests before progressing.
+
+## 3. Testing technology stack
+
+| Tool | Purpose |
+|---|---|
+| pytest | Python unit and integration tests |
+| HTTPX | FastAPI endpoint testing |
+| pytest-cov | Python coverage measurement |
+| PostgreSQL test database | Database and transaction testing |
+| Vitest | Frontend unit testing |
+| React Testing Library | Frontend component testing |
+| Playwright | Browser end-to-end testing |
+| Python evaluation scripts | AI and RAG evaluation |
+| Locust or k6 | Controlled performance testing |
+| GitHub Actions | Automated CI validation |
+| Ruff and mypy | Backend static quality checks |
+| ESLint | Frontend static quality checks |
+
+Select one load-testing tool based on implementation requirements.
+
+## 4. Testing levels
+
+### Unit testing
+
+Test individual functions and business rules independently.
+
+### Integration testing
+
+Verify interactions between application services, repositories and PostgreSQL.
+
+### API testing
+
+Verify HTTP contracts, authentication, request validation, authorization and response formats.
+
+### Frontend testing
+
+Verify UI components, application state and user interactions.
+
+### End-to-end testing
+
+Verify complete workflows through the browser and backend.
+
+### AI evaluation
+
+Evaluate structured output quality, retrieval relevance and evidence grounding.
+
+### Security testing
+
+Verify authorization boundaries, AI restrictions and data protection.
+
+### Performance testing
+
+Measure application behavior against controlled workloads.
+
+### Concurrency testing
+
+Verify correctness when multiple requests operate on shared project state.
+
+## 5. Proposed test directory structure
+
+Document the planned structure without creating source files:
+
+```
+backend/tests/
+├── conftest.py
+├── fixtures/
+├── unit/
+├── integration/
+├── api/
+├── security/
+└── concurrency/
+
+frontend/
+├── src/
+│   └── components/
+└── tests/
+    ├── unit/
+    └── integration/
+
+tests/
+└── e2e/
+
+evaluation/
+├── datasets/
+├── scripts/
+└── results/
+```
+
+The final structure may be refined based on the approved implementation architecture.
+
+## 6. Unit testing requirements
+
+Test individual modules, including:
+
+- Input validation.
+- Task status transitions.
+- Role permission logic.
+- Dependency graph traversal.
+- Cycle detection.
+- Topological sorting.
+- Dependency path reconstruction.
+- Scheduling calculations.
+- Proposal schema validation.
+- Proposal state transitions.
+- Source reference validation.
+
+Tests must cover normal, invalid, boundary and exceptional inputs.
+
+## 7. Dependency graph test cases
+
+### GRAPH-001: Linear dependency
+
+Input: A → B → C.
+
+Block task A.
+
+Expected result: B and C are affected.
+
+### GRAPH-002: Independent task
+
+Input: A → B → C, with independent task D.
+
+Block A.
+
+Expected result: D remains unaffected.
+
+### GRAPH-003: Diamond dependency
+
+Input: A → B, A → C, B → D, C → D.
+
+Block A.
+
+Expected result: B, C and D are affected. D appears only once.
+
+### GRAPH-004: Circular dependency
+
+Input: A → B → C.
+
+Attempt to create C → A.
+
+Expected result: Dependency operation is rejected.
+
+### GRAPH-005: Self-dependency
+
+Attempt to create A → A.
+
+Expected result: Operation is rejected.
+
+### GRAPH-006: Duplicate dependency
+
+Attempt to create an existing dependency.
+
+Expected result: Duplicate relationship is rejected.
+
+### GRAPH-007: Cross-project dependency
+
+Attempt to create an edge between tasks in different projects.
+
+Expected result: Operation is rejected.
+
+### GRAPH-008: Missing task
+
+Request impact analysis for a nonexistent task identifier.
+
+Expected result: Appropriate validation or resource-not-found error.
+
+### GRAPH-009: Dependency explanation
+
+Given A → B → C, block A.
+
+Expected result: Return a valid explanation path from A to each affected task.
+
+## 8. Scheduling test cases
+
+| Test | Expected result |
+|---|---|
+| Delay less than available slack | No proposed downstream schedule shift |
+| Delay equal to available slack | No proposed downstream schedule shift |
+| Delay greater than available slack | Calculate supported remaining delay |
+| Multiple prerequisites | Consider relevant prerequisite finish dates |
+| Missing duration estimate | Report uncertainty |
+| Missing calendar configuration | Avoid unsupported date assumptions |
+| Invalid dates | Reject input |
+| Working-day calculation | Follow approved calendar conventions |
+
+Test actual scheduling behavior against the selected working-calendar rules.
+
+Potential dependency risk must remain distinguishable from confirmed deadline changes.
+
+## 9. Database integration testing
+
+Verify:
+
+- Fresh database migrations.
+- Primary key and foreign key constraints.
+- Unique membership constraints.
+- Unique dependency constraints.
+- Composite project-scoped relationships.
+- Document version persistence.
+- Proposal source relationships.
+- Approval decision constraints.
+- Audit persistence.
+- Transaction rollback.
+- Project version increments.
+- Repeatable seed data.
+
+Use disposable PostgreSQL test environments rather than production data.
+
+## 10. API testing
+
+Test every implemented API against API_CONTRACT.md.
+
+Verify:
+
+- Correct HTTP methods and routes.
+- Valid request handling.
+- Invalid payload rejection.
+- Authentication requirements.
+- Resource-level authorization.
+- Workspace isolation.
+- Response schemas.
+- Status codes.
+- Structured error responses.
+- Pagination and filtering.
+- Concurrency behavior.
+- Appropriate rate-limit responses.
+
+Each critical endpoint must have positive and negative test cases.
+
+## 11. Approval and concurrency testing
+
+### APPROVAL-001: Valid approval
+
+An authorized manager approves an eligible proposal based on the current project version.
+
+Expected result: Changes are applied, the project version increments and one applied audit event is created.
+
+### APPROVAL-002: Unauthorized approval
+
+A contributor or viewer attempts approval.
+
+Expected result: Access denied and no project mutation.
+
+### APPROVAL-003: Duplicate approval
+
+The same authorized approval request is submitted repeatedly.
+
+Expected result: One applied operation and a consistent retry response.
+
+### APPROVAL-004: Concurrent identical approvals
+
+Two concurrent requests approve the same proposal.
+
+Expected result: A single committed application, one version increment and one applied audit event.
+
+### APPROVAL-005: Concurrent different proposals
+
+Two proposals refer to the same project version and attempt conflicting project changes.
+
+Expected result: One valid committed change; the remaining stale proposal cannot overwrite it.
+
+### APPROVAL-006: Stale proposal
+
+A project changes after a proposal is generated.
+
+Expected result: Approval returns HTTP 409 and requires fresh review.
+
+### APPROVAL-007: Rejected proposal
+
+A manager rejects a proposal.
+
+Expected result: Rejection is recorded without modifying the official project plan.
+
+### APPROVAL-008: Transaction failure
+
+Force a failure during proposal application.
+
+Expected result: Complete rollback without partial task updates, version increments or applied audit events.
+
+### APPROVAL-009: Revoked approval permission
+
+A manager loses authorization after opening a proposal.
+
+Expected result: Approval is denied when authorization is revalidated.
+
+Run concurrency tests using independent database sessions and genuine concurrent requests.
+
+| Planned case | Expected outcome |
+|---|---|
+| CONC-001 Concurrent manual edits at the same version | One edit commits and increments once. The other returns 409 VERSION_CONFLICT. |
+| CONC-002 Manual edit versus proposal application | Both contend for the project write boundary. A proposal loses eligibility when its base changes. A losing manual edit returns VERSION_CONFLICT. |
+| CONC-003 Concurrent graph modifications | Two individually safe edges that together form a cycle cannot both commit. A fresh-version retry repeats cycle validation against the committed graph. |
+| REVIEW-001 Manager changes request and contributor revision | Decision and reason are audited. Original payload remains immutable, successor has a new linked ID, and its official application requires a fresh review. |
+| REVIEW-002 Stale refresh and duplicate review requests | Refresh creates one linked draft per authorized operation. An identical approval replay returns the original result even after the counter advances, subject to live access. |
+| REVIEW-003 Application failure | Roll back changes, increment, applied state, decision and audit. A later controlled invalid/stale transition cannot overwrite a concurrent terminal outcome. |
+| VERSION-001 Header and mutation coverage | Missing and malformed X-Expected-Project-Version return 422 with the documented codes. A stale manual precondition returns 409. Metadata, lifecycle, task, assignment and dependency writes increment once; reads, evidence ingestion, drafts and rejection do not increment. |
+
+## 12. AI functionality testing
+
+Test:
+
+- Valid project brief interpretation.
+- Structured task generation.
+- Dependency proposal generation.
+- Blocker extraction.
+- Ambiguous task identification.
+- Missing required fields.
+- Malformed model responses.
+- Invented task identifiers.
+- Invented document references.
+- Invalid dates and duration values.
+- Unsupported dependency relationships.
+- Missing project information.
+- Provider timeout.
+- Provider rate limiting.
+- Controlled retry exhaustion.
+
+Use mocked LLM provider responses for deterministic automated testing.
+
+Run separate evaluation experiments against the selected real model.
+
+AI provider failure must not result in uncontrolled project mutations.
+
+| Planned case | Expected outcome |
+|---|---|
+| AI-001 Provider failure after original input preservation | Both briefs and blocker reports are preserved before provider invocation. The error contains the authorized source reference. |
+| AI-002 Retry and duplicate delivery | Equivalent retries reuse a source and return the same authorized outcome. Distinct retry operations reuse the original input and conflicting keys are rejected. Revoked callers receive no saved content. |
+| AI-003 Manual fallback | Authorized manual task/dependency changes remain available with normal version checks while the provider is down. |
+
+## 13. RAG testing
+
+Verify:
+
+- Document ingestion.
+- Document versioning.
+- Chunk generation and source offsets.
+- Embedding compatibility.
+- Repeatable indexing without duplicates.
+- Keyword retrieval.
+- Semantic retrieval when its extension is approved and enabled.
+- Hybrid retrieval when enabled.
+- Permission-filtered search.
+- Historical source references.
+- Citation validity.
+- Insufficient-evidence responses.
+- Re-indexing after source changes.
+
+The retrieval evaluation dataset must follow RAG_DESIGN.md.
+
+| Planned case | Expected outcome |
+|---|---|
+| EVIDENCE-001 Source access revoked | Retrieval, proposal review, approval and replay never disclose the restricted source or excerpts. |
+| EVIDENCE-002 Material change or unavailable required evidence | Block approval. A material change requires a new linked proposal and fresh review. An unavailable required source blocks approval even if already cited. |
+| EVIDENCE-003 Immutable version and normalized text | Original code-point ranges and citation references remain valid for authorized retained versions, including Unicode and normalization edge cases. |
+
+## 14. AI evaluation strategy
+
+Start with:
+
+- 20 synthetic project notes.
+- 30 labelled project questions.
+- 10 held-out evaluation questions.
+- Hand-labelled expected tasks and dependency relationships.
+- Expected source identifiers.
+- Answerable and unanswerable questions.
+- Ambiguous task references.
+- Unauthorized source cases.
+
+Record:
+
+- Dataset version.
+- Model identifier.
+- Embedding model.
+- Prompt version.
+- Retrieval configuration.
+- Evaluation script version.
+- Raw test results.
+
+Do not tune prompts using held-out questions and then report those same questions as independent evaluation.
+
+## 15. Evaluation metrics
+
+| Metric | Calculation |
+|---|---|
+| Task extraction precision | Correct generated tasks divided by generated tasks |
+| Task extraction recall | Expected tasks correctly generated divided by expected tasks |
+| Impact precision | Correctly flagged tasks divided by all flagged tasks |
+| Impact recall | Correctly flagged tasks divided by all expected affected tasks |
+| Retrieval Recall@5 | Relevant sources retrieved in top five divided by expected relevant sources |
+| Hit Rate@5 | Answerable queries with a relevant top-five result divided by answerable queries |
+| Grounding rate | Supported claims divided by all evaluated claims |
+| Citation validity | Valid authorized citations divided by all citations |
+| Structured output validity | Schema-valid responses divided by evaluated responses |
+| Permission leakage | Count of unauthorized retrievals or disclosures |
+| Token usage | Input and output token consumption |
+| Workflow cost | Provider cost per completed workflow |
+
+Define handling for empty denominators and unanswerable questions.
+
+Record missed dependencies, false positive risks, unsupported claims and invalid references separately.
+
+## 16. Security testing
+
+Mandatory scenarios:
+
+- Unauthenticated requests to protected APIs.
+- Unauthorized role operations.
+- Cross-workspace resource identifier access.
+- Cross-workspace keyword retrieval, and vector retrieval when the optional extension is enabled.
+- Unauthorized historical document retrieval.
+- Revoked memberships.
+- Unauthorized approvals.
+- Prompt injection inside project documents.
+- Attempted use of unauthorized AI tools.
+- Forged task or evidence references.
+- Oversized input payloads.
+- Malformed or unsupported file uploads where applicable.
+- Sensitive credentials appearing in logs.
+- Protected data appearing in error messages.
+
+Use synthetic data in controlled test environments.
+
+Any unauthorized retrieval, disclosure or mutation blocks release.
+
+| Planned case | Expected outcome |
+|---|---|
+| AUTH-001 Action and resource matrix | Verify each allowed and forbidden action across managers, contributors, viewers, nonmembers and revoked members. Check project audit is manager-only and has no operational log access. |
+| AUTH-002 First administrator | Authenticated workspace creation commits the workspace, active manager membership and separate grant together or rolls all back. |
+| AUTH-003 Administrator delegation and last-administrator protection | A manager without the grant cannot administer. Eligible managers can receive and lose the grant. Concurrent revocation, demotion, deactivation or removal cannot leave zero active administrators. |
+| AUTH-004 Membership revocation and assignment cleanup | Clear current ineligible assignments and increment each affected project once. Preserve history. Old tokens, cached content, queued work and repeat requests cannot bypass reduced permissions. |
+
+## 17. Frontend testing
+
+### Component tests
+
+Verify:
+
+- Task tables and status badges.
+- Forms and validation.
+- Workspace selection.
+- Dependency visualization controls.
+- Evidence panels.
+- Proposal differences.
+- Approval dialogs.
+- Loading, error and empty states.
+
+### Interaction tests
+
+Verify:
+
+- Project creation.
+- Task creation and updates.
+- Blocker reporting.
+- Proposal generation.
+- Clarification selection.
+- Proposal approval and rejection.
+- Stale proposal refresh.
+- Session expiration.
+- Workspace switching.
+
+### Accessibility tests
+
+Verify:
+
+- Keyboard navigation.
+- Focus management.
+- Accessible form labels.
+- Status text alternatives.
+- Appropriate color contrast.
+- Responsive layouts.
+
+Automated accessibility checks should be supplemented with manual review.
+
+## 18. End-to-end testing
+
+### E2E-001: Primary project workflow
+
+1. Authenticate as a manager.
+2. Select an authorized workspace.
+3. Create a project.
+4. Submit a project brief.
+5. Generate structured tasks and dependencies.
+6. Review and approve the proposal.
+7. Verify that the project displays committed tasks.
+8. Report an authentication blocker.
+9. Verify checkout and QA impact.
+10. Verify supporting evidence.
+11. Approve a valid proposed change.
+12. Verify project version and audit history.
+
+### E2E-002: Viewer restrictions
+
+Authenticate as a viewer.
+
+Verify read-only access and rejection of direct unauthorized mutation or approval requests.
+
+### E2E-003: Workspace isolation
+
+Authenticate as a user of workspace Alpha.
+
+Attempt to access workspace Beta resources and verify that protected information is not disclosed.
+
+### E2E-004: AI provider failure
+
+Simulate an unavailable AI provider.
+
+Verify that the original input is preserved, the error is understandable and approved project state remains unchanged.
+
+### E2E-005: Stale review
+
+Open a proposal and modify the project through another authorized session.
+
+Verify that the stale proposal cannot be approved.
+
+## 19. Test fixtures and synthetic data
+
+Maintain reproducible fixtures containing:
+
+- Workspace Alpha.
+- Workspace Beta.
+- Manager, contributor and viewer accounts.
+- Sample e-commerce project.
+- Authentication task A.
+- Checkout task B.
+- Quality Assurance task C.
+- Marketing task D.
+- A → B → C dependencies.
+- Sample project notes.
+- Sample blocker report.
+- Valid, invalid and stale proposals.
+- Synthetic restricted document content.
+
+Use predictable identifiers and repeatable fixture generation.
+
+Test setup and cleanup must prevent state leakage between tests.
+
+Never use real private company information for public evaluation datasets.
+
+## 20. Performance testing
+
+Measure:
+
+- API response latency.
+- Database query latency.
+- Dependency traversal duration.
+- Retrieval latency.
+- AI generation latency.
+- Approval transaction duration.
+- Error rate.
+- Concurrent request behavior.
+- CPU and memory utilization where relevant.
+
+Suggested controlled test workloads:
+
+- 100 workspace objects.
+- 1,000 workspace objects.
+- 10,000 workspace objects.
+- 100,000 workspace objects where feasible.
+
+Record actual workload composition rather than treating all objects as equivalent.
+
+Proposed retrieval target: p95 below one second under documented representative test conditions, excluding model generation.
+
+Use controlled systems that are authorized for load testing.
+
+Do not claim scalability based solely on synthetic test targets.
+
+### Exploratory usability comparison
+
+Use comparable synthetic dependency scenarios for manual investigation and Orchestrix-assisted investigation. Counterbalance task order where practical and record task completion time, correctness of affected tasks and paths, and participant feedback separately. Report sample size and limitations. This small exploratory study informs design and release thresholds remain subject to measured baselines.
+
+## 21. Reliability and recovery testing
+
+Test:
+
+- Database connection failure.
+- LLM provider timeout.
+- Retrieval service failure.
+- Transaction rollback.
+- Repeated operations.
+- Interrupted background jobs when introduced.
+- Database backup restoration.
+- Deployment rollback.
+- Recovery from interrupted approval attempts.
+
+Verify that failures do not produce inconsistent project state.
+
+## 22. Test coverage strategy
+
+Proposed initial goals:
+
+- At least 80% backend line coverage.
+- Comprehensive coverage of authorization, graph traversal and approval branches.
+- Frontend coverage focused on critical user interactions.
+
+Coverage is a supporting metric rather than proof of correctness.
+
+Do not inflate coverage through meaningless tests.
+
+Adjust targets based on implementation risk and justified exclusions.
+
+## 23. CI testing workflow
+
+```mermaid
+flowchart TD
+    Change["Complete a logical change"] --> Local["Run relevant local tests"]
+    Local --> LocalPass{"Local tests pass?"}
+    LocalPass -->|No| Change
+    LocalPass -->|Yes| Diff["Review Git diff"]
+    Diff --> Commit["Create authorized Conventional Commit"]
+    Commit --> Push["Push authorized feature branch"]
+    Push --> Install["GitHub Actions installs pinned dependencies"]
+    Install --> Static["Run static quality checks"]
+    Static --> DB["Start disposable PostgreSQL test database"]
+    DB --> Migrate["Apply migrations"]
+    Migrate --> Tests["Run automated tests"]
+    Tests --> Reports["Generate test and coverage reports"]
+    Reports --> Gate{"All mandatory checks pass?"}
+    Install -->|Failure| Block["Block progression and investigate failure"]
+    Static -->|Failure| Block
+    DB -->|Failure| Block
+    Migrate -->|Failure| Block
+    Gate -->|No| Block
+    Block --> Change
+    Gate -->|Yes| Review["Merge eligible after review and approval"]
+    Review --> Release{"Applicable release checks pass?"}
+    Release -->|No| Hold["Block deployment"]
+    Release -->|Yes| Deploy["Deployment eligible for approval"]
+```
+
+Deployment must require applicable successful release checks.
+
+Review can proceed while CI runs. Merge requires all mandatory checks and the applicable approval. Start backend checks with disposable PostgreSQL in Phase 1, and add frontend CI when the frontend exists.
+
+## 24. Regression testing
+
+For every confirmed bug:
+
+- Reproduce the failure.
+- Add a regression test.
+- Implement the correction.
+- Verify related functionality.
+- Document the change.
+- Create an appropriate Conventional Commit.
+
+Regression tests must remain in the automated suite.
+
+## 25. Test result documentation
+
+Record relevant test execution information:
+
+- Test suite identifier.
+- Date and time.
+- Git commit identifier.
+- Software versions.
+- Environment configuration.
+- Tests passed.
+- Tests failed.
+- Skipped tests and reasons.
+- Coverage results.
+- Performance workload.
+- AI evaluation configuration.
+
+Distinguish planned tests from executed tests.
+
+Maintain actual performance measurements and AI evaluation outputs in the designated evaluation results directory.
+
+## 26. Release test gates
+
+Block release when:
+
+- Mandatory functional tests fail.
+- Workspace isolation fails.
+- Unauthorized data enters AI context.
+- Unauthorized approval succeeds.
+- Duplicate proposal application occurs.
+- Stale proposals overwrite current state.
+- Database transactions produce inconsistent state.
+- Critical security vulnerabilities remain unresolved.
+- Core end-to-end workflows fail.
+- Deployment smoke tests fail.
+
+Optional feature completeness must not take priority over critical reliability and security.
+
+## 27. Testing acceptance criteria
+
+- Critical requirements have traceable tests.
+- Dependency algorithms pass deterministic fixtures.
+- APIs pass authorization and validation checks.
+- Database constraints are verified.
+- Approval concurrency behavior is verified.
+- AI structured outputs are evaluated.
+- RAG retrieval and grounding are measured.
+- Frontend workflows pass relevant tests.
+- Failures are reproduced and documented.
+- CI checks execute successfully.
+- Release decisions rely on recorded evidence.
+
+### Requirements-to-test traceability matrix
+
+All cases below are planned. Named cases appear in §§7, 11–13, 16 and 18. Section references identify cases without individual IDs. Semantic and hybrid retrieval cases apply when the corresponding mode is enabled.
+
+| PRD requirement | Planned cases | Key assertions |
+|---|---|---|
+| FR-01 Authentication and authorization | Sections 10 and 16, E2E-002 | A valid session can access permitted resources. Missing, expired or revoked authentication and prohibited role operations are denied. |
+| FR-02 Workspace management | Sections 9, 10 and 16, E2E-003 | Authorized workspace and membership changes succeed. Membership uniqueness holds, roles apply per workspace, and cross-workspace requests and stale cached access disclose no protected data. Include AUTH-002 through AUTH-004 for bootstrap, grants, last-administrator protection and revocation. |
+| FR-03 Project management | Sections 9 and 10, APPROVAL-005, APPROVAL-006, E2E-001 | Permitted users can create, read, update and archive projects. Successful versioned changes increment the version and stale writes cannot overwrite newer state. Include VERSION-001 and CONC-001 using the approved versioned operation list. |
+| FR-04 Task management | Sections 6, 9, 10 and 17, E2E-002 | Authorized task creation, reading, editing and archival preserve valid ownership and task fields. Invalid or forbidden writes leave stored data intact. |
+| FR-05 Dependency management | GRAPH-004 through GRAPH-007, CONC-003, sections 9, 10 and 17 | Valid directed edges can be persisted and displayed. Cycles, self-dependencies, duplicates and cross-project edges are rejected without persisting an invalid edge. |
+| FR-06 AI-assisted project planning | Section 12, E2E-001 | A valid brief yields structured tasks and dependencies for review. Invalid references fail validation. Generating a proposal leaves the official plan intact until approved. |
+| FR-07 Blocker reporting | Sections 12 and 17, E2E-001, E2E-004 | Preserve the report and extract the task, reason and delay. Ambiguous references prompt selection, invalid references are rejected, and neither outcome changes the plan. |
+| FR-08 Dependency impact analysis | GRAPH-001 through GRAPH-003, GRAPH-008, GRAPH-009, section 8, E2E-001 | Blocking A affects B and C while leaving D unaffected. A shared descendant appears once, each affected task has a valid path, and potential risk remains distinguishable from schedule impact. |
+| FR-09 Evidence and document management | EVIDENCE-001 through EVIDENCE-003, sections 9, 13 and 16, E2E-003 | Source versions remain traceable. Retrieval, historical access and citations honor permissions and reject fabricated references. |
+| FR-10 Proposal and approval management | APPROVAL-001 through APPROVAL-009, sections 10 and 17, E2E-005 | Review shows current and proposed values. Only an authorized manager can approve. Rejection preserves the plan, stale requests fail, retries apply at most once, and a failed write rolls back. Include REVIEW-001 through REVIEW-003 and CONC-002 for revision, retry, rollback and manual versus approval concurrency. |
+| FR-11 Audit logging | Section 9, APPROVAL-001, APPROVAL-004, APPROVAL-007, APPROVAL-008, E2E-001 | Each applied proposal creates exactly one audit event with the actor, action, timestamp and proposal reference. Rejection is recorded and rolled-back application leaves no applied event. History is accessible only as permitted. |
+| FR-12 Project dashboard | Sections 10 and 17, E2E-001 through E2E-003 | The dashboard reflects authorized, committed task data and provides appropriate role controls. Risks and pending proposals are clearly distinguished from committed changes. |
+| FR-13 AI failure handling | AI-001 through AI-003, sections 12 and 21, E2E-004 | Timeout, invalid output and exhausted retries preserve the original input and official project state. A manual planning or review path remains available.
+
+### Non-functional requirements traceability
+
+| PRD requirement | Planned validation |
+|---|---|
+| NFR-01 Security | AUTH-001 through AUTH-004, EVIDENCE-001 and E2E-003 verify denied actions, revocation and tenant isolation. |
+| NFR-02 Reliability | APPROVAL-003 through APPROVAL-005 and CONC-001 through CONC-003 verify single execution and shared concurrency rules. |
+| NFR-03 Performance | §20 measures API and retrieval latency under recorded workloads. Proposed targets remain subject to baselines. |
+| NFR-04 Scalability | §20 varies workspace data volume and concurrency, recording error rates and resource use. |
+| NFR-05 Maintainability | §23 checks lint, formatting and types, and review verifies layer boundaries and documentation. |
+| NFR-06 Explainability | GRAPH-009 and EVIDENCE-002/003 verify dependency paths and traceable evidence. |
+| NFR-07 Availability | AI-001 through AI-003, E2E-004 and §21 verify usable fallback and failure containment. |
+| NFR-08 Accessibility | §§17–18 verify keyboard navigation, focus, labels, contrast and responsive end-to-end workflows with automated and manual checks. |
+| NFR-09 Observability | §§16, 21 and 25 verify redacted, correlated events and record monitoring evidence during failure and deployment checks. |
+| NFR-10 Recoverability | §§21 and 26 verify isolated backup restoration, migration compatibility and deployment rollback before release. |
+| NFR-11 AI reliability | §§12–15 evaluate schema validity, permission-filtered retrieval, grounding, citations and unsupported references. |
+
+## 28. Open testing decisions
+
+- Final coverage thresholds.
+- Selected performance-testing tool.
+- Benchmark environment.
+- Expected workload and concurrency levels.
+- Final AI quality thresholds.
+- Evaluation budget for live model calls.
+- CI execution frequency for expensive evaluations.
+
+Finalize numerical thresholds using validated baselines and approved release requirements.
+
+---

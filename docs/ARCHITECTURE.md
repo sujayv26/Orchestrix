@@ -1,0 +1,509 @@
+# Orchestrix AI — System Architecture
+
+## 1. Architecture overview
+
+Orchestrix AI will initially follow a modular monolithic architecture consisting of a frontend application, a modular FastAPI backend, PostgreSQL database and external AI provider.
+
+Backend modules will have clearly defined responsibilities and interfaces while remaining within one deployable application.
+
+This architecture reduces operational complexity while supporting future extraction of independently scalable services.
+
+## 2. Architecture principles
+
+- Separation of concerns.
+- Single source of truth for approved project data.
+- Deterministic dependency and scheduling calculations.
+- AI-generated proposals rather than autonomous project modifications.
+- Human-in-the-loop approval.
+- Transactional data consistency.
+- Workspace isolation.
+- Evidence-backed recommendations.
+- Modular and incremental scalability.
+
+## 3. High-level system diagram
+
+Solid arrows show the initial application. Dashed arrows show optional extensions. The services inside FastAPI are modules of one application.
+
+```mermaid
+flowchart TB
+    Users[Users] --> UI[React frontend]
+    UI -->|REST over HTTPS| API
+    subgraph Backend["FastAPI modular monolith"]
+        API[FastAPI API boundary] --> Auth[Authentication and authorization]
+        Auth -->|Authorized operations| Projects[Project and task service]
+        Auth -->|Brief or blocker| Planner[AI planner]
+        Auth -->|Review| Proposals[Proposal service]
+        Auth -->|Manager decision| Approval[Approval service]
+        Projects --> Graph[Dependency graph service]
+        Graph --> Schedule[Scheduling service]
+        Planner --> Evidence[Evidence retrieval service]
+        Planner -->|Structured output| Validator[Proposal validator]
+        Validator -->|Check edges and impact| Graph
+        Validator -->|Validated proposal| Proposals
+        Approval -->|Revalidate under transaction| Checks[Approval validation]
+        Approval -->|Approved changes| Projects
+        Approval --> Audit[Audit service]
+        Projects --> Repo[Workspace-scoped repositories]
+        Evidence -->|Keyword search| Repo
+        Proposals --> Repo
+        Approval -->|Transaction| Repo
+        Audit --> Repo
+    end
+    Planner <-->|Permitted context and model output| LLM[External LLM provider]
+    Repo --> DB[(PostgreSQL)]
+    subgraph Extensions["Optional extensions"]
+        Worker[Background worker]
+        Integrations[External integrations]
+        Vector[pgvector extension]
+    end
+    Auth -.->|Authorized jobs| Worker
+    Worker -.->|Scoped ingestion| Integrations
+    Worker -.->|Recheck permissions| Auth
+    Evidence -.->|Semantic search via repositories| Repo
+    DB -.->|Optional extension| Vector
+```
+
+## 4. Presentation layer
+
+The frontend is responsible for:
+
+- Login and workspace selection.
+- Project dashboard.
+- Task management.
+- Dependency graph visualization.
+- Project brief submission.
+- Blocker reporting.
+- Proposal review.
+- Evidence visualization.
+- Audit history.
+- Role-appropriate controls.
+
+The frontend communicates with the backend through REST APIs.
+
+Frontend permission checks improve usability but must never replace backend authorization.
+
+## 5. API layer
+
+The FastAPI API layer is responsible for:
+
+- Receiving HTTP requests.
+- Authenticating users.
+- Resolving workspace and project context.
+- Validating request schemas.
+- Enforcing authorization.
+- Calling appropriate application services.
+- Returning structured responses and errors.
+
+API routes must not contain complex business logic or directly orchestrate uncontrolled AI database writes.
+
+## 6. Application service layer
+
+### 6.1 Authentication service
+
+- Authenticate users.
+- Manage authenticated sessions or tokens.
+- Resolve current user identity.
+
+### 6.2 Authorization service
+
+- Verify workspace membership.
+- Enforce role-based permissions.
+- Verify resource ownership and access.
+
+### 6.3 Workspace service
+
+- Manage workspaces.
+- Manage authorized memberships.
+- Enforce tenant boundaries.
+
+### 6.4 Project service
+
+- Manage project lifecycle.
+- Maintain project metadata.
+- Coordinate project version tracking.
+
+### 6.5 Task service
+
+- Manage task lifecycle.
+- Validate task information.
+- Enforce project ownership.
+- Maintain valid task statuses.
+
+### 6.6 Dependency graph service
+
+- Manage task dependency relationships.
+- Detect circular dependencies.
+- Calculate downstream impact.
+- Reconstruct dependency paths.
+- Prevent duplicate affected-task results.
+
+### 6.7 Scheduling service
+
+- Evaluate task duration and prerequisite finish dates.
+- Calculate available slack.
+- Propose schedule adjustments when information is sufficient.
+- Flag missing estimates and scheduling uncertainty.
+
+### 6.8 Document service
+
+- Store versioned project notes and documents.
+- Preserve source identity and provenance.
+- Manage permitted document access.
+
+### 6.9 Retrieval service
+
+- Retrieve relevant project evidence.
+- Apply current workspace and project authorization. Documents inherit project access in the MVP.
+- Use permission-filtered keyword retrieval for the MVP. Semantic and hybrid retrieval are optional extensions.
+- Return source identifiers and excerpts.
+
+### 6.10 AI planning service
+
+- Interpret natural language inputs.
+- Generate structured project proposals.
+- Resolve task references or request clarification.
+- Generate evidence-backed explanations.
+
+The AI planner must not directly modify approved task records.
+
+### 6.11 Validation service
+
+- Validate AI output schemas.
+- Verify task references and source identifiers.
+- Reject invalid dates and unauthorized resources.
+- Validate dependency relationships.
+- Detect unsupported or fabricated references.
+
+### 6.12 Proposal service
+
+- Create and store validated proposals.
+- Associate proposals with project versions.
+- Maintain proposal state.
+- Present differences between current and proposed plans.
+
+### 6.13 Approval service
+
+- Verify manager authorization.
+- Verify proposal eligibility.
+- Validate the current project version.
+- Apply approved changes transactionally.
+- Prevent duplicate execution.
+- Record audit events.
+
+### 6.14 Audit service
+
+- Record important project operations.
+- Record approval and rejection decisions.
+- Store actor identity, timestamps and correlation identifiers.
+- Provide authorized access to decision history.
+
+## 7. Data access layer
+
+The repository layer provides controlled access to PostgreSQL.
+
+Responsibilities:
+
+- Execute workspace-scoped database operations.
+- Manage entity persistence and retrieval.
+- Apply relevant database constraints.
+- Participate in application-controlled transactions.
+- Prevent unauthorized cross-workspace queries.
+
+Use SQLAlchemy for persistence and Alembic for schema migrations.
+
+Application services define business rules. Repositories handle persistence rather than owning business decisions.
+
+## 8. AI architecture
+
+The initial AI subsystem contains:
+
+- LLM provider abstraction.
+- Prompt templates.
+- Structured output schemas.
+- Evidence retrieval.
+- Output validation.
+- Planning and explanation logic.
+- Evaluation scripts.
+
+AI execution flow:
+
+1. Receive an authorized user input.
+2. Identify relevant project context.
+3. Retrieve permitted evidence.
+4. Construct the model request.
+5. Generate structured output.
+6. Validate output and source references.
+7. Execute deterministic dependency analysis.
+8. Persist a draft with the original source version and exact evidence references.
+9. Validate and submit the draft for human review as a separate authorized action.
+
+Treat retrieved document content as untrusted data rather than executable instructions.
+
+Do not grant the model unrestricted database credentials or project modification tools.
+
+## 9. Dependency graph architecture
+
+Represent each project as a directed acyclic graph.
+
+- Nodes represent project tasks.
+- Edges represent prerequisite-to-dependent relationships.
+- Graph traversal identifies downstream affected tasks.
+- Cycle detection prevents invalid dependencies.
+- Visited-node tracking prevents duplicate results.
+- Dependency paths provide explainable risk analysis.
+
+For initial development, use PostgreSQL to store dependency relationships and Python to perform graph algorithms.
+
+## 10. Project planning workflow
+
+```mermaid
+sequenceDiagram
+    actor C as Contributor
+    participant API as Authenticated API
+    participant P as Planner
+    participant R as Scoped repositories
+    actor M as Manager
+    participant A as Approval service
+    C->>API: Submit brief and selected source version identifiers
+    API->>API: Authorize caller and reserve operation key
+    API->>R: Preserve original brief before provider execution
+    API->>P: Plan with permitted evidence and current project version
+    P-->>API: Structured proposed changes
+    API->>R: Validate and save draft with pinned evidence
+    API-->>C: Return draft and preserved source reference
+    C->>API: Validate and submit draft
+    API->>R: Recheck draft and freeze reviewed payload
+    M->>API: Open proposal with current authorization
+    API-->>M: Return permitted differences and evidence
+    alt Approve
+        M->>API: Approve with project version header
+        API->>A: Reauthorize and apply using project write boundary
+        A->>R: Commit changes, version, decision and audit together
+    else Reject or request changes
+        M->>API: Record decision and reason where required
+        API->>R: Commit decision and audit without changing project plan
+    end
+```
+
+Provider failure returns the authorized saved input reference for retry or manual planning. Material evidence changes or a stale project version require fresh review. Insufficient or restricted required evidence blocks approval.
+
+## 11. Blocker analysis workflow
+
+Example:
+
+Authentication → Checkout → QA.
+
+Marketing is an independent task.
+
+When authentication is delayed:
+
+1. Receive and preserve the original blocker report.
+2. Identify the referenced authentication task.
+3. Ask for clarification if multiple tasks match.
+4. Traverse downstream dependencies.
+5. Identify checkout and QA as potentially affected.
+6. Exclude marketing from the affected-task list.
+7. Evaluate scheduling estimates and slack.
+8. Generate an evidence-backed proposal.
+9. Present the proposed changes for manager review.
+
+Do not automatically change official deadlines merely because a task is reachable in the dependency graph.
+
+## 12. Proposal lifecycle
+
+```mermaid
+stateDiagram-v2
+    state "In review" as InReview
+    state "Changes requested" as ChangesRequested
+    [*] --> Draft
+    Draft --> Invalid: Validation fails
+    Invalid --> Draft: Correct a pre-review payload
+    Draft --> Validated: Validation succeeds
+    Validated --> Draft: Edit before submission
+    Validated --> InReview: Submit and freeze payload
+    InReview --> Applied: Manager approves and application commits
+    InReview --> Rejected: Manager rejects
+    InReview --> ChangesRequested: Manager records requested changes
+    Draft --> Stale: Project base version changes
+    Validated --> Stale: Project base version changes
+    InReview --> Stale: Project base changes or required evidence materially changes
+    InReview --> Invalid: Controlled update after failed revalidation
+    Applied --> [*]
+    Rejected --> [*]
+    ChangesRequested --> [*]
+    Stale --> [*]
+```
+
+Authorized managers and contributors may correct drafts, validate and submit. Managers alone approve, reject or request changes. A changes request records a nonblank reason and an audit event. Once submitted, the original payload and evidence are immutable even if a later revalidation marks it invalid. Editable invalid drafts are limited to revisions that have never entered review; store the review entry timestamp to distinguish them.
+
+A correction after review, revision of a changes-requested proposal or refresh of a stale proposal creates a new draft ID linked to the original proposal. Revalidate and require an explicit new submission and fresh manager review. Applied, rejected, stale and changes-requested proposals are terminal for that ID. Authorized equivalent retries return the same decision or successor; incompatible decisions and illegal transitions return explicit conflicts. Required evidence that is unavailable or forbidden blocks approval. A material change requires a successor with updated evidence and fresh review. An immaterial source update does not automatically invalidate an otherwise eligible proposal.
+
+## 13. Transaction and concurrency architecture
+
+Authorize workspace membership and resource access from live backend state. Within a shared write boundary, synchronize with membership changes and lock affected project records in stable order before proposal records. After the locks, recheck workspace permissions, assignment eligibility, proposal state, current required evidence and version. Versioned manual writes and approval require X-Expected-Project-Version. Repeat cycle validation in the transaction against the locked project graph.
+
+For an existing applied decision, check current authorization and evidence before replay. An identical authorized approval retry returns the original applied outcome before comparing its historical request version against the current version. A pending stale proposal returns STALE_PROPOSAL; a mismatched manual precondition returns VERSION_CONFLICT.
+
+Use the same project lock for mutations to evidence versions or availability that could race final approval. Ordinary evidence writes leave the plan counter unchanged.
+
+Apply official project changes, increment the positive monotonic counter once, and persist the applied state, decision and audit event in one transaction. Roll back the complete attempt on failure. After rollback, an authorized separate operation may record invalid or stale state only when the current state still permits that transition. Rejection, requested changes, drafting and ordinary evidence writes do not increment the project version. See DATABASE_SCHEMA.md §9 and API_CONTRACT.md §22.
+
+## 14. Security architecture
+
+Enforce security at every boundary:
+
+- User authentication.
+- Workspace membership validation.
+- Role-based authorization.
+- Project-scoped resource access.
+- Permission-filtered document retrieval.
+- AI input and output validation.
+- Manager approval before AI-proposed writes.
+- Database integrity constraints.
+- Secret management.
+- Audit logging.
+
+Prevent information leakage through AI context, API responses, logs, caching and external integrations.
+
+## 15. Deployment architecture
+
+### Local development
+
+- Frontend development server.
+- FastAPI backend.
+- PostgreSQL container.
+- Optional external LLM connection.
+- Dedicated test database.
+
+### Staging and production-style demo
+
+- HTTPS entry point.
+- Built frontend.
+- Containerized FastAPI application.
+- Private PostgreSQL database connectivity.
+- Runtime-injected secrets.
+- Health and readiness checks.
+- Structured logs.
+- Optional background worker.
+
+```mermaid
+flowchart TB
+    subgraph Local["Local development"]
+        Dev[Developer browser] --> Web[Frontend development server]
+        Web -->|API proxy| App[Local FastAPI backend]
+        App --> LocalDB[(PostgreSQL container)]
+        Tests[Test runner] --> TestApp[Isolated FastAPI test instance]
+        TestApp --> TestDB[(Dedicated test database)]
+    end
+    subgraph Stage["Staging and production-style demo"]
+        Browser[User browser] -->|HTTPS| Entry[HTTPS entry point]
+        Entry -->|Static assets| Front[Built frontend]
+        Entry -->|REST requests| Server[FastAPI container]
+        Secrets[Runtime secrets] --> Server
+        Server -->|Private connection| PrivateDB[(PostgreSQL)]
+        Health[Health and readiness probes] --> Server
+        Server --> Logs[Structured logs]
+        Server -.->|Optional jobs| Jobs[Optional background worker]
+        Secrets -.-> Jobs
+        Jobs -.->|Scoped private access| PrivateDB
+        Jobs -.-> Logs
+    end
+    App -.->|Optional HTTPS| Provider[External LLM provider]
+    Server -->|HTTPS| Provider
+```
+
+The hosting provider remains an open decision.
+
+## 16. Failure handling
+
+| Failure | System response |
+|---|---|
+| AI provider timeout | Preserve input and allow retry or manual planning |
+| Invalid AI output | Reject the output without modifying official data |
+| Database transaction failure | Roll back the complete operation |
+| Unauthorized request | Deny access without leaking protected information |
+| Stale proposal | Return conflict and require fresh review |
+| Duplicate approval | Return previously applied outcome |
+| Missing scheduling information | Flag uncertainty rather than invent dates |
+| Retrieval failure | Report unavailable evidence and preserve existing data |
+
+## 17. Scalability strategy
+
+- Optimize database indexes based on measured queries.
+- Measure retrieval and model latency independently.
+- Introduce background processing for expensive ingestion.
+- Introduce caching only where invalidation can be handled safely.
+- Introduce LangGraph for persistent AI workflows when required.
+- Extract individual services only when independent scaling or operational requirements justify separation.
+
+Do not claim production scalability without reproducible benchmark results.
+
+## 18. Proposed application directory structure
+
+Document the following planned structure without creating application files:
+
+```
+Orchestrix.build/
+├── AGENTS.md
+├── README.md
+├── CONTRIBUTING.md
+├── CHANGELOG.md
+├── docs/
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── api/
+│   │   ├── core/
+│   │   ├── models/
+│   │   ├── schemas/
+│   │   ├── repositories/
+│   │   ├── services/
+│   │   ├── ai/
+│   │   ├── prompts/
+│   │   └── integrations/
+│   ├── migrations/
+│   └── tests/
+├── frontend/
+│   └── src/
+│       ├── components/
+│       ├── pages/
+│       ├── features/
+│       ├── hooks/
+│       ├── services/
+│       └── types/
+├── evaluation/
+│   ├── datasets/
+│   ├── scripts/
+│   └── results/
+├── scripts/
+├── infra/
+└── .github/
+    └── workflows/
+```
+
+Create actual directories incrementally during their approved development phases.
+
+## 19. Architecture decisions
+
+- Modular monolith instead of initial microservices.
+- PostgreSQL instead of a separate graph database.
+- Deterministic graph traversal instead of LLM-generated dependency calculations.
+- Structured proposals instead of autonomous AI modifications.
+- Version-controlled transactional approvals.
+- Keyword retrieval before semantic retrieval.
+- Single planner before multi-agent orchestration.
+- Background processing only when justified.
+
+Record alternatives and trade-offs for significant decisions.
+
+## 20. Architecture acceptance criteria
+
+- Every core module has a clearly defined responsibility.
+- Data flow is documented from user input through approval.
+- Workspace boundaries are explicit.
+- AI cannot directly apply project changes.
+- Approved changes are atomic and auditable.
+- Failure handling preserves data integrity.
+- Architecture remains consistent with product requirements and development phases.
+
+---

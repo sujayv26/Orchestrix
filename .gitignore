@@ -1,0 +1,56 @@
+# Local environment files and credentials
+.env
+.env.*
+!.env.example
+!.env.template
+.envrc
+.netrc
+.npmrc
+.pypirc
+*.pem
+*.key
+*.p12
+*.pfx
+credentials.json
+service-account*.json
+secrets/
+.aws/
+.codex/
+.agents/
+
+# Python environments, caches and test output
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.coverage
+.coverage.*
+htmlcov/
+
+# Frontend dependencies, builds and browser test output
+node_modules/
+dist/
+build/
+.vite/
+.next/
+coverage/
+playwright-report/
+test-results/
+
+# Local data, logs, editor and system artifacts
+*.sqlite
+*.sqlite3
+*.db
+*.log
+*.local
+docker-compose.override.yml
+compose.override.yml
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

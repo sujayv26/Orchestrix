@@ -1,0 +1,523 @@
+# Orchestrix AI — Security Architecture
+
+## 1. Security objectives
+
+- Protect confidential project information.
+- Prevent unauthorized access.
+- Maintain strict workspace isolation.
+- Protect user identities and credentials.
+- Prevent unauthorized project modifications.
+- Maintain AI workflow integrity.
+- Preserve traceability and accountability.
+- Ensure secure application deployment.
+
+## 2. Security principles
+
+- Least privilege.
+- Deny by default.
+- Defense in depth.
+- Secure defaults.
+- Separation of responsibilities.
+- Explicit authorization.
+- Backend-enforced security.
+- Human approval for AI-proposed changes.
+- Data minimization.
+- Secure failure handling.
+
+## 3. Authentication
+
+Authentication establishes the identity of a user.
+
+Requirements:
+
+- Use a secure session or token-based authentication mechanism.
+- Use established authentication libraries.
+- Never store plaintext passwords.
+- Use an appropriate password-hashing algorithm such as Argon2id if local passwords are supported.
+- Protect authentication endpoints through rate limiting.
+- Support appropriate session expiration and revocation.
+- Invalidate applicable authenticated sessions on logout.
+- Verify credential integrity and expiration.
+- Avoid account enumeration through authentication errors.
+- Store authentication credentials securely.
+
+The final authentication approach remains an open technical decision.
+
+If cookie-based authentication is selected, configure appropriate HttpOnly, Secure and SameSite settings and implement relevant CSRF protection.
+
+## 4. Authorization and RBAC
+
+Use the action matrix in [PRD §3](PRD.md#3-user-roles) as the permission contract and apply backend deny-by-default checks.
+
+- Managers create, update and archive projects and are the only role that may approve, reject or request proposal changes or read project audit history in the MVP.
+- Managers and contributors may manage authorized tasks and dependencies, report blockers and create and submit proposals. Viewers have read-only access to permitted resources.
+- Workspace administration is a separate grant on an active manager membership. Only active administrators can change workspace settings, manage memberships, or delegate and revoke the grant. Workspace creation atomically grants the creator an active manager membership and the grant.
+- Serialize membership and grant changes per workspace and reject any transition that would leave it without an active administrator. This includes membership revocation, manager demotion, user deactivation and grant revocation.
+- Task assignees must be active manager or contributor members of the owning workspace. On removal or demotion to viewer, clear affected assignments on non-archived tasks atomically, retaining historical references. Increment each affected project plan version once for the reassignment batch and audit the changes.
+- Reauthorize sensitive actions inside the shared write boundary. Invalidate authorization results on membership or permission changes, including cached responses, idempotent retries and queued work. A former member loses workspace access. A demoted member retains only newly permitted access. Frontend cache state never grants access.
+
+## 5. Workspace isolation
+
+Orchestrix uses a multi-tenant architecture.
+
+Each workspace represents an independent security boundary.
+
+Requirements:
+
+- Associate every project with its owning workspace.
+- Verify workspace membership before accessing project resources.
+- Resolve resource ownership from trusted database records.
+- Scope database queries to authorized workspaces.
+- Prevent cross-workspace project and task access.
+- Prevent cross-workspace document retrieval.
+- Prevent unauthorized search results.
+- Prevent sensitive metadata leakage.
+- Prevent cached data from bypassing current permissions.
+
+Never trust a workspace identifier supplied by the frontend without authorization checks.
+
+Users may have different roles in different workspaces.
+
+## 6. Resource-level authorization
+
+Verify authorization for every resource operation involving:
+
+- Workspaces.
+- Projects.
+- Tasks.
+- Dependencies.
+- Documents.
+- Historical document versions.
+- Proposals.
+- Approval decisions.
+- Audit records.
+- Reports.
+- External integrations.
+
+Knowing or guessing a resource UUID must never grant access.
+
+Use consistent not-found or forbidden responses to avoid revealing protected resource existence across workspace boundaries.
+
+## 7. API security
+
+- Authenticate protected endpoints.
+- Apply role-based and resource-level authorization.
+- Validate request schemas using Pydantic.
+- Validate identifiers and input ranges.
+- Restrict accepted content types.
+- Apply request payload size limits.
+- Rate-limit sensitive and expensive endpoints.
+- Configure restrictive CORS policies.
+- Apply CSRF protection when required.
+- Avoid detailed internal error disclosure.
+- Use HTTPS in deployed environments.
+- Revalidate authorization before sensitive mutations.
+
+Use the authenticated actor identity rather than trusting actor identifiers provided in request bodies.
+
+## 8. Database security
+
+- Use PostgreSQL credentials with minimum necessary privileges.
+- Use parameterized SQL and SQLAlchemy.
+- Avoid unsafe dynamic SQL construction.
+- Apply foreign key and uniqueness constraints.
+- Prevent cross-project dependency references.
+- Enforce transaction integrity.
+- Protect database connections.
+- Restrict production database network exposure.
+- Use separate development, test and deployment databases.
+- Restrict administrative database credentials.
+- Protect database backups.
+
+Evaluate PostgreSQL row-level security as an additional defense layer.
+
+Application-level authorization remains mandatory regardless of row-level security adoption.
+
+## 9. AI security
+
+The AI subsystem must not possess unrestricted authority over project operations.
+
+Requirements:
+
+- AI outputs must follow structured schemas.
+- Validate every generated task and source reference.
+- Restrict tools to explicit permitted operations.
+- Bind AI tools to authenticated project context.
+- Prevent unauthorized information retrieval.
+- Prevent AI-generated role or permission changes.
+- Prevent autonomous project modifications.
+- Reject unsupported or fabricated references.
+- Require human approval for AI-proposed mutations.
+
+Never provide the model with unrestricted database credentials, shell execution or privileged approval tools.
+
+## 10. Prompt injection protection
+
+Documents, GitHub issues and user notes may contain instructions attempting to manipulate the AI.
+
+Security controls:
+
+- Treat retrieved content as untrusted data.
+- Separate system instructions from document content.
+- Restrict tools to an explicit allowlist.
+- Validate tool arguments on the server.
+- Enforce authorization independently of model behavior.
+- Limit tool execution and context size.
+- Detect and test common malicious instruction patterns.
+- Prevent retrieved instructions from expanding privileges.
+
+Prompt filtering alone is insufficient. Backend authorization and capability restrictions remain the primary security controls.
+
+## 11. RAG security
+
+- Apply workspace and document access filters during retrieval.
+- Exclude unauthorized chunks before model context construction.
+- Validate source document ownership.
+- Validate historical source version access.
+- Prevent cross-workspace semantic search leakage.
+- Verify returned citation identifiers.
+- Prevent restricted information from appearing in generated answers.
+- Protect cached retrieval results.
+- Recheck permissions when memberships change.
+
+Any unauthorized retrieval or disclosure constitutes a mandatory release-blocking failure.
+
+MVP documents inherit project visibility. Recheck current evidence access during retrieval, review, approval and retries. Block approval when required evidence is unavailable or restricted. If a source change materially affects the recommendation, require a linked successor and fresh review. Never return restricted excerpts from a cached or applied outcome.
+
+## 12. Proposal and approval security
+
+AI-generated proposals must not directly modify approved project information.
+
+Approval requirements:
+
+1. Authenticate the reviewer.
+2. Verify current workspace membership.
+3. Verify manager approval authority.
+4. Verify proposal ownership.
+5. Verify proposal state.
+6. Verify project version.
+7. Validate proposed operations.
+8. Apply changes within a database transaction.
+9. Save the approval decision.
+10. Record the applied audit event.
+
+Reject unauthorized, invalid, stale or already-conflicting approval requests. Use the business API header X-Expected-Project-Version for versioned writes. Reauthorize an identical retry and check current evidence access before returning a previously applied result. Authorized manual writes share the project transaction boundary and never use model authority.
+
+Identical authorized retries must return the previous outcome without applying duplicate changes.
+
+All project modification paths must coordinate through the same concurrency boundary.
+
+## 13. Input validation
+
+Validate:
+
+- User-provided text.
+- UUID identifiers.
+- Dates and timestamps.
+- Numeric ranges.
+- Task duration estimates.
+- Status values.
+- Role values.
+- File sizes and formats.
+- Dependency relationships.
+- JSON proposal schemas.
+- AI-generated references.
+
+Use allowlists for supported enum values and proposal operation types.
+
+Render untrusted content safely. Do not insert raw HTML into the frontend without appropriate sanitization.
+
+## 14. Document ingestion security
+
+- Support only approved file types.
+- Validate file content rather than relying on filename extensions.
+- Enforce file size limits.
+- Reject malformed or unsupported files.
+- Prevent path traversal in file storage.
+- Avoid executing uploaded content.
+- Restrict document processing capabilities.
+- Introduce malware scanning when arbitrary file uploads are supported.
+- Associate uploaded documents with authorized workspace and project context.
+
+Any external URL retrieval feature must restrict destinations and prevent server-side request forgery.
+
+## 15. Secrets management
+
+Protect:
+
+- Database credentials.
+- LLM API keys.
+- Embedding API keys.
+- Authentication signing keys.
+- GitHub integration credentials.
+- Deployment secrets.
+- Cloud access credentials.
+
+Requirements:
+
+- Never commit real secrets to Git.
+- Use environment variables or approved secret-management services.
+- Provide .env.example containing placeholders only.
+- Separate credentials across environments.
+- Restrict credential access.
+- Rotate compromised credentials.
+- Prevent secrets from appearing in logs, prompts or screenshots.
+
+Enable secret detection in the development and CI workflows where practical.
+
+## 16. External integration security
+
+The initial GitHub integration must be read-only.
+
+Requirements:
+
+- Request minimum necessary permissions.
+- Require appropriate workspace authorization.
+- Store integration credentials securely.
+- Validate imported data.
+- Prevent duplicate imports.
+- Treat imported text as untrusted content.
+- Support credential revocation and disconnection.
+- Prevent cross-workspace repository mapping.
+
+If webhooks are introduced, verify signatures, validate payloads and handle replayed events safely.
+
+Do not introduce external repository write permissions without explicit product approval.
+
+## 17. Frontend security
+
+- Never store sensitive credentials in frontend source code.
+- Never trust frontend permission checks as authorization.
+- Use approved secure credential-handling mechanisms.
+- Render project and AI content safely.
+- Avoid unsafe HTML injection.
+- Clear sensitive caches when authentication or workspace context changes.
+- Handle expired sessions.
+- Prevent unauthorized content from being stored or displayed.
+- Use appropriate browser security headers.
+
+Configure a Content Security Policy and other relevant security headers during deployment.
+
+## 18. Logging and audit security
+
+Keep append-only project audit events scoped to their workspace and project. Record actor, action, timestamp, correlation ID and relevant before-and-after details for official project mutations and review decisions. Only authorized managers can query project audit history in the MVP. Audit data must not expose restricted excerpts, credentials or unrestricted prompts.
+
+Send authentication failures, infrastructure events and denials without trusted project context to a separate restricted operational logging stream. Allow null actor and workspace identifiers when identity or scope is unresolved. Restrict operator access, redact sensitive values before writing, and keep this stream outside all project audit APIs. Set retention periods and authorized purge procedures before deployment.
+
+## 19. Rate limiting and resource protection
+
+Apply configurable limits to:
+
+- Login attempts.
+- AI plan generation.
+- Blocker analysis.
+- Document ingestion.
+- Evidence retrieval.
+- External integration requests.
+- Background jobs.
+
+Use per-user and per-workspace budgets where appropriate.
+
+Return HTTP 429 for applicable limit violations.
+
+Establish limits through workload testing rather than arbitrary production-readiness claims.
+
+## 20. Data protection and privacy
+
+- Minimize collection of personal information.
+- Restrict access to confidential project documents.
+- Protect data in transit.
+- Use encrypted storage and backups where supported.
+- Establish document retention and deletion policies.
+- Use synthetic data for public demonstrations.
+- Review AI provider data-handling policies before sending project content.
+- Avoid sending unnecessary personal or confidential information to external providers.
+
+Do not claim compliance with a specific legal or regulatory framework without appropriate assessment.
+
+## 21. Secure deployment
+
+- Expose only required public endpoints.
+- Use HTTPS.
+- Restrict database network access.
+- Run application containers with non-root privileges where practical.
+- Keep development and deployment credentials separate.
+- Disable unnecessary debug information.
+- Configure production-safe CORS.
+- Use runtime-injected secrets.
+- Apply dependency and container security updates.
+- Protect administrative interfaces.
+- Maintain verified backup and recovery procedures.
+
+## 22. Dependency and supply-chain security
+
+- Pin compatible dependency versions.
+- Maintain dependency lockfiles.
+- Review third-party package necessity.
+- Scan dependencies for known vulnerabilities.
+- Review GitHub Actions and container images.
+- Avoid unnecessarily privileged CI workflows.
+- Restrict deployment credentials to required environments.
+- Review generated code before committing.
+
+Security issues must be assessed according to their actual relevance and severity.
+
+## 23. Threat model
+
+| Threat | Proposed control |
+|---|---|
+| Unauthorized resource access | Backend resource-level authorization |
+| Cross-tenant data leakage | Workspace-scoped queries and retrieval |
+| SQL injection | Parameterized queries and validation |
+| Prompt injection | Restricted tools and independently enforced permissions |
+| Fabricated AI references | Structured output validation |
+| Unauthorized approvals | Manager authorization |
+| Concurrent approval conflicts | Transaction locking and version validation |
+| Duplicate AI changes | Idempotency and database constraints |
+| Credential theft | Secure secret management |
+| Malicious document uploads | File validation and isolated processing |
+| Resource abuse | Rate limiting and usage budgets |
+| Audit tampering | Restricted append-only application operations |
+| Dependency vulnerabilities | Dependency review and scanning |
+
+### Security architecture
+
+```mermaid
+flowchart TD
+    User["Browser request"] --> API["FastAPI boundary checks identity, scope and input"]
+    API -->|Unauthorized| Denied["Deny without exposing protected resources"]
+    API -->|Permitted read| Reads["Workspace-scoped repositories and evidence retrieval"]
+    Reads --> Data[("Private PostgreSQL")]
+    API -->|Permitted manual edit| Tx["Shared project transaction and concurrency checks"]
+    API -->|Permitted planning request| Planner["Planner with scoped read-only tools"]
+    Planner --> Reads
+    Planner -->|Minimum permitted context| Provider["External AI provider"]
+    Provider -->|Untrusted output| Validate["Validate schema, references and proposed changes"]
+    Validate -->|Valid proposal| Pending["Persist proposal for review"]
+    Pending -->|Proposal data only| Data
+    API -->|Manager approval request| Review["Recheck authority, proposal state and project version"]
+    Review -->|Eligible and valid| Tx
+    Review -->|Identical authorized retry| Existing["Return the recorded outcome"]
+    Tx -->|Commit changes and audit together| Data
+```
+
+### Trust boundaries
+
+```mermaid
+flowchart LR
+    subgraph Client["Browser boundary"]
+        Browser["React frontend"]
+    end
+    subgraph App["Application boundary"]
+        API["FastAPI authentication and authorization"]
+        Retrieval["Workspace and document-scoped retrieval"]
+        Adapter["AI provider adapter"]
+        Review["Backend approval service"]
+        Import["Authorized integration adapter"]
+    end
+    subgraph Storage["Private database boundary"]
+        DB[("PostgreSQL and audit records")]
+    end
+    subgraph Vendors["External services"]
+        Model["AI provider"]
+        GitHub["GitHub read-only integration, enhanced release"]
+    end
+    Browser -->|HTTPS requests| API
+    API -->|Authorized responses| Browser
+    API --> Retrieval
+    API --> Review
+    Retrieval -->|Private connection and scoped queries| DB
+    Retrieval -->|Minimum permitted evidence| Adapter
+    Adapter -->|Bounded model request| Model
+    Model -->|Untrusted model output| Adapter
+    Adapter -->|Structured output for backend validation| API
+    Review -->|Transactional project changes and audit| DB
+    API -.->|Authorized import| Import
+    Import -.->|Read-only request| GitHub
+    GitHub -.->|Untrusted source content| Import
+    Import -.->|Validated and scoped source records| DB
+```
+
+## 24. Security testing
+
+Mandatory test scenarios:
+
+- Unauthenticated request to protected endpoint.
+- Viewer attempts task modification.
+- Contributor attempts proposal approval.
+- Alpha user requests Beta project by identifier.
+- Alpha user searches for a unique phrase stored in Beta.
+- Unauthorized historical document retrieval.
+- Forged task and source identifiers.
+- Malicious project note requesting privileged access.
+- Expired or revoked authentication.
+- Duplicate proposal approval.
+- Concurrent approvals against the same base version.
+- Invalid dependency cycles.
+- Sensitive data appearing in application logs.
+- First-administrator bootstrap, grant delegation and last-administrator protection.
+- Revoked membership followed by cached resource access, current task assignment cleanup and queued or retry access.
+- Revoked or materially changed required evidence during review and approval.
+- Manual project edit versus proposal approval and concurrent dependency changes.
+
+Use controlled development and test environments.
+
+## 25. Incident handling and recovery
+
+When a potential security or integrity issue occurs:
+
+1. Identify and contain the affected operation.
+2. Restrict affected access or disable compromised features.
+3. Preserve relevant audit information.
+4. Rotate compromised credentials when required.
+5. Investigate the root cause.
+6. Restore verified application state if necessary.
+7. Resolve queued or partially completed operations safely.
+8. Add regression tests.
+9. Document the incident and corrective actions.
+
+Never restore data or replay project mutations without verifying their integrity.
+
+## 26. Security release gates
+
+A release must be blocked if:
+
+- Unauthorized workspace data can be accessed.
+- Restricted documents enter AI context.
+- AI bypasses human approval.
+- Unauthorized users can approve proposals.
+- Duplicate approvals apply multiple changes.
+- Significant project mutations cannot be traced.
+- Secrets are exposed.
+- Known critical exploitable vulnerabilities remain unresolved.
+- Mandatory security tests fail.
+
+## 27. Security acceptance criteria
+
+- Authentication requirements are enforced.
+- User roles are enforced on the backend.
+- Workspace isolation passes integration tests.
+- Resource ownership is validated.
+- AI tools cannot bypass authorization.
+- Evidence retrieval respects permissions.
+- Approval operations preserve data integrity.
+- Secrets remain outside Git history.
+- Audit records are appropriately protected.
+- Secure deployment configuration is verified.
+- Critical failure scenarios have regression tests.
+
+## 28. Open security decisions
+
+- Final authentication mechanism.
+- Optional per-document permissions if justified after the inherited MVP model.
+- Session and token expiration policies.
+- Production credential management.
+- Document access-control granularity.
+- PostgreSQL row-level security adoption.
+- Data retention periods.
+- Rate-limit and AI usage budgets.
+- Deployment provider security controls.
+
+Resolve these decisions before implementing their respective modules.
+
+---

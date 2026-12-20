@@ -1,0 +1,706 @@
+# Orchestrix AI — Database Schema
+
+## 1. Database overview
+
+Orchestrix uses PostgreSQL as the primary relational database.
+
+The database stores authorized users, workspaces, projects, tasks, dependency relationships, source documents, AI-generated proposals, approval decisions and audit history.
+
+PostgreSQL is the authoritative source of committed project information.
+
+SQLAlchemy will manage application persistence, Alembic will manage schema migrations, and pgvector may be added through an optional semantic-retrieval migration.
+
+## 2. Database design principles
+
+- Use UUIDs for primary entity identifiers.
+- Maintain referential integrity using foreign keys.
+- Enforce workspace and project isolation.
+- Normalize core relational data.
+- Use JSONB for structured proposal payloads and appropriate metadata.
+- Store timestamps using timezone-aware PostgreSQL timestamp types.
+- Use UTC for persisted timestamps.
+- Preserve immutable source versions and structured project change history. Full reconstruction of arbitrary project snapshots is outside the MVP.
+- Apply transactional consistency to critical operations.
+- Index frequently queried relationships.
+- Never store plaintext passwords or application secrets.
+- Avoid storing embeddings before selecting an embedding model and dimension.
+
+## 3. Database conventions
+
+| Item | Convention |
+|---|---|
+| Table names | snake_case, plural |
+| Column names | snake_case |
+| Primary keys | UUID |
+| Foreign keys | entity_id |
+| Timestamps | TIMESTAMPTZ |
+| Boolean values | BOOLEAN |
+| Structured proposal payloads | JSONB |
+| Project version | BIGINT |
+| Text information | TEXT |
+
+Use explicitly named database constraints and indexes.
+
+## 4. Core database tables
+
+### 4.1 users
+
+Stores application user identities.
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | UUID | Primary key |
+| full_name | VARCHAR(150) | Not null |
+| email | VARCHAR(255) | Not null, unique after normalization |
+| password_hash | TEXT | Nullable if external authentication is used |
+| auth_provider | VARCHAR(50) | Nullable |
+| external_subject | TEXT | Nullable |
+| is_active | BOOLEAN | NOT NULL, Default true |
+| created_at | TIMESTAMPTZ | Not null |
+| updated_at | TIMESTAMPTZ | Not null |
+
+Enforce unique provider and external subject combinations when external authentication is configured.
+
+The final authentication mechanism will be confirmed before implementation.
+
+### 4.2 workspaces
+
+Stores isolated organizational environments.
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | UUID | Primary key |
+| name | VARCHAR(150) | Not null |
+| description | TEXT | Nullable |
+| created_by | UUID | NOT NULL, Foreign key to users |
+| created_at | TIMESTAMPTZ | Not null |
+| updated_at | TIMESTAMPTZ | Not null |
+| archived_at | TIMESTAMPTZ | Nullable |
+
+### 4.3 memberships
+
+Associates users with authorized workspaces.
+
+| Column | Type | Constraints |
+|---|---|---|
+| workspace_id | UUID | NOT NULL, Foreign key to workspaces |
+| user_id | UUID | NOT NULL, Foreign key to users |
+| role | VARCHAR(30) | NOT NULL, manager, contributor or viewer |
+| revoked_at | TIMESTAMPTZ | Nullable, retained membership when revoked |
+| is_workspace_admin | BOOLEAN | NOT NULL, default false, separate grant |
+| created_at | TIMESTAMPTZ | Not null |
+
+Primary key: workspace_id and user_id.
+
+A user may belong to multiple workspaces with different roles.
+
+Workspace membership does not grant access to unrelated workspaces.
+
+A row is active when revoked_at is null and its user is active. Enforce a row check allowing the administrator grant only for an unrevoked manager. Services enforce user activity and serialize workspace creation, membership changes, grants and user deactivation affecting administrators. Bootstrap the creator atomically and reject any operation that would leave an affected workspace without an active administrator. Retain revoked memberships for history and clear the grant on revocation or demotion. See SECURITY.md §4.
+
+### 4.4 projects
+
+Stores project information.
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | UUID | Primary key |
+| workspace_id | UUID | NOT NULL, Foreign key to workspaces |
+| name | VARCHAR(200) | Not null |
+| description | TEXT | Nullable |
+| status | VARCHAR(30) | NOT NULL, Valid project status |
+| version | BIGINT | NOT NULL, Default 1 |
+| created_by | UUID | NOT NULL, Foreign key to users |
+| created_at | TIMESTAMPTZ | Not null |
+| updated_at | TIMESTAMPTZ | Not null |
+| archived_at | TIMESTAMPTZ | Nullable |
+
+Project status values:
+
+- Planned.
+- Active.
+- On hold.
+- Completed.
+- Archived.
+
+Add a unique constraint on workspace_id and id for scoped foreign key relationships.
+
+Initialize new projects at version 1. Use a positive monotonic project plan version with the increment rules and transaction boundary in §9.
+
+### 4.5 tasks
+
+Stores individual project tasks.
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | UUID | Primary key |
+| project_id | UUID | NOT NULL, project identifier |
+| workspace_id | UUID | NOT NULL, scope for project and assignee foreign keys |
+| title | VARCHAR(250) | Not null |
+| description | TEXT | Nullable |
+| status | VARCHAR(30) | NOT NULL, Valid task status |
+| priority | VARCHAR(20) | NOT NULL, Valid priority |
+| assigned_to | UUID | Nullable, member of the task workspace |
+| start_at | TIMESTAMPTZ | Nullable |
+| due_at | TIMESTAMPTZ | Nullable |
+| duration_minutes | INTEGER | Nullable, positive when present |
+| completed_at | TIMESTAMPTZ | Nullable |
+| created_by | UUID | NOT NULL, Foreign key to users |
+| created_at | TIMESTAMPTZ | Not null |
+| updated_at | TIMESTAMPTZ | Not null |
+| archived_at | TIMESTAMPTZ | Nullable |
+
+Task statuses:
+
+- Todo.
+- In progress.
+- Blocked.
+- Completed.
+- Cancelled.
+
+Priority values:
+
+- Low.
+- Medium.
+- High.
+- Critical.
+
+Add a unique constraint on project_id and id.
+
+Use a composite foreign key from (workspace_id, project_id) to projects(workspace_id, id) and from (workspace_id, assigned_to) to memberships(workspace_id, user_id) when assigned. In the transaction, verify that the assignee is an active manager or contributor. Revoke eligibility and clear current non-archived task assignments in the same controlled operation, incrementing each affected project once and recording before-and-after audit data.
+
+A calculated at-risk indicator must remain distinguishable from the task's official execution status.
+
+Use positive integer minutes for task estimates. Preserve reported delays separately with their value, unit and source in validated blocker proposals. Keep due-date recommendations conditional on adequate estimates and approved calendar and timezone rules.
+
+### 4.6 task_dependencies
+
+Stores directed task relationships.
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | UUID | Primary key |
+| project_id | UUID | NOT NULL, Foreign key to projects |
+| prerequisite_task_id | UUID | NOT NULL, Project-scoped foreign key |
+| dependent_task_id | UUID | NOT NULL, Project-scoped foreign key |
+| created_at | TIMESTAMPTZ | Not null |
+
+Constraints:
+
+- Unique project_id, prerequisite_task_id and dependent_task_id combination.
+- A task cannot depend on itself.
+- Both referenced tasks must belong to the same project.
+- Circular dependencies must be rejected through graph validation.
+
+Use composite foreign keys referencing tasks(project_id, id).
+
+Cycle validation must be performed inside a concurrency-safe operation before dependency changes are committed.
+
+### 4.7 documents
+
+Stores logical project evidence sources.
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | UUID | Primary key |
+| workspace_id | UUID | NOT NULL, Foreign key to workspaces |
+| project_id | UUID | NOT NULL, Project-scoped foreign key |
+| title | VARCHAR(250) | Not null |
+| source_type | VARCHAR(30) | NOT NULL, Valid source type |
+| external_source_id | TEXT | Nullable |
+| source_url | TEXT | Nullable |
+| created_by | UUID | NOT NULL, Foreign key to users |
+| created_at | TIMESTAMPTZ | Not null |
+| archived_at | TIMESTAMPTZ | Nullable |
+
+Source types may include:
+
+- Manual note.
+- Project brief.
+- Blocker report.
+- GitHub issue.
+- Uploaded document.
+
+Only supported source types should be enabled during the corresponding release.
+
+Validate the workspace and project relationship using a composite foreign key.
+
+Documents inherit current project visibility in the MVP. Persist authorized project briefs and blocker reports before external processing. An operation-scoped retry record can refer to the original version rather than creating additional source documents.
+
+### 4.8 document_versions
+
+Preserves source document history.
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | UUID | Primary key |
+| document_id | UUID | NOT NULL, document identifier |
+| project_id | UUID | NOT NULL, scope inherited from the document |
+| version | INTEGER | NOT NULL, positive |
+| content | TEXT | Not null |
+| content_hash | TEXT | Not null |
+| created_by | UUID | NOT NULL, Foreign key to users |
+| created_at | TIMESTAMPTZ | Not null |
+
+Unique constraint: document_id and version.
+
+Source versions remain immutable. Enforce (project_id, document_id) against documents(project_id, id), with corresponding scoped unique keys, and expose a unique (project_id, id) on document_versions. Store the original accepted Unicode text. Excerpts use zero-based Unicode code-point offsets with an inclusive start and exclusive end. Normalization must preserve an offsets map back to the original; stored excerpts resolve against the original text.
+
+### 4.9 document_chunks
+
+Stores retrievable sections of document versions.
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | UUID | Primary key |
+| document_version_id | UUID | NOT NULL, Foreign key to document_versions |
+| chunk_index | INTEGER | NOT NULL, Non-negative |
+| content | TEXT | Not null |
+| start_offset | INTEGER | NOT NULL, Non-negative |
+| end_offset | INTEGER | NOT NULL, Greater than start_offset |
+| embedding | VECTOR | Nullable, only in an approved semantic-retrieval migration |
+| embedding_model | VARCHAR(150) | Nullable |
+| created_at | TIMESTAMPTZ | Not null |
+
+Unique constraint: document_version_id and chunk_index.
+
+Also make (document_version_id, id) unique for scoped evidence references. Chunk offsets are original-text code-point ranges. Validate bounds against the immutable source before writing.
+
+The embedding dimension must match the selected embedding model.
+
+All retrieval queries must filter authorized source documents before returning content.
+
+### 4.10 proposals
+
+Stores structured proposed project changes.
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | UUID | Primary key |
+| project_id | UUID | NOT NULL, Foreign key to projects |
+| proposal_type | VARCHAR(40) | NOT NULL, Valid proposal type |
+| title | VARCHAR(250) | Not null |
+| summary | TEXT | Not null |
+| proposed_changes | JSONB | Not null |
+| base_version | BIGINT | NOT NULL, positive |
+| predecessor_proposal_id | UUID | Nullable, same-project predecessor for a revision or refresh |
+| state | VARCHAR(30) | NOT NULL, Valid proposal state |
+| created_by | UUID | NOT NULL, Foreign key to users |
+| created_at | TIMESTAMPTZ | Not null |
+| updated_at | TIMESTAMPTZ | Not null |
+| entered_review_at | TIMESTAMPTZ | Nullable only before first review |
+| applied_at | TIMESTAMPTZ | Nullable |
+| applied_version | BIGINT | Nullable |
+
+Proposal types:
+
+- Initial project plan.
+- Task update.
+- Blocker impact.
+- Dependency change.
+- Schedule adjustment.
+
+Proposal states:
+
+- Draft.
+- Validated.
+- In review.
+- Applied.
+- Invalid.
+- Rejected.
+- Stale.
+- Changes requested.
+
+The proposed_changes payload must satisfy a versioned application schema before validation and approval.
+
+Enforce (project_id, predecessor_proposal_id) against proposals(project_id, id) with a scoped unique key and reject self-links. Services create only new, forward-linked revisions. Check that applied_at and applied_version are both present exactly in the applied state and both absent otherwise, with applied_version equal to base_version plus one. Freeze the payload and evidence associations at entry into review. State transitions and invalidation follow ARCHITECTURE.md §12.
+
+### 4.11 proposal_sources
+
+Associates proposals with supporting evidence.
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | UUID | Primary key |
+| proposal_id | UUID | NOT NULL, project-scoped proposal |
+| project_id | UUID | NOT NULL, shared proposal and evidence scope |
+| document_version_id | UUID | NOT NULL, project-scoped immutable version |
+| chunk_id | UUID | Nullable, chunk from the same document version |
+| is_required | BOOLEAN | NOT NULL, default true |
+| excerpt_start | INTEGER | Nullable |
+| excerpt_end | INTEGER | Nullable |
+| created_at | TIMESTAMPTZ | Not null |
+
+Use composite foreign keys from (project_id, proposal_id) and (project_id, document_version_id) to the corresponding scoped unique keys. When chunk_id is present, (document_version_id, chunk_id) must reference the same version. Check that excerpt offsets are both present or both absent and that present ranges are ordered and nonnegative. Services verify bounds, actual excerpt content, current authorization and evidence materiality.
+
+### 4.12 approval_decisions
+
+Stores human review decisions.
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | UUID | Primary key |
+| proposal_id | UUID | NOT NULL, Foreign key to proposals |
+| decided_by | UUID | NOT NULL, Foreign key to users |
+| decision | VARCHAR(30) | NOT NULL, approved, rejected or changes_requested |
+| reason | TEXT | Nullable |
+| reviewed_project_version | BIGINT | Not null |
+| created_at | TIMESTAMPTZ | Not null |
+
+Only authorized managers may record decisions for in-review proposals. A changes_requested decision requires a nonblank reason and is terminal for that proposal identifier.
+
+Enforce one terminal decision per proposal through database constraints and transactional validation.
+
+Revised proposals must receive new identifiers.
+
+### 4.13 audit_events
+
+Stores traceable system and project actions.
+
+| Column | Type | Constraints |
+|---|---|---|
+| id | UUID | Primary key |
+| workspace_id | UUID | NOT NULL, Foreign key to workspaces |
+| project_id | UUID | Nullable project-scoped foreign key |
+| actor_id | UUID | Nullable for identified system actions |
+| proposal_id | UUID | Nullable, foreign key to proposals |
+| action | VARCHAR(100) | Not null |
+| entity_type | VARCHAR(50) | Not null |
+| entity_id | UUID | Nullable |
+| metadata | JSONB | Nullable |
+| correlation_id | UUID | Not null |
+| created_at | TIMESTAMPTZ | Not null |
+
+Audit records must be append-only for ordinary application operations.
+
+For proposal application events, enforce uniqueness so one proposal cannot produce multiple applied audit events.
+
+Use the composite (workspace_id, project_id) foreign key to projects and (project_id, proposal_id) foreign key to proposals. A proposal reference requires a project. An applied event requires a nonnull proposal and a conditional unique constraint on the proposal for that event type. Keep structured before-and-after values and resulting plan version for authorized project mutations. Operational security logs are separate from this table.
+
+Do not store credentials, tokens or unnecessary private document contents in audit metadata.
+
+## 5. Future integration tables
+
+Introduce only when the associated features are approved:
+
+- integration_connections.
+- external_resource_mappings.
+- background_jobs.
+- ai_execution_records.
+- project_reports.
+
+Store integration credentials using an approved secret-management mechanism rather than unrestricted database text fields.
+
+## 6. Entity relationship diagram
+
+The diagram shows the intended relationships. A circle means zero is allowed, a bar means one, and a crow’s foot means many. The two links from tasks to task_dependencies distinguish the prerequisite from the dependent task.
+
+Links without an explicit nullable or optional designation are shown as required on the referencing row. The actor and chunk links are logical references. Section 4 describes the composite constraints and the conditions for applying proposals.
+
+```mermaid
+erDiagram
+    users ||..o{ workspaces : creates
+    users ||--o{ memberships : holds
+    workspaces ||--o{ memberships : includes
+    workspaces ||..o{ projects : contains
+    users ||..o{ projects : creates
+    projects ||..o{ tasks : contains
+    users ||..o{ tasks : creates
+    memberships |o..o{ tasks : "is eligible assignee"
+    projects ||..o{ task_dependencies : scopes
+    tasks ||..o{ task_dependencies : "is prerequisite"
+    tasks ||..o{ task_dependencies : "is dependent"
+    workspaces ||..o{ documents : scopes
+    projects ||..o{ documents : contains
+    users ||..o{ documents : creates
+    documents ||..o{ document_versions : has
+    users ||..o{ document_versions : authors
+    document_versions ||..o{ document_chunks : contains
+    projects ||..o{ proposals : receives
+    proposals |o..o{ proposals : "precedes revision"
+    users ||..o{ proposals : creates
+    proposals ||..o{ proposal_sources : cites
+    document_versions ||..o{ proposal_sources : supports
+    document_chunks |o..o{ proposal_sources : "optionally anchors"
+    proposals ||..o| approval_decisions : "receives final decision"
+    users ||..o{ approval_decisions : decides
+    workspaces ||..o{ audit_events : scopes
+    projects |o..o{ audit_events : concerns
+    users |o..o{ audit_events : "acts in"
+    proposals |o..o{ audit_events : "is referenced by"
+
+    users {
+        UUID id PK
+        VARCHAR(150) full_name
+        VARCHAR(255) email
+        TEXT password_hash
+        VARCHAR(50) auth_provider
+        TEXT external_subject
+        BOOLEAN is_active
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+    }
+
+    workspaces {
+        UUID id PK
+        VARCHAR(150) name
+        TEXT description
+        UUID created_by FK
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+        TIMESTAMPTZ archived_at
+    }
+
+    memberships {
+        UUID workspace_id PK, FK
+        UUID user_id PK, FK
+        VARCHAR(30) role
+        TIMESTAMPTZ revoked_at
+        BOOLEAN is_workspace_admin
+        TIMESTAMPTZ created_at
+    }
+
+    projects {
+        UUID id PK
+        UUID workspace_id FK
+        VARCHAR(200) name
+        TEXT description
+        VARCHAR(30) status
+        BIGINT version
+        UUID created_by FK
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+        TIMESTAMPTZ archived_at
+    }
+
+    tasks {
+        UUID id PK
+        UUID project_id FK
+        UUID workspace_id FK
+        VARCHAR(250) title
+        TEXT description
+        VARCHAR(30) status
+        VARCHAR(20) priority
+        UUID assigned_to FK
+        TIMESTAMPTZ start_at
+        TIMESTAMPTZ due_at
+        INTEGER duration_minutes
+        TIMESTAMPTZ completed_at
+        UUID created_by FK
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+        TIMESTAMPTZ archived_at
+    }
+
+    task_dependencies {
+        UUID id PK
+        UUID project_id FK
+        UUID prerequisite_task_id FK
+        UUID dependent_task_id FK
+        TIMESTAMPTZ created_at
+    }
+
+    documents {
+        UUID id PK
+        UUID workspace_id FK
+        UUID project_id FK
+        VARCHAR(250) title
+        VARCHAR(30) source_type
+        TEXT external_source_id
+        TEXT source_url
+        UUID created_by FK
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ archived_at
+    }
+
+    document_versions {
+        UUID id PK
+        UUID document_id FK
+        UUID project_id FK
+        INTEGER version
+        TEXT content
+        TEXT content_hash
+        UUID created_by FK
+        TIMESTAMPTZ created_at
+    }
+
+    document_chunks {
+        UUID id PK
+        UUID document_version_id FK
+        INTEGER chunk_index
+        TEXT content
+        INTEGER start_offset
+        INTEGER end_offset
+        VECTOR embedding "Retrieval phase only"
+        VARCHAR(150) embedding_model
+        TIMESTAMPTZ created_at
+    }
+
+    proposals {
+        UUID id PK
+        UUID project_id FK
+        VARCHAR(40) proposal_type
+        VARCHAR(250) title
+        TEXT summary
+        JSONB proposed_changes
+        BIGINT base_version
+        UUID predecessor_proposal_id FK
+        VARCHAR(30) state
+        UUID created_by FK
+        TIMESTAMPTZ created_at
+        TIMESTAMPTZ updated_at
+        TIMESTAMPTZ entered_review_at
+        TIMESTAMPTZ applied_at
+        BIGINT applied_version
+    }
+
+    proposal_sources {
+        UUID id PK
+        UUID proposal_id FK
+        UUID project_id FK
+        BOOLEAN is_required
+        UUID document_version_id FK
+        UUID chunk_id "Optional link to document_chunks"
+        INTEGER excerpt_start
+        INTEGER excerpt_end
+        TIMESTAMPTZ created_at
+    }
+
+    approval_decisions {
+        UUID id PK
+        UUID proposal_id FK, UK
+        UUID decided_by FK
+        VARCHAR(30) decision
+        TEXT reason
+        BIGINT reviewed_project_version
+        TIMESTAMPTZ created_at
+    }
+
+    audit_events {
+        UUID id PK
+        UUID workspace_id FK
+        UUID project_id FK
+        UUID actor_id "Optional user actor"
+        UUID proposal_id FK
+        VARCHAR(100) action
+        VARCHAR(50) entity_type
+        UUID entity_id
+        JSONB metadata
+        UUID correlation_id
+        TIMESTAMPTZ created_at
+    }
+```
+
+## 7. Indexing strategy
+
+Create indexes based on query requirements, including:
+
+- memberships(user_id, workspace_id).
+- projects(workspace_id, status).
+- tasks(project_id, status).
+- tasks(project_id, assigned_to).
+- task_dependencies(project_id, prerequisite_task_id).
+- task_dependencies(project_id, dependent_task_id).
+- documents(workspace_id, project_id).
+- document_versions(document_id, version).
+- document_chunks(document_version_id).
+- proposals(project_id, state).
+- audit_events(workspace_id, created_at).
+
+Unique constraints may already provide suitable indexes. Avoid redundant indexes.
+
+Introduce vector indexes only after selecting the embedding model and evaluating retrieval workloads.
+
+## 8. Workspace isolation strategy
+
+- Resolve workspace access from authenticated membership.
+- Scope all project and task queries to authorized workspaces.
+- Validate composite workspace and project foreign keys.
+- Prevent cross-project dependency references.
+- Filter document retrieval before AI context construction.
+- Validate proposal evidence ownership.
+- Test both direct identifier access and search-based access.
+
+Evaluate PostgreSQL row-level security as an additional defense layer if justified by the security architecture.
+
+## 9. Transaction management
+
+The project plan version starts at 1 and increments once per committed mutation transaction per affected project. Versioned mutations include project metadata and lifecycle, task creation, edits, archival and assignments, dependency creation and removal, and proposal application. Reads, ordinary document ingestion and retrieval, proposal drafts, rejection, clarification and audit queries leave it unchanged.
+
+For manual versioned writes and proposal application, use the API's X-Expected-Project-Version header and one shared project write boundary. Synchronize with workspace permission changes, lock affected projects in stable ID order before proposal records, and recheck current membership, eligibility and version under the transaction. Revalidate proposed task references and dependency cycles against the locked, current graph. Membership-driven assignment cleanup follows the same project write boundary using locked server-side versions.
+
+Synchronize updates to current evidence versions, archival and authorized purges with final approval evidence checks. Use the same project lock for those writes without incrementing the plan version for ordinary evidence changes. Approval observes current source eligibility and materiality within that boundary.
+
+An approval commits the official changes, increment, applied state, decision and audit event together. On failure roll back the whole application attempt. After reauthorization an identical already-applied retry may return its stored outcome without repeating changes, subject to current evidence access. When appropriate, record stale or invalid separately after rollback in a new transaction that rechecks current state. Keep immutable reviewed payloads and exact evidence references.
+
+Database constraints enforce required values, scoped identity, referential integrity, safe deletion and same-row invariants. Transactional application validation enforces active permissions, last-admin protection, graph acyclicity, eligibility, terminal state transitions, current source access and exactly-once application. Use durable operation metadata for scoped retry keys, payload fingerprints and result references when introducing AI endpoints. Protect it with the same workspace rules.
+
+## 10. Data retention and deletion
+
+- Prefer archiving projects and tasks over destructive deletion.
+- Preserve referenced document versions.
+- Restrict deletion of approval and audit history.
+- Apply explicit retention policies for sensitive documents and AI execution records.
+- Avoid uncontrolled cascading deletion.
+- Define backup restoration and authorized purge procedures.
+
+Final retention periods remain an open product and security decision.
+
+Use restrictive foreign key deletion for referenced memberships, official records, documents, proposals and audit history. Archive workspace, project and task records through their supported operations. No broad cascading physical deletes. Authorized purge must explicitly handle dependencies, evidence availability and audit retention.
+
+## 11. Migration strategy
+
+- Manage schema changes using Alembic.
+- Review migration scripts before execution.
+- Test migrations against empty and existing test databases.
+- Keep migration history under Git version control.
+- Enable pgvector before introducing vector columns.
+- Do not modify production database schemas manually.
+- Back up relevant databases before significant migrations.
+- Document rollback and restoration procedures.
+
+## 12. Initial seed data
+
+Create reproducible seed data during implementation:
+
+- Two workspaces: Alpha and Beta.
+- Authorized manager, contributor and viewer accounts.
+- One sample e-commerce project.
+- Authentication task A.
+- Checkout task B.
+- Quality assurance task C.
+- Marketing task D.
+- Dependency A → B.
+- Dependency B → C.
+- A sample blocker report.
+- A sample pending proposal.
+
+Seed operations must be repeatable without creating duplicate records.
+
+## 13. Database acceptance criteria
+
+- Migrations create all required tables.
+- Primary and foreign keys enforce relational integrity.
+- Cross-workspace access is rejected.
+- Cross-project dependencies are rejected.
+- Duplicate dependencies are rejected.
+- Invalid dependency cycles cannot be committed.
+- Document versions preserve historical evidence.
+- Stale approvals cannot overwrite current project state.
+- Concurrent approvals produce one applied change.
+- Audit history is preserved.
+- Relevant indexes are validated against actual queries.
+
+## 14. Open database decisions
+
+- Final authentication identity schema.
+- Embedding model and vector dimensions.
+- Advanced per-document permissions, if justified beyond project-inherited MVP visibility.
+- Scheduling calendar and duration conventions.
+- Retention periods.
+- Hosting and backup strategy.
+- Whether PostgreSQL row-level security will supplement application authorization.
+
+Resolve these decisions before implementing the affected modules.
+
+---

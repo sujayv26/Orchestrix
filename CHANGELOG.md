@@ -1,0 +1,187 @@
+# Changelog
+
+All notable changes to Orchestrix AI will be documented in this file.
+
+The changelog follows a Keep a Changelog-style structure, and approved application releases will use Semantic Versioning.
+
+## [Unreleased]
+
+### Added
+
+- Initial project documentation structure.
+- Product vision and objectives.
+- Product requirements and acceptance criteria.
+- Development roadmap and milestone definitions.
+- Technology stack specification.
+- System architecture documentation.
+- Database schema design.
+- REST API contract specification.
+- AI planning and agentic workflow design.
+- Retrieval-Augmented Generation design.
+- UI/UX design specification.
+- Security architecture and access control requirements.
+- Testing and quality assurance strategy.
+- Coding standards.
+- Deployment and DevOps strategy.
+- Conventional Commits and Git workflow guidelines.
+- AGENTS.md development instructions.
+- Initial project README.
+- Contribution guidelines.
+- Initial changelog structure.
+
+### Changed
+
+- Aligned the planning baseline with the approved audit corrections for workspace administration, project versioning, proposal revisions, evidence lifecycle, MVP scope, validation coverage and release governance.
+
+- No application changes recorded.
+
+### Fixed
+
+- No application bug fixes recorded.
+
+### Security
+
+- Security requirements documented.
+- No implemented security controls have been verified yet.
+
+## Project release status
+
+- Current stage: Pre-development planning.
+- Application implementation: Not started.
+- Published application releases: None.
+- Deployment status: Not deployed.
+- Measured performance benchmarks: Not available.
+
+---
+
+## Changelog maintenance guidelines
+
+### 1. Entry categories
+
+Use the following categories where relevant:
+
+- Added — New features or capabilities.
+- Changed — Modifications to existing behavior.
+- Deprecated — Features planned for removal.
+- Removed — Removed features or functionality.
+- Fixed — Bug fixes.
+- Security — Security-related changes.
+
+Omit empty categories when preparing a published release.
+
+### 2. Unreleased changes
+
+Record meaningful completed changes under the Unreleased section.
+
+Do not list every individual commit.
+
+Group related implementation changes into understandable product-level entries.
+
+Planned features belong in DEVELOPMENT_ROADMAP.md or PROGRESS_TRACKER.md rather than being listed as implemented changes.
+
+### 3. Release format
+
+When an application release is completed and approved, use:
+
+```
+## [VERSION] - YYYY-MM-DD
+
+### Added
+
+- Description of an implemented feature.
+
+### Changed
+
+- Description of an important behavior change.
+
+### Fixed
+
+- Description of a verified correction.
+
+### Security
+
+- Description of an appropriate security improvement.
+```
+
+This is an illustrative format, not an existing release.
+
+Whenever possible, place newer releases above older releases.
+
+### 4. Semantic Versioning
+
+Use the following versioning format:
+
+```
+MAJOR.MINOR.PATCH
+```
+
+- MAJOR — Incompatible public API or application contract changes.
+- MINOR — Backward-compatible new functionality.
+- PATCH — Backward-compatible bug fixes.
+
+Before version 1.0.0, the application is considered under initial development. Clearly document evolving interfaces and incompatible changes.
+
+### 5. Proposed release milestones
+
+| Proposed version | Intended milestone | Current status |
+|---|---|---|
+| 0.1.0 | Backend and database foundation | Planned |
+| 0.2.0 | Dependency engine and approval workflow | Planned |
+| 0.3.0 | AI-assisted project planning | Planned |
+| 0.4.0 | Enhanced retrieval or integrations | Planned |
+| 1.0.0 | Approved complete MVP release | Planned |
+
+These version identifiers represent proposed milestones. They do not indicate that releases or Git tags already exist.
+
+Actual release versions may change based on implementation scope and compatibility requirements.
+
+### 6. Conventional Commit relationship
+
+Use meaningful Conventional Commits as supporting evidence for release notes.
+
+| Commit type | Typical changelog category |
+|---|---|
+| feat | Added |
+| fix | Fixed |
+| perf | Changed |
+| refactor | Changed, when relevant to users or maintainers |
+| docs | Added or Changed, when significant |
+| Security-related changes | Security |
+
+Internal maintenance, formatting or routine testing commits do not necessarily require individual changelog entries.
+
+### 7. Release publication process
+
+Before publishing a release:
+
+1. Verify approved release scope.
+2. Confirm implemented functionality.
+3. Run mandatory tests.
+4. Review security and data integrity requirements.
+5. Verify deployment compatibility.
+6. Document actual limitations.
+7. Review Unreleased entries.
+8. Assign the approved version and actual release date.
+9. Move completed entries into the release section.
+10. Obtain authorization before creating a Git tag or publishing a release.
+
+### 8. Accuracy requirements
+
+- Only document actual completed changes.
+- Never fabricate release dates.
+- Never claim planned features are implemented.
+- Never claim tests have passed without evidence.
+- Never invent benchmark results.
+- Never list unverified deployment URLs.
+- Never disclose sensitive vulnerability details, credentials or private project information.
+- Maintain consistency with README.md and PROGRESS_TRACKER.md.
+
+### 9. Responsibility
+
+The project owner and authorized contributors are responsible for maintaining accurate release history.
+
+Codex must update the Unreleased section when completing significant release-facing changes.
+
+Routine implementation details should remain in Git history and development progress records.
+
+---

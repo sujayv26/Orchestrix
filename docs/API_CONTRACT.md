@@ -1,0 +1,595 @@
+# Orchestrix AI — API Contract
+
+## 1. API overview
+
+Orchestrix exposes REST APIs through FastAPI.
+
+The API provides controlled access to authentication, workspaces, projects, tasks, dependency relationships, project documents, AI planning, proposals, approvals and audit history.
+
+## 2. API standards
+
+- Business endpoints use /api/v1. All business paths shown below are relative to it. The root operational exceptions are GET /health and GET /ready.
+- Communication format: JSON.
+- Authentication: approved session or token-based authentication.
+- Data validation: Pydantic.
+- Entity identifiers: UUID.
+- Timestamp format: ISO 8601 with timezone information.
+- Naming convention: snake_case for JSON properties.
+- HTTP methods must follow resource operation semantics.
+- Generate OpenAPI documentation during implementation.
+- Validate authorization independently for every protected request.
+- Maintain backward compatibility within the same API version where practical.
+
+Use plural resource names and a consistent endpoint structure.
+
+Use state for the public proposal lifecycle, assigned_to for the task owner, and dependency paths ordered from prerequisite to affected task as objects with task_id and label. Validate and map model output before persistence.
+
+## 3. HTTP methods
+
+| Method | Purpose |
+|---|---|
+| GET | Retrieve resources |
+| POST | Create resources or initiate operations |
+| PATCH | Partially update resources |
+| PUT | Set a resource or grant to a specified state |
+| DELETE | Archive project or task resources, remove dependency edges, or revoke access as documented per route |
+
+Destructive operations must follow documented retention and deletion policies.
+
+## 4. Authentication endpoints
+
+These endpoints describe the required capabilities. Final routes and credential schemas depend on the selected authentication mechanism.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | /auth/register | Register user, if self-registration is enabled |
+| POST | /auth/login | Authenticate user |
+| POST | /auth/logout | End authenticated session |
+| GET | /auth/me | Retrieve current user |
+| POST | /auth/refresh | Refresh credentials, if applicable |
+
+Do not return password hashes, secrets or internal authentication information.
+
+Use secure credential storage and appropriate session expiration.
+
+## 5. Workspace endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | /workspaces | Create workspace |
+| GET | /workspaces | List authorized workspaces |
+| GET | /workspaces/{workspace_id} | Retrieve workspace |
+| PATCH | /workspaces/{workspace_id} | Update workspace |
+| GET | /workspaces/{workspace_id}/members | List authorized memberships |
+| POST | /workspaces/{workspace_id}/members | Add authorized membership |
+| PATCH | /workspaces/{workspace_id}/members/{user_id} | Update membership role |
+| DELETE | /workspaces/{workspace_id}/members/{user_id} | Revoke membership |
+| GET | /workspaces/{workspace_id}/summary | Return authorized project, task, risk and pending proposal summaries |
+| PUT | /workspaces/{workspace_id}/members/{user_id}/administrator | Grant administration to an active manager |
+| DELETE | /workspaces/{workspace_id}/members/{user_id}/administrator | Revoke administration without changing the product role |
+
+Workspace creation requires an authenticated user and atomically creates the first active manager membership and administrator grant. Workspace settings and all membership and grant management routes require an active administrator. Reject any operation leaving no active administrator with HTTP 409 LAST_WORKSPACE_ADMIN. Membership DELETE revokes access and safely clears ineligible current assignments as specified in SECURITY.md and DATABASE_SCHEMA.md. The backend checks live authorization for every request. The summary includes only data the caller may see and omits project audit activity for non-managers.
+
+## 6. Project endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | /workspaces/{workspace_id}/projects | Create project |
+| GET | /workspaces/{workspace_id}/projects | List permitted projects |
+| GET | /projects/{project_id} | Retrieve project |
+| PATCH | /projects/{project_id} | Update project |
+| DELETE | /projects/{project_id} | Archive project |
+| GET | /projects/{project_id}/dashboard | Retrieve project dashboard |
+| GET | /projects/{project_id}/risk | Retrieve project risk information |
+
+Every project lookup must validate the current user's workspace membership.
+
+Managers may create, update and archive projects. Project creation starts at plan version 1 and has no precondition against an existing version. PATCH and DELETE on an existing project require the version header in §22.
+
+## 7. Task endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | /projects/{project_id}/tasks | Create task |
+| GET | /projects/{project_id}/tasks | List project tasks |
+| GET | /projects/{project_id}/tasks/{task_id} | Retrieve task |
+| PATCH | /projects/{project_id}/tasks/{task_id} | Update task |
+| DELETE | /projects/{project_id}/tasks/{task_id} | Archive task |
+
+### Example task creation request
+
+Use the header X-Expected-Project-Version: 1.
+
+```json
+{
+  "title": "Authentication",
+  "description": "Implement user authentication",
+  "status": "todo",
+  "priority": "high",
+  "assigned_to": null,
+  "start_at": null,
+  "due_at": null,
+  "duration_minutes": 480
+}
+```
+
+### Example successful response
+
+```json
+{
+  "data": {
+    "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+    "title": "Authentication",
+    "status": "todo",
+    "priority": "high",
+    "duration_minutes": 480
+  },
+  "meta": {
+    "project_version": 2
+  }
+}
+```
+
+Return HTTP 201 for successful resource creation.
+
+Validate task status, assigned_to, dates and integer duration_minutes. The assignee must be an active manager or contributor in the project workspace. Managers and contributors may write authorized tasks. Cancellation uses PATCH with status set to cancelled. DELETE archives. Search with q over title and description, with optional status, priority and assigned_to filters and bounded deterministic pagination.
+
+Authorized manual project edits must follow the same version and concurrency rules as approved proposal changes.
+
+## 8. Dependency endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | /projects/{project_id}/dependencies | Create dependency |
+| GET | /projects/{project_id}/dependencies | Retrieve project dependencies |
+| DELETE | /projects/{project_id}/dependencies/{dependency_id} | Remove dependency |
+| GET | /projects/{project_id}/graph | Retrieve nodes and edges |
+| GET | /projects/{project_id}/tasks/{task_id}/impact | Retrieve downstream affected tasks |
+
+### Example dependency creation request
+
+Use the header X-Expected-Project-Version: 2.
+
+```json
+{
+  "prerequisite_task_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "dependent_task_id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+}
+```
+
+Reject:
+
+- Self-dependencies.
+- Duplicate dependencies.
+- Cross-project relationships.
+- Circular dependencies.
+- Unauthorized modifications.
+- Stale expected project versions.
+
+Create and remove dependencies under the same transaction boundary as other project writes. Repeat cycle validation against the current graph while holding the project write lock, even after a successful preliminary check.
+
+## 9. Document and evidence endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | /projects/{project_id}/documents | Create project document |
+| GET | /projects/{project_id}/documents | List permitted documents |
+| GET | /projects/{project_id}/documents/{document_id} | Retrieve document |
+| POST | /projects/{project_id}/documents/{document_id}/versions | Create document version |
+| GET | /projects/{project_id}/documents/{document_id}/versions | Retrieve version history |
+| GET | /projects/{project_id}/documents/{document_id}/versions/{version_id} | Retrieve specific version |
+
+Validate access before returning document metadata, text, versions or excerpts.
+
+Referenced historical evidence must remain traceable.
+
+MVP documents inherit project access. Recheck current project and source eligibility when returning evidence in plans, audit views and retries. References are immutable version IDs with optional zero-based original Unicode code-point ranges, start inclusive and end exclusive. Archival, retention and current permissions govern historical access.
+
+## 10. AI planning endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| POST | /plans | Generate initial project plan proposal |
+| POST | /updates | Analyze a blocker or project update |
+| POST | /plans/retry | Retry planning using a preserved brief source |
+| POST | /updates/retry | Retry or clarify analysis using a preserved blocker source |
+
+These routes require an active manager or contributor membership. Accept optional source_version_ids scoped to the project. Preserve the exact authorized brief or blocker report before outbound processing. Require Idempotency-Key for these AI operations, with retry semantics in §22. A plan generation response contains a draft for inspection and explicit submission.
+
+### Example plan request
+
+```json
+{
+  "project_id": "11111111-1111-4111-8111-111111111111",
+  "brief": "Build an e-commerce application with authentication, checkout and testing.",
+  "source_version_ids": []
+}
+```
+
+### Example plan response
+
+```json
+{
+  "data": {
+    "proposal_id": "88888888-8888-4888-8888-888888888888",
+    "state": "draft",
+    "base_version": 4,
+    "source_version_id": "99999999-9999-4999-8999-999999999999"
+  }
+}
+```
+
+Return HTTP 201 when a proposal is successfully created.
+
+The generated plan remains a proposal until approved.
+
+On provider failure return HTTP 503 AI_PROVIDER_UNAVAILABLE with the authorized source_version_id in error.details when the original was saved. Use POST /plans/retry or POST /updates/retry with the original source_version_id and a new Idempotency-Key for a deliberate retry of a failed run. Recheck source and project access and reuse the stored original. For manual fallback, open the preserved input and use authorized task/dependency editing or create a manual draft through §12. None of these actions applies an AI proposal.
+
+## 11. Blocker reporting and impact analysis
+
+### Endpoint
+
+POST /updates
+
+### Example request
+
+```json
+{
+  "project_id": "11111111-1111-4111-8111-111111111111",
+  "task_id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+  "note": "Authentication is delayed by three calendar days because OAuth integration is incomplete.",
+  "reported_delay": {"value": 3, "unit": "calendar_days", "source": "user_reported"},
+  "source_version_ids": [],
+  "create_proposal": true
+}
+```
+
+Omit task_id to resolve the reference from natural language. Optional reported_delay carries a positive integer value, unit (calendar_days, working_days or minutes) and source. Explicit values use user_reported. Values extracted from the preserved report use extracted_from_report. If the unit cannot be determined, preserve the wording and report uncertainty. Dates are conditional on approved calendar rules.
+
+### Example response
+
+```json
+{
+  "data": {
+    "proposal_id": "88888888-8888-4888-8888-888888888888",
+    "base_version": 4,
+    "blocked_task": {
+      "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      "title": "Authentication",
+      "reported_delay": {"value": 3, "unit": "calendar_days", "source": "user_reported"}
+    },
+    "affected_tasks": [
+      {
+        "id": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        "title": "Checkout",
+        "risk": "potential",
+        "dependency_path": [
+          {"task_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","label":"Authentication"},
+          {"task_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","label":"Checkout"}
+        ]
+      },
+      {
+        "id": "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+        "title": "Quality Assurance",
+        "risk": "potential",
+        "dependency_path": [
+          {"task_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","label":"Authentication"},
+          {"task_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","label":"Checkout"},
+          {"task_id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","label":"Quality Assurance"}
+        ]
+      }
+    ],
+    "source_version_id": "99999999-9999-4999-8999-999999999999",
+    "state": "draft"
+  }
+}
+```
+
+The example is HTTP 201 because it creates a draft. With create_proposal false, return HTTP 200 with the analysis and original source reference only. Return HTTP 200 with outcome status clarification_required, authorized candidates and the preserved source_version_id when the task is ambiguous. Resolve by calling POST /updates/retry with that source version, the selected authorized task_id, and a new idempotency key. Dependency paths always use stable task IDs with display labels.
+
+### Ambiguous task response
+
+```json
+{
+  "data": {
+    "status": "clarification_required",
+    "source_version_id": "99999999-9999-4999-8999-999999999999",
+    "message": "Multiple authentication tasks were found.",
+    "candidates": [
+      {
+        "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "title": "User Authentication"
+      },
+      {
+        "id": "eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee",
+        "title": "Admin Authentication"
+      }
+    ]
+  }
+}
+```
+
+Clarification must not apply project changes.
+
+Persist original blocker input when AI processing fails, and return its authorized source reference for retry or manual review.
+
+## 12. Proposal management endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | /projects/{project_id}/proposals | List authorized proposals, optionally filtered by state |
+| POST | /projects/{project_id}/proposals | Create a manual draft |
+| GET | /plans/{proposal_id} | Retrieve proposal |
+| GET | /plans/{proposal_id}/diff | Retrieve reviewed or draft differences and evidence |
+| PATCH | /plans/{proposal_id} | Correct draft or invalid pre-review payload |
+| POST | /plans/{proposal_id}/validate | Validate an editable payload against current project and evidence |
+| POST | /plans/{proposal_id}/submit | Submit a validated proposal and freeze the reviewed payload |
+| POST | /plans/{proposal_id}/approve | Approve a proposal in review |
+| POST | /plans/{proposal_id}/reject | Reject a proposal in review |
+| POST | /plans/{proposal_id}/request-changes | Record the manager's reason and close this revision as changes_requested |
+| POST | /plans/{proposal_id}/revisions | Create a linked draft successor to a proposal with changes requested |
+| POST | /plans/{proposal_id}/refresh | Create a linked draft successor to a stale proposal against the current version |
+
+Use state for lifecycle values draft, validated, in_review, applied, invalid, rejected, stale and changes_requested. Authorized managers or contributors create, validate, edit eligible drafts and submit. An edit to a validated pre-review proposal returns it to draft. Only authorized managers decide proposals in review. A request for changes takes a nonblank reason. A revision accepts corrected changes and evidence; refresh derives a new draft from the preserved input and current project context. Both create a new ID and predecessor_proposal_id, and require validation, submission and a fresh manager decision. Reviewed payload and source references remain immutable. An invalid reviewed revision cannot be edited in place; its input can seed a new, linked manual draft through the project proposals endpoint.
+
+Return 201 for a new draft or successor, and 200 for successful state transitions. Require Idempotency-Key on draft creation, revision, refresh and submit. An authorized replay returns the existing outcome; incompatible repeated terminal decisions return 409 PROPOSAL_ALREADY_REVIEWED. Use 409 INVALID_PROPOSAL_STATE for other illegal transitions and 409 STALE_PROPOSAL for a pending stale revision. These operations leave the official project plan version unchanged except for approval.
+
+## 13. Approval contract
+
+### Endpoint
+
+POST /plans/{proposal_id}/approve
+
+### Request
+
+Send X-Expected-Project-Version: 4. No request body is required.
+
+### Successful response
+
+```json
+{
+  "data": {
+    "proposal_id": "88888888-8888-4888-8888-888888888888",
+    "state": "applied",
+    "previous_version": 4,
+    "project_version": 5,
+    "audit_event_id": "77777777-7777-4777-8777-777777777777"
+  }
+}
+```
+
+### Approval rules
+
+- Only authorized managers can approve proposals.
+- Recheck authorization during the approval transaction.
+- Verify proposal state.
+- Validate expected and current project versions.
+- Revalidate proposed changes.
+- Apply changes, approval decision and audit event atomically.
+- Recheck required evidence and block approval if it is restricted or unavailable. Material changes require fresh review.
+- After authorization and evidence checks, return the original applied outcome for an identical retry before rejecting its historical version as stale.
+- Prevent duplicate application.
+- Never reveal a previously applied outcome to an unauthorized requester.
+
+### Stale proposal response
+
+HTTP 409 Conflict.
+
+```json
+{
+  "error": {
+    "code": "STALE_PROPOSAL",
+    "message": "The project has changed since this proposal was generated.",
+    "details": {
+      "proposal_base_version": 4,
+      "current_project_version": 5
+    }
+  }
+}
+```
+
+## 14. Rejection contract
+
+### Endpoint
+
+POST /plans/{proposal_id}/reject
+
+### Request
+
+```json
+{
+  "reason": "Available scheduling information is insufficient."
+}
+```
+
+Record the authorized rejection decision without modifying the official project plan.
+
+Repeated equivalent rejection requests must not create conflicting or duplicate terminal decisions.
+
+Only managers may reject a proposal in review. Rejection and its audit event commit together. Rejection leaves the official plan version unchanged.
+
+Manager requests for changes use POST /plans/{proposal_id}/request-changes with a nonblank reason in the JSON body. Return the original proposal with state changes_requested. The revision endpoint accepts proposed_changes and source_version_ids and returns a new draft with predecessor_proposal_id. Refresh derives a new draft from the existing input and permitted current evidence. Submit uses the validated draft and freezes its payload and citations.
+
+## 15. Dashboard and reporting endpoints
+
+| Method | Endpoint | Purpose | Release |
+|---|---|---|---|
+| GET | /projects/{project_id}/dashboard | Project overview | MVP |
+| GET | /projects/{project_id}/risk | Dependency and risk overview | MVP |
+| GET | /projects/{project_id}/audit | Authorized audit history | MVP |
+| POST | /projects/{project_id}/questions | Evidence-backed project Q&A | Enhanced |
+| POST | /projects/{project_id}/reports | Generate project report | Enhanced |
+| GET | /projects/{project_id}/reports | Retrieve reports | Enhanced |
+
+Reports and AI answers must use appropriately authorized information.
+
+Project audit history is manager-only in the MVP. Filter by action, actor_id, proposal_id, from and to, with bounded cursor pagination. Audit responses include safe before-and-after change information. Operational security logs have no project audit route.
+
+## 16. Future integration endpoints
+
+Introduce only when the corresponding features are approved:
+
+- POST /integrations/github/connections
+- GET /integrations/github/repositories
+- POST /projects/{project_id}/integrations/github/imports
+- GET /projects/{project_id}/integrations/github/imports/{import_id}
+
+GitHub integration must initially remain read-only with narrowly scoped permissions.
+
+## 17. Response conventions
+
+Use consistent response envelopes for ordinary JSON endpoints:
+
+```json
+{
+  "data": {},
+  "meta": {}
+}
+```
+
+Use structured errors:
+
+```json
+{
+  "error": {
+    "code": "ERROR_CODE",
+    "message": "Human-readable explanation",
+    "details": {}
+  }
+}
+```
+
+Do not expose internal stack traces, database connection information or confidential payloads.
+
+Health-check endpoints and standard protocol responses may use explicitly documented alternative formats.
+
+## 18. HTTP status codes
+
+| Status | Meaning |
+|---|---|
+| 200 | Successful retrieval or operation |
+| 201 | New resource created |
+| 202 | Background operation accepted |
+| 204 | Successful operation without response body |
+| 400 | Invalid business operation |
+| 401 | Authentication required |
+| 403 | Forbidden operation on an accessible resource |
+| 404 | Resource not found or intentionally concealed |
+| 409 | State, dependency or version conflict |
+| 422 | Request validation failed |
+| 429 | Rate limit exceeded |
+| 500 | Unexpected internal error |
+| 503 | Required service temporarily unavailable |
+
+Define precise route-level status codes during implementation.
+
+Do not reveal resource existence across unauthorized workspace boundaries.
+
+## 19. Error codes
+
+Support consistent application-level error identifiers:
+
+- AUTHENTICATION_REQUIRED.
+- ACCESS_DENIED.
+- RESOURCE_NOT_FOUND.
+- VALIDATION_ERROR.
+- INVALID_TASK_REFERENCE.
+- INVALID_SOURCE_REFERENCE.
+- DUPLICATE_DEPENDENCY.
+- CIRCULAR_DEPENDENCY.
+- MISSING_PROJECT_VERSION / INVALID_PROJECT_VERSION (422).
+- VERSION_CONFLICT (409 for an official write against the wrong version).
+- LAST_WORKSPACE_ADMIN (409).
+- REQUIRED_EVIDENCE_UNAVAILABLE (409 for an authorized caller, with redacted details).
+- IDEMPOTENCY_KEY_CONFLICT / REQUEST_IN_PROGRESS (409).
+- STALE_PROPOSAL.
+- INVALID_PROPOSAL_STATE.
+- PROPOSAL_ALREADY_REVIEWED.
+- AI_PROVIDER_UNAVAILABLE.
+- INSUFFICIENT_EVIDENCE.
+- RATE_LIMIT_EXCEEDED.
+
+Treat clarification as an explicit workflow outcome rather than an internal server error.
+
+## 20. Pagination and filtering
+
+List endpoints must support bounded pagination.
+
+Proposed parameters:
+
+- limit.
+- cursor.
+- status.
+- priority.
+- assigned_to.
+- sort.
+
+Use deterministic ordering and enforce a maximum page size.
+
+Filters must not bypass authorization or expose inaccessible resources.
+
+## 21. API security
+
+- Authenticate every protected request.
+- Enforce workspace and resource ownership.
+- Apply role-based permissions.
+- Validate UUID identifiers and request payloads.
+- Restrict cross-origin requests.
+- Apply CSRF protection when required by the selected authentication mechanism.
+- Implement appropriate rate limits.
+- Enforce maximum payload sizes.
+- Protect sensitive AI and integration endpoints.
+- Avoid sensitive information in logs and error messages.
+
+## 22. Concurrency and idempotency
+
+Send X-Expected-Project-Version on every write to an existing official plan, including project metadata/lifecycle, task/assignment and dependency changes, and proposal approval. The value is one positive decimal integer within signed BIGINT range. Return HTTP 422 with MISSING_PROJECT_VERSION when absent or INVALID_PROJECT_VERSION when malformed or out of range. After authorization, return HTTP 409 VERSION_CONFLICT when a manual write or supplied precondition fails, or STALE_PROPOSAL when a pending proposal's review base is stale. A UI treats only STALE_PROPOSAL as a stale proposal outcome.
+
+All applicable writes lock the same project boundary, recheck permissions and validate against current data. While locked, repeat graph cycle checks and ensure assignment eligibility. A successful versioned transaction increments the counter once. State-only review actions, ordinary documents and reads do not increment it.
+
+For designated operations, accept Idempotency-Key scoped to authenticated actor, workspace, project and operation. Reserve the key before provider execution and store a canonical request fingerprint and safe outcome with source/proposal references. Matching completed calls replay the outcome after current authorization checks. Concurrent in-flight duplicates return HTTP 409 REQUEST_IN_PROGRESS. Reusing a key with a different request returns HTTP 409 IDEMPOTENCY_KEY_CONFLICT. An explicit retry of a failed or ambiguous AI attempt uses its original source reference and a fresh key; it reuses that source. Do not deduplicate unrelated requests based solely on similar text.
+
+For approval, match proposal, authenticated reviewer and original version precondition on repeat. After reauthorizing the caller and rechecking current source access, an identical authorized retry returns the original applied version and audit event. The original precondition may be older than the current project version. Never apply it again or replay restricted evidence.
+
+## 23. Operational endpoints
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | /health | Application liveness |
+| GET | /ready | Application readiness |
+
+These paths are at the root, outside /api/v1. Readiness includes required database connectivity and remains independent of optional provider availability.
+
+Operational endpoints must not expose credentials, private documents or internal configuration.
+
+## 24. API documentation requirements
+
+During implementation, every endpoint must define:
+
+- HTTP method and route.
+- Authentication requirements.
+- Required permissions.
+- Request schema.
+- Response schema.
+- Status codes.
+- Error conditions.
+- Validation rules.
+- Example payloads.
+- Concurrency behavior where applicable.
+
+Maintain the OpenAPI specification alongside the implemented FastAPI routes.
+
+## 25. API acceptance criteria
+
+- API routes follow documented contracts.
+- Invalid payloads are rejected.
+- Unauthorized requests cannot access protected information.
+- Project and task data remains workspace-scoped.
+- Dependency conflicts are handled correctly.
+- AI-generated proposals cannot bypass human approval.
+- Duplicate approvals do not repeat project changes.
+- Stale changes return a conflict.
+- All critical endpoints have automated integration tests.
+- API documentation accurately reflects implementation.
+
+---

@@ -1,0 +1,539 @@
+# Orchestrix AI — Development Progress Tracker
+
+## 1. Project information
+
+- Project name: Orchestrix AI.
+- Project owner: Sujay V.
+- Project root: Orchestrix.build.
+- Current phase: Phase 1 — Backend foundation.
+- Current milestone: Milestone 1.1 — Repository initialization. This is the only authorized milestone.
+- Application implementation: Not started.
+- Git initialization: Initialized locally on main.
+- GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
+- Application-level GitHub integration: Deferred to its optional milestone.
+- Deployment status: Not deployed.
+
+## 2. Status definitions
+
+| Status | Meaning |
+|---|---|
+| NOT STARTED | Work has not begun |
+| IN PROGRESS | Work is currently underway |
+| PREPARED | Document exists and its substantive content has been checked |
+| REVIEW REQUIRED | Work exists but needs validation or approval |
+| COMPLETED | Requirements and acceptance criteria have been verified |
+| BLOCKED | An unresolved issue prevents progress |
+| DEFERRED | Work has been intentionally postponed |
+
+Do not mark work completed based solely on file creation or code generation.
+
+## 3. Documentation progress
+
+| ID | Document | Preparation status |
+|---|---|---|
+| DOC-01 | PRODUCT_VISION.md | PREPARED |
+| DOC-02 | PRD.md | PREPARED |
+| DOC-03 | DEVELOPMENT_ROADMAP.md | PREPARED |
+| DOC-04 | TECH_STACK.md | PREPARED |
+| DOC-05 | ARCHITECTURE.md | PREPARED |
+| DOC-06 | DATABASE_SCHEMA.md | PREPARED |
+| DOC-07 | API_CONTRACT.md | PREPARED |
+| DOC-08 | AI_WORKFLOW.md | PREPARED |
+| DOC-09 | RAG_DESIGN.md | PREPARED |
+| DOC-10 | UI_UX_DESIGN.md | PREPARED |
+| DOC-11 | SECURITY.md | PREPARED |
+| DOC-12 | TESTING_STRATEGY.md | PREPARED |
+| DOC-13 | CODING_STANDARDS.md | PREPARED |
+| DOC-14 | DEPLOYMENT.md | PREPARED |
+| DOC-15 | GIT_WORKFLOW.md | PREPARED |
+| DOC-16 | AGENTS.md | PREPARED |
+| DOC-17 | README.md | PREPARED |
+| DOC-18 | CONTRIBUTING.md | PREPARED |
+| DOC-19 | CHANGELOG.md | PREPARED |
+| DOC-20 | PROGRESS_TRACKER.md | PREPARED |
+
+All 20 planned Markdown files contain substantive content. The project owner approved the corrected documentation baseline for Milestone 1.1.
+
+Track content preparation separately from final owner approval.
+
+## 4. Overall development progress
+
+| Phase | Description | Status |
+|---|---|---|
+| Phase 0 | Pre-development planning | COMPLETED |
+| Phase 1 | Backend and database foundation | IN PROGRESS |
+| Phase 2 | Dependency engine and approval workflow | NOT STARTED |
+| Phase 3 | AI planning, retrieval and frontend | NOT STARTED |
+| Phase 4 | Optional integrations and reporting | NOT STARTED |
+| Phase 5 | Deployment and release | NOT STARTED |
+
+Documentation completion does not represent equivalent application implementation completion.
+
+Calculate progress using completed tasks and verified milestone gates rather than arbitrary percentages.
+
+## 5. Phase 0 — Documentation and planning
+
+- [x] Confirm the project root directory exists.
+- [x] Create initial 20-file Markdown structure.
+- [x] Verify all 20 documentation files contain appropriate content.
+- [x] Review cross-document consistency and record findings.
+- [x] Identify technical and security contradictions.
+- [x] Record approved authorization, project plan, proposal and CI design decisions.
+- [x] Confirm repository identity, visibility, author identity and authorization before Milestone 1.1.
+- [x] Verify documentation links and review Mermaid structure.
+- [ ] Verify Mermaid rendering on the intended publication platform.
+- [x] Obtain project owner approval.
+- [x] Update development authorization in AGENTS.md.
+
+Only retain checked items if confirmed by the existing workspace state.
+
+Completion gate: Approved documentation baseline and explicit authorization to begin Phase 1.
+
+## 6. Phase 1 — Backend foundation
+
+### Milestone 1.1: Repository initialization
+
+- [x] Verify existing Git repository state.
+- [x] Confirm authorized GitHub repository and verify it advertised no refs before bootstrap.
+- [x] Confirm Git author identity.
+- [x] Establish repository configuration.
+- [x] Configure .gitignore.
+- [ ] Establish meaningful initial documentation commits.
+- [ ] Push validated initial changes to the authorized branch.
+- [x] Verify availability of main branch protection and rulesets. GitHub returned HTTP 403 for both on the current plan for this private repository. No protection settings were changed.
+
+This baseline records pre-commit and pre-push status. Report the resulting commit ID and verified delivery in the completion report under the progress update policy.
+
+### Milestone 1.2: Backend setup
+
+- [ ] Establish backend directory structure.
+- [ ] Configure Python virtual environment.
+- [ ] Configure approved dependencies.
+- [ ] Initialize FastAPI.
+- [ ] Implement application settings.
+- [ ] Implement health endpoint.
+- [ ] Establish structured logging.
+- [ ] Configure initial automated checks.
+
+- [ ] Start backend lint, type and test CI with disposable PostgreSQL; add frontend CI when the frontend exists.
+
+### Milestone 1.3: Database foundation
+
+- [ ] Configure PostgreSQL.
+- [ ] Configure SQLAlchemy.
+- [ ] Configure Alembic.
+- [ ] Implement approved foundational models.
+- [ ] Create initial migrations.
+- [ ] Establish dedicated test database.
+- [ ] Implement reproducible seed fixtures.
+- [ ] Verify migrations and constraints.
+
+### Milestone 1.4: Authentication and authorization
+
+- [ ] Finalize authentication mechanism.
+- [ ] Implement user authentication.
+- [ ] Implement workspace memberships.
+- [ ] Establish administration permission model.
+
+- [ ] Verify first-administrator bootstrap, separate grants, last-administrator protection and revocation with assignee cleanup.
+- [ ] Implement role-based access control.
+- [ ] Enforce workspace isolation.
+- [ ] Verify positive and negative authorization tests.
+
+### Milestone 1.5: Projects and tasks
+
+- [ ] Implement project management APIs.
+- [ ] Implement task management APIs.
+- [ ] Validate task input.
+- [ ] Validate project ownership.
+- [ ] Implement project version tracking.
+
+- [ ] Verify manual mutation version preconditions and shared write boundary.
+- [ ] Execute relevant API integration tests.
+
+Completion gate: Backend, migrations, authentication, authorization and project management pass mandatory verification.
+
+## 7. Phase 2 — Dependency engine and approvals
+
+### Milestone 2.1: Dependency management
+
+- [ ] Implement dependency persistence.
+- [ ] Implement dependency endpoints.
+- [ ] Reject self-dependencies.
+- [ ] Reject duplicate dependencies.
+- [ ] Reject cross-project dependencies.
+- [ ] Prevent dependency cycles.
+
+### Milestone 2.2: Deterministic graph analysis
+
+- [ ] Implement breadth-first search.
+- [ ] Implement cycle detection.
+- [ ] Implement dependency path reconstruction.
+- [ ] Implement topological sorting where needed.
+- [ ] Verify independent-task behavior.
+- [ ] Verify diamond dependency behavior.
+- [ ] Implement supported schedule impact calculations.
+
+### Milestone 2.3: Proposal system
+
+- [ ] Implement proposal models and schemas.
+- [ ] Implement versioned proposal payloads.
+- [ ] Implement proposal state transitions.
+
+- [ ] Implement draft submission, changes requested and linked revisions with immutable reviewed payloads.
+- [ ] Implement manual or fixed test proposals.
+- [ ] Implement proposal comparison.
+- [ ] Preserve source references.
+
+### Milestone 2.4: Approval system
+
+- [ ] Implement manager authorization.
+- [ ] Implement approval and rejection endpoints.
+- [ ] Implement project version checks.
+- [ ] Implement atomic change application.
+- [ ] Prevent duplicate approval execution.
+- [ ] Verify concurrent approval behavior.
+- [ ] Verify stale proposal rejection.
+
+### Milestone 2.5: Review and audit
+
+- [ ] Implement audit history.
+- [ ] Implement basic project review interface.
+- [ ] Display affected tasks.
+- [ ] Display proposal differences.
+- [ ] Display supporting evidence.
+
+- [ ] Use reproducible evidence fixtures in Phase 2; use real sources in Phase 3.
+- [ ] Verify complete deterministic approval workflow.
+
+Completion gate: Dependency calculations, human approvals, transaction consistency and audit requirements pass mandatory tests.
+
+## 8. Phase 3 — AI, retrieval and frontend
+
+### Milestone 3.1: AI integration
+
+- [ ] Select approved LLM provider and model.
+- [ ] Establish provider abstraction.
+- [ ] Configure structured output schemas.
+- [ ] Establish prompt templates.
+- [ ] Implement controlled timeouts and error handling.
+
+### Milestone 3.2: AI planner
+
+- [ ] Implement natural language project planning.
+- [ ] Implement blocker interpretation.
+- [ ] Implement task reference resolution.
+- [ ] Implement ambiguity clarification.
+- [ ] Validate AI-generated entities and dependencies.
+- [ ] Generate structured evidence-backed proposals.
+- [ ] Preserve human approval boundaries.
+
+### Milestone 3.3: Evidence management
+
+- [ ] Implement document persistence.
+- [ ] Implement document versioning.
+- [ ] Implement authorized keyword retrieval.
+- [ ] Preserve document source references.
+- [ ] Verify cross-workspace retrieval isolation.
+
+### Optional extension: Semantic retrieval
+
+- [ ] Select approved embedding model.
+- [ ] Implement document chunking.
+- [ ] Configure pgvector.
+- [ ] Generate embeddings.
+- [ ] Implement semantic retrieval.
+- [ ] Establish retrieval evaluation baseline.
+- [ ] Evaluate hybrid retrieval if justified.
+
+Permission-filtered keyword retrieval in milestone 3.3 is the MVP baseline. Semantic retrieval, pgvector and hybrid search require separate extension approval.
+
+### Milestone 3.5: AI evaluation
+
+- [ ] Create synthetic project notes.
+- [ ] Create labelled evaluation questions.
+- [ ] Preserve a held-out evaluation dataset.
+- [ ] Measure structured output validity.
+- [ ] Measure grounding and citation validity.
+- [ ] Measure retrieval performance.
+- [ ] Test prompt injection resistance.
+- [ ] Test AI provider failure handling.
+
+### Milestone 3.6: Frontend application
+
+- [ ] Initialize approved React frontend.
+- [ ] Implement application shell.
+- [ ] Implement authentication interface.
+- [ ] Implement workspace selection.
+- [ ] Implement project dashboard.
+- [ ] Implement task management screens.
+- [ ] Implement dependency visualization.
+- [ ] Implement project planner.
+- [ ] Implement blocker reporting.
+- [ ] Implement proposal review.
+- [ ] Implement evidence browser.
+- [ ] Implement audit history.
+- [ ] Verify responsive layouts and accessibility.
+- [ ] Execute applicable frontend and end-to-end tests.
+
+Completion gate: The complete MVP user workflow functions securely, including AI interpretation, deterministic impact analysis, evidence and human approval.
+
+## 9. Phase 4 — Optional integrations and reporting
+
+### Milestone 4.1: GitHub integration
+
+- [ ] Configure approved read-only GitHub integration.
+- [ ] Implement authorized issue imports.
+- [ ] Prevent duplicate imported records.
+- [ ] Verify integration failure handling.
+
+### Milestone 4.2: Reporting
+
+- [ ] Implement project summaries.
+- [ ] Implement evidence-backed reports.
+- [ ] Verify reporting permissions.
+- [ ] Evaluate report grounding.
+
+### Milestone 4.3: Advanced workflows
+
+- [ ] Evaluate need for LangGraph.
+- [ ] Implement resumable workflows if justified.
+- [ ] Preserve human review checkpoints.
+- [ ] Evaluate need for Redis and Celery.
+- [ ] Implement background processing if justified.
+
+This phase is optional. Phase 5 can proceed from a validated core MVP in Phase 3 when its release gates pass.
+
+Completion gate: Implemented extensions pass functional, security and reliability testing.
+
+## 10. Phase 5 — DevOps and release
+
+### Milestone 5.1: Containerization
+
+- [ ] Finalize backend container configuration.
+- [ ] Finalize frontend container configuration.
+- [ ] Configure Docker Compose.
+- [ ] Verify reproducible local environments.
+
+### Milestone 5.2: CI/CD
+
+- [ ] Configure applicable GitHub Actions workflows.
+- [ ] Automate required quality checks.
+- [ ] Automate migration validation.
+- [ ] Automate application builds.
+- [ ] Verify approved deployment pipeline.
+
+### Milestone 5.3: Reliability and performance
+
+- [ ] Execute mandatory security tests.
+- [ ] Execute approval concurrency tests.
+- [ ] Measure API performance.
+- [ ] Measure retrieval latency.
+- [ ] Record actual AI evaluation results.
+- [ ] Test provider failure recovery.
+- [ ] Verify backup and restoration.
+- [ ] Verify deployment rollback.
+
+### Milestone 5.4: Hosted deployment
+
+- [ ] Select hosting provider and approved budget.
+- [ ] Configure staging environment.
+- [ ] Configure secure credentials.
+- [ ] Configure HTTPS.
+- [ ] Configure private database connectivity.
+- [ ] Apply reviewed migrations.
+- [ ] Execute deployment smoke tests.
+- [ ] Configure basic monitoring.
+
+### Milestone 5.5: Portfolio release
+
+- [ ] Finalize verified README setup instructions.
+- [ ] Add actual screenshots.
+- [ ] Record reproducible project demonstration.
+- [ ] Document measured benchmark results.
+- [ ] Document known limitations.
+- [ ] Finalize changelog.
+- [ ] Obtain release approval.
+- [ ] Create authorized release tag.
+
+Completion gate: Validated application release with reproducible setup, security controls, verified core workflows and recorded evaluation results.
+
+## 11. Functional requirement traceability
+
+| Requirement | Description | Implementation | Validation |
+|---|---|---|---|
+| FR-01 | Authentication and authorization | NOT STARTED | NOT RUN |
+| FR-02 | Workspace management | NOT STARTED | NOT RUN |
+| FR-03 | Project management | NOT STARTED | NOT RUN |
+| FR-04 | Task management | NOT STARTED | NOT RUN |
+| FR-05 | Dependency management | NOT STARTED | NOT RUN |
+| FR-06 | AI-assisted project planning | NOT STARTED | NOT RUN |
+| FR-07 | Blocker reporting | NOT STARTED | NOT RUN |
+| FR-08 | Dependency impact analysis | NOT STARTED | NOT RUN |
+| FR-09 | Evidence and document management | NOT STARTED | NOT RUN |
+| FR-10 | Proposal and approval management | NOT STARTED | NOT RUN |
+| FR-11 | Audit logging | NOT STARTED | NOT RUN |
+| FR-12 | Project dashboard | NOT STARTED | NOT RUN |
+| FR-13 | AI failure handling | NOT STARTED | NOT RUN |
+
+Requirement identifiers and descriptions match the current PRD.
+
+Update this table when approved functional requirements change.
+
+## 12. Testing progress
+
+| Test category | Status |
+|---|---|
+| Backend unit tests | NOT RUN |
+| Database integration tests | NOT RUN |
+| API tests | NOT RUN |
+| Graph algorithm tests | NOT RUN |
+| Approval concurrency tests | NOT RUN |
+| Security tests | NOT RUN |
+| AI evaluation | NOT RUN |
+| RAG evaluation | NOT RUN |
+| Frontend tests | NOT RUN |
+| End-to-end tests | NOT RUN |
+| Performance tests | NOT RUN |
+| Deployment smoke tests | NOT RUN |
+| Backup and restoration checks | NOT RUN |
+
+Do not change NOT RUN to PASSED without observing actual test execution.
+
+## 13. Evaluation and performance results
+
+| Metric | Actual result |
+|---|---|
+| Backend test coverage | Not measured |
+| Dependency accuracy | Not measured |
+| Retrieval Recall@5 | Not measured |
+| AI grounding rate | Not measured |
+| Citation validity | Not measured |
+| Retrieval p95 latency | Not measured |
+| API p95 latency | Not measured |
+| AI generation latency | Not measured |
+| Workflow token usage | Not measured |
+| Cost per completed workflow | Not measured |
+| Permission leakage | Not evaluated |
+
+Update this table only after reproducible testing.
+
+Link detailed results to verified evaluation artifacts.
+
+## 14. Open decisions register
+
+| ID | Decision | Required before | Status |
+|---|---|---|---|
+| DEC-01 | Private sujayv26/Orchestrix repository and main default branch | Phase 1 | CONFIRMED |
+| DEC-02 | Git author identity and reviewed merge commits by default | Phase 1 | CONFIRMED |
+| DEC-03 | Final authentication mechanism | Authentication milestone | OPEN |
+| DEC-04 | Separate administrator grant and workspace permission model | Authentication milestone | APPROVED DESIGN |
+| DEC-05 | Scheduling calendar conventions | Scheduling milestone | OPEN |
+| DEC-06 | LLM provider and model | AI integration | OPEN |
+| DEC-07 | Embedding model and vector dimensions | Semantic retrieval | OPEN |
+| DEC-08 | Project-inherited evidence access approved; retention periods and purge procedures remain open | Evidence/deployment milestones | PARTLY RESOLVED |
+| DEC-09 | LangGraph and worker adoption | Relevant advanced workflow | OPEN |
+| DEC-10 | Hosting provider and budget | Hosted deployment | OPEN |
+| DEC-11 | Final license | Public distribution | OPEN |
+| DEC-12 | Release and benchmark thresholds | Relevant validation phase | OPEN |
+| DEC-13 | Initial setup and one-time main push authorized; standing Git permissions cover explicitly approved future tasks and their feature branches | Repository initialization | APPROVED |
+| DEC-14 | Project plan version and X-Expected-Project-Version header | Project and task management | APPROVED DESIGN |
+| DEC-15 | Manager changes requests, linked revisions, submission and blocker analysis response contracts | Proposal workflows | APPROVED DESIGN |
+| DEC-16 | Keyword retrieval MVP; semantic and hybrid retrieval optional | Retrieval milestone | APPROVED DESIGN |
+| DEC-17 | Phase 1 backend CI, frontend CI when available, Phase 5 hosted release | Backend setup | APPROVED DESIGN |
+
+Record actual approval decisions and their justification.
+
+Do not treat proposed technologies or settings as finalized merely because they appear in a design document.
+
+### Audit correction status
+
+- C-01 and H-01 through H-05 are resolved in the planned authorization, project-version, proposal, integrity, evidence and MVP contracts.
+- M-01 through M-10 and L-01/L-02 are resolved at the documentation level. Calendar/timezone specifics, provider selection, hosting, budgets, retention, licensing, recovery objectives and measured thresholds remain deferred.
+- I-01 remains open for target-renderer verification. The diagrams were reviewed structurally. No claim of rendering or application validation is made.
+- The owner approved the documentation baseline and authorized repository initialization only. Application and infrastructure work have not started.
+
+## 15. Blocker register
+
+| ID | Description | Impact | Status |
+|---|---|---|---|
+| BLK-001 | Owner approved the corrected baseline and Milestone 1.1 | Phase 1 repository setup authorized; later milestones remain gated | RESOLVED |
+
+Add new blockers only when they are actually identified.
+
+Record resolution and supporting evidence before closing blockers.
+
+## 16. Git and GitHub tracking
+
+- Repository initialization: Initialized locally in Orchestrix.build.
+- Authorized remote: https://github.com/sujayv26/Orchestrix.git.
+- Current development branch: main for the one-time bootstrap. Future application tasks use feature branches.
+- Initial commit and push: Pending at the time this baseline was prepared. Use the completion report for verification.
+- Pull requests: None verified.
+- Release tags: None verified.
+
+Inspect repository state before modifying these values.
+
+Use actual Git information rather than fabricated commit counts or identifiers.
+
+## 17. Completed task log
+
+Maintain chronological records using the following template:
+
+### Task ID — Task title
+
+- Date:
+- Phase:
+- Milestone:
+- Status:
+- Requirements addressed:
+- Files changed:
+- Implementation summary:
+- Validation commands:
+- Actual test results:
+- Engineering decisions:
+- Known limitations:
+- Git branch:
+- Commit message:
+- Commit identifier when known:
+- Push status when known:
+- Next task:
+
+Add entries for meaningful completed development tasks, not every individual file edit.
+
+## 18. Progress update policy
+
+After completing a meaningful task:
+
+1. Update the corresponding milestone checklist.
+2. Update applicable requirement status.
+3. Record actual validation results.
+4. Record unresolved issues.
+5. Update the completed task log.
+6. Set the next proposed task.
+7. Follow the approved Git workflow.
+
+Include progress updates in the related development commit where practical.
+
+Do not create unnecessary follow-up commits solely to record the commit's own identifier.
+
+When metadata becomes known after committing, report it in the completion summary or record it with the next meaningful update.
+
+## 19. Current next action
+
+Complete and verify the authorized bootstrap commit and push. After verification, Milestone 1.2 — Backend setup is the next proposed milestone and remains gated on explicit owner approval.
+
+## 20. Completion and authorization rules
+
+- Record actual progress only.
+- Do not mark planned functionality as implemented.
+- Do not mark unexecuted tests as passed.
+- Do not invent deployment status.
+- Do not fabricate Git activity.
+- Do not bypass development phase approval.
+- Do not silently introduce changes outside the approved scope.
+- Maintain accurate project status across sessions.
+
+This file is the authoritative progress record for Orchestrix AI, supported by actual code, test evidence and Git history.
+
+---

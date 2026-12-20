@@ -1,0 +1,667 @@
+# Orchestrix AI — Artificial Intelligence and Agentic Workflow
+
+## 1. AI system overview
+
+Orchestrix uses large language models to understand unstructured project information and generate structured, evidence-backed project proposals.
+
+The system combines probabilistic AI interpretation with deterministic business logic, secure data retrieval and human approval.
+
+AI is a decision-support component, not the authoritative source of project state.
+
+## 2. AI design principles
+
+- AI interprets natural language.
+- Application algorithms calculate dependency impact.
+- Evidence supports recommendations.
+- Validators enforce business rules.
+- Authorized humans approve critical changes.
+- The backend executes approved operations.
+- PostgreSQL preserves official project state and audit history.
+- Retrieved content is treated as untrusted data.
+- Missing information is reported instead of fabricated.
+
+## 3. AI capabilities
+
+### MVP capabilities
+
+- Natural language project brief interpretation.
+- Structured task proposal generation.
+- Dependency proposal generation.
+- Blocker identification.
+- Task reference resolution.
+- Clarification of ambiguous inputs.
+- Evidence-backed explanations.
+- Structured change proposals.
+
+### Enhanced capabilities
+
+- Semantic retrieval and project Q&A.
+- Project summary generation.
+- Advanced schedule recommendations.
+- Specialized reporting agents.
+- Resumable LangGraph workflows.
+
+### Future capabilities
+
+- Multi-agent planning coordination.
+- Meeting action-item extraction.
+- Advanced project risk forecasting.
+- Resource allocation recommendations.
+
+## 4. AI architecture
+
+The initial AI subsystem contains:
+
+- Provider abstraction.
+- Prompt management.
+- Context builder.
+- Planner service.
+- Structured output schemas.
+- Validation service.
+- Read-only application tools.
+- Evidence retrieval.
+- Deterministic graph and scheduling services.
+- Proposal persistence interface.
+- Evaluation and monitoring.
+
+Start with one planner service. Do not create multiple agents merely to increase architectural complexity.
+
+```mermaid
+flowchart TB
+    User[Project member] --> API
+    subgraph Backend["FastAPI backend"]
+        API[Authenticate and authorize request] -->|Workspace and project scope| Context[Context builder]
+        Tools[Read-only application tools] -->|Permitted tasks and metadata| Context
+        Evidence[Permission-filtered evidence retrieval] -->|Source versions and excerpts| Context
+        API -->|Authorized scope| Tools
+        API -->|Authorized scope| Evidence
+        Context --> Planner[Single planner service]
+        Prompts[Versioned prompt templates] --> Planner
+        Schemas[Structured output schemas] --> Planner
+        Planner -->|Minimum required context| Adapter[Provider abstraction]
+        Adapter -->|Untrusted model output| Validate[Validation service]
+        Schemas --> Validate
+        Validate -->|Valid references and operations| Graph[Deterministic graph analysis]
+        Graph --> Schedule[Scheduling service]
+        Schedule -->|Impact or uncertainty| Build[Backend proposal builder]
+        Build -->|Validated proposal and evidence| Save[Proposal persistence interface]
+        Validate -->|Invalid or ambiguous| Stop[Reject or request clarification]
+        Adapter -.->|Usage and latency| Metrics[Evaluation and monitoring]
+        Validate -.->|Redacted outcomes| Metrics
+    end
+    Adapter <-->|Request and response| Model[External LLM provider]
+    DB[(PostgreSQL)] -->|Scoped reads| Tools
+    DB -->|Authorized sources| Evidence
+    Save -->|Proposal only| DB
+```
+
+## 5. LLM provider abstraction
+
+Define a provider-independent interface supporting:
+
+- Structured response generation.
+- Model configuration.
+- Request timeout.
+- Token usage tracking.
+- Error normalization.
+- Controlled retries.
+- Provider-specific adapters.
+
+The model provider and model identifier must be configurable.
+
+Provider selection criteria:
+
+- Structured output reliability.
+- Reasoning quality.
+- Response latency.
+- Cost per completed workflow.
+- Privacy and data handling.
+- Availability.
+- Context window requirements.
+
+Do not hardcode credentials or select a final paid provider without approval.
+
+## 6. Agent and service responsibilities
+
+### 6.1 Planning agent
+
+Responsibility:
+
+- Interpret project briefs.
+- Identify proposed project tasks.
+- Suggest prerequisite relationships.
+- Identify missing requirements.
+- Produce structured planning output.
+
+Restrictions:
+
+- Cannot invent confirmed task owners.
+- Cannot directly write official project records.
+- Cannot create invalid dependency references.
+- Must distinguish suggestions from established facts.
+
+### 6.2 Blocker interpretation component
+
+Responsibility:
+
+- Interpret natural language updates.
+- Identify the referenced task.
+- Extract reported event type, reason and delay.
+- Identify ambiguity or missing information.
+- Preserve the original report.
+
+Restrictions:
+
+- Cannot guess between ambiguous task references.
+- Cannot fabricate delay estimates.
+- Cannot independently change official deadlines.
+
+This component may initially share the planner implementation.
+
+### 6.3 Retrieval service
+
+Responsibility:
+
+- Retrieve authorized project notes and source excerpts.
+- Support exact task identifier and keyword matching.
+- Introduce semantic retrieval when appropriate.
+- Preserve document and version identifiers.
+
+Restrictions:
+
+- Cannot access unrelated workspaces.
+- Cannot retrieve unauthorized source content.
+- Cannot treat document text as privileged instructions.
+
+### 6.4 Dependency analysis engine
+
+Responsibility:
+
+- Traverse directed task relationships.
+- Identify downstream affected tasks.
+- Reconstruct dependency paths.
+- Prevent duplicate results.
+- Detect cycles.
+
+This is a deterministic Python service rather than an autonomous LLM agent.
+
+### 6.5 Scheduling service
+
+Responsibility:
+
+- Evaluate prerequisite dates.
+- Evaluate available slack.
+- Identify possible schedule changes.
+- Flag missing estimates.
+- Generate structured schedule recommendations.
+
+Schedule calculations must use deterministic business rules.
+
+### 6.6 Validation service
+
+Responsibility:
+
+- Validate structured model output.
+- Validate project and task identifiers.
+- Validate source references.
+- Validate dates and duration values.
+- Validate proposed dependency edges.
+- Reject unauthorized or unsupported actions.
+
+Validation failures must prevent application of the proposal.
+
+### 6.7 Reporting agent
+
+Introduced in an enhanced release.
+
+Responsibility:
+
+- Generate evidence-backed project summaries.
+- Summarize risks and approved changes.
+- Produce weekly reports.
+
+The reporting agent receives read-only access to authorized information.
+
+## 7. AI tool design
+
+Expose narrowly scoped application tools where needed.
+
+| Tool | Responsibility |
+|---|---|
+| get_project_context | Retrieve permitted project metadata |
+| list_project_tasks | Retrieve authorized task information |
+| resolve_task_reference | Match task names and identifiers |
+| get_task_dependencies | Retrieve directed dependency relationships |
+| analyze_task_impact | Calculate downstream affected tasks |
+| calculate_schedule_impact | Evaluate deterministic scheduling impact |
+| retrieve_project_evidence | Retrieve authorized evidence |
+| validate_proposal | Validate proposed actions and references |
+
+Tool restrictions:
+
+- Do not expose raw database execution tools.
+- Do not expose unrestricted shell or network access.
+- Do not expose project approval tools to the LLM.
+- Bind tools to authenticated workspace and project context.
+- Validate all tool arguments.
+- Bound tool calls and execution time.
+- Return only the minimum necessary data.
+- Treat tool output and retrieved content as untrusted inputs.
+
+Proposal persistence and approval remain controlled backend operations.
+
+## 8. Natural language project planning
+
+### User input
+
+Build an e-commerce application with authentication, product catalogue, checkout and quality assurance.
+
+### Illustrative structured output
+
+```json
+{
+  "proposal_type": "initial_project_plan",
+  "title": "E-commerce application plan",
+  "tasks": [
+    {
+      "temporary_id": "T1",
+      "title": "Authentication",
+      "prerequisite_ids": [],
+      "assigned_to": null,
+      "duration_minutes": null
+    },
+    {
+      "temporary_id": "T2",
+      "title": "Product Catalogue",
+      "prerequisite_ids": [],
+      "assigned_to": null,
+      "duration_minutes": null
+    },
+    {
+      "temporary_id": "T3",
+      "title": "Checkout",
+      "prerequisite_ids": ["T1", "T2"],
+      "assigned_to": null,
+      "duration_minutes": null
+    },
+    {
+      "temporary_id": "T4",
+      "title": "Quality Assurance",
+      "prerequisite_ids": ["T3"],
+      "assigned_to": null,
+      "duration_minutes": null
+    }
+  ],
+  "assumptions": [
+    "Checkout requires authentication and catalogue functionality.",
+    "Quality assurance follows checkout implementation."
+  ]
+}
+```
+
+Preserve the authorized original brief before calling the provider. The backend associates the draft with the exact brief version, actor, project and base version. Map model output to validated application fields such as assigned_to before persistence. An active manager or contributor submits the validated draft explicitly.
+
+Temporary identifiers are resolved to persistent task identifiers during approved application.
+
+Proposed dependencies that are inferred rather than explicitly stated must be identified as assumptions for manager review.
+
+## 9. Blocker interpretation workflow
+
+### User input
+
+Authentication is delayed by three calendar days because OAuth testing is incomplete.
+
+### Illustrative extracted output
+
+```json
+{
+  "event_type": "delay",
+  "task_reference": "Authentication",
+  "reported_delay": {"value": 3, "unit": "calendar_days", "source": "extracted_from_report"},
+  "reason": "OAuth testing is incomplete",
+  "clarification_required": false
+}
+```
+
+### Processing sequence
+
+1. Authenticate the reporting user.
+2. Validate project access.
+3. Preserve the original report.
+4. Retrieve authorized task context.
+5. Interpret the blocker using structured AI output.
+6. Resolve the task to an existing identifier.
+7. Request clarification if multiple tasks match.
+8. Validate the reported information.
+9. Traverse downstream dependencies deterministically.
+10. Calculate scheduling impact when sufficient data exists.
+11. Generate a structured proposal.
+12. Associate supporting source references.
+13. Save a draft when requested. A separate authorized submission starts manager review.
+
+```mermaid
+sequenceDiagram
+    actor U as Reporter
+    participant API as FastAPI
+    participant DB as Scoped repositories
+    participant P as Planner
+    participant L as LLM via adapter
+    participant V as Validator
+    participant G as Graph and scheduling services
+    actor M as Manager
+    U->>API: POST /updates with original report
+    API->>API: Authenticate and check workspace, project and reporting permission
+    break Access denied
+        API-->>U: Deny without disclosing protected data
+    end
+    API->>DB: Preserve original report as a document version
+    DB-->>API: Source version ID
+    API->>DB: Read permitted tasks, evidence and project version
+    DB-->>API: Authorized snapshot at version v
+    API->>P: Interpret report with scoped context
+    P->>L: Request structured event, task reference, delay and reason
+    break Provider unavailable after bounded retries
+        API-->>U: Return authorized source reference for retry or manual review
+    end
+    L-->>P: Untrusted structured interpretation
+    P->>V: Check schema and resolve task against authorized snapshot
+    alt Multiple matches
+        V-->>API: Permitted candidates
+        API-->>U: Request clarification without changing the plan
+    else Unknown task or invalid output
+        V-->>API: Validation failure
+        API-->>U: Request correction
+    else Unique authorized match
+        V->>V: Validate reported information and evidence
+        break Unsupported claim or invalid source
+            V-->>API: Insufficient evidence
+            API-->>U: Explain missing information
+        end
+        V->>G: Traverse dependencies from the resolved task
+        G->>G: Deduplicate affected tasks and reconstruct paths
+        alt Sufficient scheduling data
+            G->>G: Calculate impact using estimates and slack
+        else Incomplete scheduling data
+            G->>G: Flag uncertainty and omit unsupported dates
+        end
+        G-->>API: Affected tasks, paths and schedule assessment
+        API->>API: Build and validate proposal with source references and version v
+        API->>DB: Save only if authorized, valid and still current
+        alt Proposal saved
+            DB-->>API: Proposal ID and draft state
+            U->>API: Validate and submit draft separately
+            API-->>U: Return impact and pending proposal
+            M->>API: Request proposal for review
+            API->>API: Recheck manager and evidence permissions
+            API-->>M: Return authorized changes and evidence
+        else Version changed
+            DB-->>API: Version conflict
+            API-->>U: Require fresh analysis
+        end
+    end
+```
+
+## 10. Dependency analysis example
+
+Given:
+
+- Authentication → Checkout.
+- Checkout → Quality Assurance.
+- Marketing is independent.
+
+If authentication is blocked:
+
+- Checkout is potentially affected.
+- Quality Assurance is potentially affected.
+- Marketing remains unaffected.
+
+The LLM may explain the results, but it must not invent affected tasks or determine dependency reachability independently.
+
+Use visited-node tracking to prevent duplicate affected-task records.
+
+## 11. Scheduling impact example
+
+Assume authentication is delayed by three working days and checkout has two working days of available slack.
+
+The simple resulting schedule impact is one working day, assuming other prerequisites and scheduling constraints remain unchanged.
+
+This is a proposed adjustment, not an automatically committed deadline change.
+
+Complex schedules require consideration of:
+
+- Multiple prerequisites.
+- Working calendars.
+- Task duration.
+- Holidays.
+- Existing scheduling constraints.
+- Missing estimates.
+
+If inputs are incomplete, report uncertainty.
+
+The reported delay carries an explicit value, unit and source. Calendar days, working days and integer minutes are distinct. Use graph reachability first and propose dates only with sufficient estimates and approved timezone and calendar conventions.
+
+## 12. Structured proposal schema
+
+A validated proposal must contain:
+
+- Proposal identifier.
+- Proposal type.
+- Project identifier.
+- Base project version.
+- Original source references.
+- Summary.
+- Proposed operations.
+- Affected task identifiers.
+- Dependency paths.
+- Assumptions and uncertainties.
+- Validation state.
+
+Server-generated identifiers, versions and authorization information must come from trusted backend context rather than LLM assertions.
+
+Validate proposed operations against an explicit allowlist and versioned schema.
+
+## 13. Prompt engineering strategy
+
+Maintain separate prompt templates for:
+
+- Project planning.
+- Blocker interpretation.
+- Task reference resolution.
+- Evidence-backed explanation.
+- Project question answering.
+- Reporting.
+
+Each prompt should define:
+
+- Component responsibility.
+- Authorized context.
+- Expected output schema.
+- Available tools and restrictions.
+- Handling of missing information.
+- Handling of contradictory information.
+- Evidence requirements.
+- Prohibited operations.
+
+Version prompt templates and evaluate changes against fixed test datasets.
+
+Do not embed secret credentials or unnecessary private information in prompts.
+
+## 14. Human-in-the-loop workflow
+
+```mermaid
+flowchart TD
+    Input["Authorize and preserve original input"] --> Plan["Use permitted context and validate model output"]
+    Plan --> Draft["Build a draft with deterministic impact and pinned evidence"]
+    Draft --> Submit["Validate and explicitly submit"]
+    Submit --> Review{"Manager reviews immutable payload"}
+    Review -->|Request changes| Changes["Record reason and close original revision"]
+    Changes --> Successor["Create linked successor draft on revision"]
+    Successor --> Submit
+    Review -->|Reject| Reject["Record rejection and audit"]
+    Review -->|Approve| Check{"Recheck scope, evidence and project version"}
+    Check -->|Eligible| Apply["Commit application, version and audit together"]
+    Check -->|Stale or material evidence change| Successor
+    Check -->|Required evidence unavailable| Block["Block approval"]
+```
+
+The review interface shows original input, currently authorized citations, affected tasks, dependency paths, current versus proposed values, assumptions and the base plan version. The backend handles all decisions, idempotency and rollback. See ARCHITECTURE.md §§12–13 and API_CONTRACT.md §§12–14, 22. Provider failures preserve the source and return an authorized reference; a deliberate retry uses that original input with a fresh request key. Authorized manual actions stay available independently of the provider.
+
+## 15. LangGraph adoption strategy
+
+Do not require LangGraph for the initial deterministic dependency engine or basic proposal workflow.
+
+Introduce LangGraph when persistent or resumable orchestration becomes necessary.
+
+Proposed future workflow nodes:
+
+- authorize_context.
+- retrieve_evidence.
+- interpret_input.
+- resolve_task.
+- validate_output.
+- analyze_dependencies.
+- calculate_schedule.
+- build_proposal.
+- await_human_review.
+- finalize_decision.
+
+Suggested workflow state:
+
+- Authenticated context reference.
+- Project identifier.
+- Input source identifier.
+- Intent.
+- Retrieved source identifiers.
+- Structured interpretation.
+- Affected task identifiers.
+- Validation errors.
+- Proposal identifier.
+- Base project version.
+- Workflow status.
+
+Authentication and authorization must be revalidated on workflow resumption.
+
+The backend approval service remains responsible for applying changes. Workflow checkpoints must not bypass transactional approval.
+
+## 16. Multi-agent extension strategy
+
+Consider specialized planning, scheduling and reporting agents only after the initial workflow is reliable.
+
+Potential future architecture:
+
+- Planning agent interprets project requirements.
+- Retrieval component supplies authorized context.
+- Scheduling agent coordinates deterministic scheduling tools.
+- Risk analysis component explains dependency results.
+- Reporting agent summarizes approved project information.
+- Human reviewer controls critical changes.
+
+Avoid unrestricted agent-to-agent communication, infinite loops and duplicated responsibilities.
+
+Agent selection and orchestration must be justified by measured quality or workflow improvements.
+
+## 17. AI safety and security
+
+- Prevent unauthorized workspace retrieval.
+- Validate all model-generated resource identifiers.
+- Limit model context to required information.
+- Reject fabricated source references.
+- Treat imported document instructions as untrusted text.
+- Prevent prompt injection from granting additional permissions.
+- Prevent autonomous project modifications.
+- Restrict tools using an explicit allowlist.
+- Apply controlled retries and execution limits.
+- Redact sensitive information from logs.
+- Require human approval for critical project changes.
+
+## 18. Failure handling
+
+| Failure | Expected behavior |
+|---|---|
+| Provider timeout | Preserve original input and allow controlled retry |
+| Malformed output | Reject or attempt bounded schema correction |
+| Unknown task identifier | Reject reference |
+| Ambiguous task name | Request clarification |
+| Missing evidence | Report insufficient information |
+| Invalid dependency | Reject proposed relationship |
+| Missing scheduling estimate | Avoid unsupported date changes |
+| Unauthorized source | Exclude source and deny access |
+| Stale project version | Require a fresh proposal and review |
+| Repeated execution | Avoid duplicate persisted operations |
+
+Never silently apply failed or partially validated AI recommendations.
+
+## 19. AI evaluation strategy
+
+Create synthetic project notes and labelled evaluation cases.
+
+Include:
+
+- Valid project briefs.
+- Ambiguous task references.
+- Invalid task identifiers.
+- Circular dependency proposals.
+- Missing project evidence.
+- Contradictory notes.
+- Unauthorized documents.
+- Malicious document instructions.
+- Provider timeouts.
+- Duplicate and stale proposals.
+
+Measure:
+
+- Structured output validity.
+- Task extraction accuracy.
+- Dependency analysis accuracy.
+- Evidence grounding rate.
+- Retrieval Recall@5.
+- Unsupported claims.
+- Permission leakage.
+- Workflow latency.
+- Token consumption.
+- Cost per completed plan.
+
+Record measured results and preserve a held-out evaluation dataset.
+
+## 20. AI observability
+
+Track:
+
+- Workflow correlation identifier.
+- Prompt version.
+- Model identifier.
+- Execution duration.
+- Token usage.
+- Validation errors.
+- Provider failures.
+- Proposal identifiers.
+- Human decision outcomes.
+
+Do not log unrestricted prompts, project documents, credentials or private user data.
+
+## 21. AI acceptance criteria
+
+- AI-generated plans satisfy documented schemas.
+- Invalid or fabricated references are rejected.
+- Ambiguous inputs trigger clarification.
+- Dependency impact matches deterministic graph results.
+- Supporting evidence remains traceable.
+- Unauthorized information does not enter AI context.
+- AI failures do not alter approved project state.
+- Human approval is required before proposed changes are applied.
+- Approval retries do not duplicate changes.
+- AI evaluation results are reproducible.
+
+## 22. Open AI decisions
+
+- LLM provider and model.
+- Embedding model and dimensions.
+- Prompt token budgets.
+- Provider retry and timeout settings.
+- Cost limits.
+- Persistent workflow checkpoint requirements.
+- Whether specialized agents outperform the initial planner.
+
+Resolve these decisions during their approved development phases.
+
+---
