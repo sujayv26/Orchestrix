@@ -262,6 +262,8 @@ def _clear_assignments(db: Session, change: WorkspaceChange, membership: Members
                     "before": {"assigned_to": str(membership.user_id)},
                     "after": {"assigned_to": None},
                     "project_version": project.version,
+                    "project_version_before": project.version - 1,
+                    "project_version_after": project.version,
                 },
                 project_id=project.id,
             )

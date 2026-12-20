@@ -37,6 +37,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 - Added Argon2id credentials, opted-in local registration, opaque browser sessions, CSRF validation and authentication throttling.
 - Added workspace administration, scoped role and ownership checks, and transactional membership revocation with versioned task assignment cleanup and workspace audit records.
 - Added workspace-scoped project management, version preconditions, archival, deterministic project search and transactional manual project audit records.
+- Added validated task management and assignment, scoped task search and pagination, basic task-count summaries, and manager-only project audit history.
 
 ### Changed
 
@@ -55,7 +56,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 ## Project release status
 
 - Current stage: Phase 1, Milestone 1.5 — Project and Task Management.
-- Application implementation: Backend and database foundations, local authentication and workspace authorization.
+- Application implementation: Backend and database foundations, local authentication, workspace authorization, and project and task management.
 - Published application releases: None.
 - Deployment status: Not deployed.
 - Measured performance benchmarks: Not available.

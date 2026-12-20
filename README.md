@@ -10,7 +10,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 **Current stage:** Phase 1, Milestone 1.5 — Project and Task Management.
 
-The backend implements application liveness, PostgreSQL readiness, local OpenAPI, the database foundation, local authentication and workspace administration.
+The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, and versioned project and task management.
 
 All features described below represent planned capabilities unless explicitly marked as implemented.
 
@@ -314,6 +314,31 @@ Remove-Variable body, credential
 ```
 
 Disable registration again and restart the API after provisioning. Use a new `GET /api/v1/auth/csrf` token before login and after each successful login. Keep browser cookies and send the token in `X-CSRF-Token` on writes. The authenticated user can see their UUID through `GET /api/v1/auth/me` and share it with their workspace administrator. Synthetic seed users have no sign-in credentials. Session, CORS, cookie and throttle settings are documented in [Security](docs/SECURITY.md).
+
+### Create a project and task
+
+With the local API running and a provisioned demo account, run this PowerShell example. The workspace creator is its first manager and administrator.
+
+```powershell
+$origin = 'http://127.0.0.1:8000'
+$api = "$origin/api/v1"
+$email = Read-Host 'Demo email'
+$credential = [PSCredential]::new($email, (Read-Host 'Password' -AsSecureString))
+$csrf = Invoke-RestMethod "$api/auth/csrf" -SessionVariable demo
+$headers = @{ Origin = $origin; 'X-CSRF-Token' = $csrf.csrf_token }
+$login = @{ email = $email; password = $credential.GetNetworkCredential().Password } | ConvertTo-Json
+Invoke-RestMethod "$api/auth/login" -WebSession $demo -Headers $headers -Method Post -ContentType 'application/json' -Body $login
+Remove-Variable login, credential
+$csrf = Invoke-RestMethod "$api/auth/csrf" -WebSession $demo
+$headers['X-CSRF-Token'] = $csrf.csrf_token
+$workspace = Invoke-RestMethod "$api/workspaces" -WebSession $demo -Headers $headers -Method Post -ContentType 'application/json' -Body '{"name":"Demo planning"}'
+$project = Invoke-RestMethod "$api/workspaces/$($workspace.id)/projects" -WebSession $demo -Headers $headers -Method Post -ContentType 'application/json' -Body '{"name":"Checkout project"}'
+$headers['X-Expected-Project-Version'] = [string]$project.meta.project_version
+$task = Invoke-RestMethod "$api/projects/$($project.data.id)/tasks" -WebSession $demo -Headers $headers -Method Post -ContentType 'application/json' -Body '{"title":"Validate checkout","priority":"high"}'
+$task.meta.project_version
+```
+
+Project creation starts at version 1. The task write returns version 2 for the next mutation. If another request commits first, the API returns `409 VERSION_CONFLICT` and the current version. Fetch the current plan before deciding whether to retry. Lists accept bounded cursors and hide archived records by default. [API contract](docs/API_CONTRACT.md)
 
 ### Backend checks
 

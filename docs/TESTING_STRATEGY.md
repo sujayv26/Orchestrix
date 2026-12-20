@@ -631,6 +631,8 @@ The backend workflow runs locked dependency installation, static checks, disposa
 
 The required suite discovers the Milestone 1.4 authentication, workspace authorization and concurrency tests automatically. The concurrency tests hold the workspace row lock and observe blocked requests from PostgreSQL before releasing it. They verify that two competing administrator changes preserve an active grant, and that a queued write rechecks the actor after a revocation. Migration tests upgrade seeded revision `20261220_0001`, verify retained foundation data, then downgrade and re-upgrade the new tables in disposable databases.
 
+Milestone 1.5 uses the same integration workflow. The tests queue two versioned edits, a task edit and project archive, and an assignment and membership revocation behind a real PostgreSQL lock. They assert that stale writes cannot commit, the plan version reflects only committed mutations, and a revoked assignee leaves no live assignment. Additional cases cover transaction rollback with audit, archived reads, CSRF, scope and cursor boundaries.
+
 ```mermaid
 flowchart TD
     Change["Complete a logical change"] --> Local["Run relevant local tests"]

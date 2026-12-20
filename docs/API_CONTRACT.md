@@ -70,7 +70,9 @@ Send the CSRF token in `X-CSRF-Token` with browser credentials and an exact trus
 | PUT | /workspaces/{workspace_id}/members/{user_id}/administrator | Grant administration to an active manager |
 | DELETE | /workspaces/{workspace_id}/members/{user_id}/administrator | Revoke administration without changing the product role |
 
-Milestone 1.4 implements the listed management routes under `/api/v1`. The summary route is planned. Active managers, contributors and viewers can list and retrieve their workspaces. An active administrator grant is required for settings and member administration, including membership lists. Nonmembers receive 404 for direct resource lookups. Members without the required permission receive 403.
+Active managers, contributors and viewers can list and retrieve their workspaces and read the workspace summary under `/api/v1`. An active administrator grant is required for settings and member administration, including membership lists. Nonmembers receive 404 for direct resource lookups. Members without the required permission receive 403.
+
+The workspace summary counts unarchived projects and tasks in those projects. The project dashboard in Milestone 1.5 returns task counts for one unarchived project. Both report `total_active_tasks`, `todo`, `in_progress`, `blocked`, `completed` and `cancelled`. The total counts every unarchived task, including completed and cancelled tasks. The workspace response also includes `total_active_projects`. The risk and proposal summaries remain planned.
 
 Workspace creation accepts `name` and optional `description` and returns 201 with the creator's manager role and administrator grant. PATCH accepts either settings field. List routes use `limit` (default 50, maximum 100) and optional `after` (the final UUID from the previous page). Member creation accepts an authorized existing `user_id` and one of `manager`, `contributor` or `viewer`. The role PATCH accepts only `role`. The separate administrator routes return 204 and reject grants to other roles with 409 `ADMIN_REQUIRES_MANAGER`. Membership DELETE returns 204 and retains historical records. An operation that would remove the final active administrator returns 409 `LAST_WORKSPACE_ADMIN`.
 
@@ -433,7 +435,7 @@ Manager requests for changes use POST /plans/{proposal_id}/request-changes with 
 
 Reports and AI answers must use appropriately authorized information.
 
-Project audit history is manager-only in the MVP. Filter by action, actor_id, proposal_id, from and to, with bounded cursor pagination. Audit responses include safe before-and-after change information. Operational security logs have no project audit route.
+Project audit history is manager-only and remains available for archived projects. Milestone 1.5 serves manual project and task changes and membership-driven task unassignment under `GET /api/v1/projects/{project_id}/audit`. Filter by `action`, `actor_id`, `from` and `to` with bounded cursor pagination. It returns safe before-and-after values, the two version values, timestamp and correlation identifier. Proposal event filters belong to Phase 2. Operational security logs have no project audit route.
 
 ## 16. Future integration endpoints
 

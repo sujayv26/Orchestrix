@@ -7,7 +7,7 @@
 - Project root: Orchestrix.build.
 - Current phase: Phase 1 — Backend foundation.
 - Current milestone: Milestone 1.5 — Project and task management.
-- Application implementation: Backend and database foundations complete. Authentication and workspace authorization implemented and locally verified.
+- Application implementation: Phase 1 backend requirements implemented and locally verified. Owner review and merge of the Milestone 1.5 pull request are pending.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -158,15 +158,18 @@ The full milestone suite passed 62 tests at 94% application line coverage. In co
 ### Milestone 1.5: Projects and tasks
 
 - [x] Implement workspace-scoped project creation, reads, filtering, updates and archival.
-- [ ] Implement task management APIs.
-- [ ] Validate task input.
-- [ ] Validate project ownership.
+- [x] Implement scoped task CRUD, assignment validation, completion timestamps and archive behavior.
+- [x] Validate task status, priority, timestamps, ordering, estimates and immutable fields.
+- [x] Validate current workspace membership and exact project and task scope.
 - [x] Implement the project write boundary and optimistic version checks.
 
 The project increment verified 65 backend tests against PostgreSQL. Its focused project and workspace rerun passed eight tests, including version checks, no-op writes, archival, cursor traversal, isolation and transactional audit rollback. Ruff and mypy passed.
 
-- [ ] Verify manual mutation version preconditions and shared write boundary.
-- [ ] Execute relevant API integration tests.
+- [x] Verify manual mutation version preconditions and shared write boundary.
+- [x] Verify deterministic cursors, task filters, summaries and manager-only manual audit history.
+- [x] Execute PostgreSQL API, rollback and concurrency integration tests.
+
+The full suite passed 71 tests at 96% application line coverage. PostgreSQL lock-contention cases verified competing project edits, competing task edits, archive versus task edit, and assignment versus revocation. Live Uvicorn verified authentication, creation of a project at version 1 and a task at version 2, stale-write rejection, summary counts and audit. Ruff lint and formatting, mypy, locked dependency compatibility and Alembic metadata checks passed. The database remains at revision `20261220_0003`. Phase 2 requires owner approval.
 
 Completion gate: Backend, migrations, authentication, authorization and project management pass mandatory verification.
 
