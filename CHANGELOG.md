@@ -28,12 +28,11 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 - Initial project README.
 - Contribution guidelines.
 - Initial changelog structure.
+- Initialized FastAPI with validated environment settings, root liveness and readiness probes, and local OpenAPI documentation.
 
 ### Changed
 
 - Aligned the planning baseline with the approved audit corrections for workspace administration, project versioning, proposal revisions, evidence lifecycle, MVP scope, validation coverage and release governance.
-
-- No application changes recorded.
 
 ### Fixed
 
@@ -46,8 +45,8 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ## Project release status
 
-- Current stage: Pre-development planning.
-- Application implementation: Not started.
+- Current stage: Phase 1, Milestone 1.2 — Backend Setup.
+- Application implementation: Local backend foundation.
 - Published application releases: None.
 - Deployment status: Not deployed.
 - Measured performance benchmarks: Not available.
