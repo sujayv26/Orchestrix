@@ -7,7 +7,7 @@
 - Project root: Orchestrix.build.
 - Current phase: Phase 1 — Backend foundation.
 - Current milestone: Milestone 1.4 — Authentication and authorization.
-- Application implementation: Backend and database foundations complete. Authentication and authorization in progress.
+- Application implementation: Backend and database foundations complete. Authentication and workspace authorization implemented and locally verified.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -147,15 +147,13 @@ Milestone 1.3 is complete and owner-approved. [PR #2 CI](https://github.com/suja
 
 - [x] Approve local email and password authentication with Argon2id and server-managed opaque cookie sessions.
 - [x] Implement Argon2id credentials, opt-in local registration, opaque sessions, browser CSRF and login throttling.
+- [x] Implement workspace memberships, scoped roles and a separate administrator grant.
+- [x] Verify creator bootstrap, last-administrator protection and revocation with assignment cleanup.
+- [x] Verify positive and negative authorization, workspace isolation and lock contention.
 
 The authentication increment passed 52 tests against PostgreSQL, plus locked dependency compatibility, Ruff lint and formatting, and mypy. Session migration `20261220_0002` is covered by fresh and round-trip migration tests.
-- [ ] Implement workspace memberships.
-- [ ] Establish administration permission model.
 
-- [ ] Verify first-administrator bootstrap, separate grants, last-administrator protection and revocation with assignee cleanup.
-- [ ] Implement role-based access control.
-- [ ] Enforce workspace isolation.
-- [ ] Verify positive and negative authorization tests.
+The full milestone suite passed 62 tests at 94% application line coverage. In concurrent PostgreSQL tests, one competing removal succeeded, the other returned 409, and a write queued behind actor revocation returned 404. Revision `20261220_0003` reached head on the development database with the existing seed data preserved. Disposable databases verified upgrade from the previous milestone, table-scoped downgrade and repeat upgrade. Live Uvicorn verified registration, login, workspace creation and logout against disposable data. The existing Backend CI workflow runs these checks on branch pushes and the review pull request. Milestone 1.5 requires owner approval.
 
 ### Milestone 1.5: Projects and tasks
 

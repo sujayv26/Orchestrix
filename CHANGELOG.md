@@ -35,6 +35,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 - Added repeatable development fixtures for two workspaces, three credentialless identities and four e-commerce tasks.
 - Added disposable PostgreSQL migration and integration checks to Backend CI.
 - Added Argon2id credentials, opted-in local registration, opaque browser sessions, CSRF validation and authentication throttling.
+- Added workspace administration, scoped role and ownership checks, and transactional membership revocation with versioned task assignment cleanup and workspace audit records.
 
 ### Changed
 
@@ -53,7 +54,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 ## Project release status
 
 - Current stage: Phase 1, Milestone 1.4 — Authentication and Authorization.
-- Application implementation: Backend and database foundations.
+- Application implementation: Backend and database foundations, local authentication and workspace authorization.
 - Published application releases: None.
 - Deployment status: Not deployed.
 - Measured performance benchmarks: Not available.

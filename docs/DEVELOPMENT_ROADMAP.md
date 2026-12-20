@@ -82,6 +82,7 @@ Weeks 1–2.
 - Implement role-based access control.
 - Enforce workspace isolation.
 - Bootstrap the first administrator on workspace creation. Implement separate administrator grants, membership management, safe revocation and last-administrator protection.
+- Persist workspace administration history and membership-driven task assignment changes. Phase 2 adds proposal decisions and the project audit workflow.
 - Protect API endpoints.
 - Write authorization tests.
 

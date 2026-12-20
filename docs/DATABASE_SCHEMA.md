@@ -363,6 +363,8 @@ Revised proposals must receive new identifiers.
 
 Stores traceable system and project actions.
 
+The Phase 2 project audit table remains planned. Revision `20261220_0003` creates the Milestone 1.4 `workspace_audit_events` table. It records the workspace, actor, correlation ID, action, affected entity, timestamp and minimal JSONB details. Assignment-cleanup entries include the scoped project, before-and-after assignee and resulting project version. Application operations append these records in the same transaction as membership, grant or assignment changes. Downgrading this revision removes workspace audit history.
+
 | Column | Type | Constraints |
 |---|---|---|
 | id | UUID | Primary key |

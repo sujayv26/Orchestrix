@@ -68,6 +68,7 @@ async def test_registration_password_login_rotation_and_logout(
             ).one()
             assert stored.token_digest != first_token.encode()
             assert stored.expires_at - stored.created_at == timedelta(hours=8)
+            assert stored.last_seen_at > stored.created_at
             rehashed = db.get(User, stored.user_id)
             assert rehashed is not None and rehashed.password_hash is not None
             assert not PasswordHasher(

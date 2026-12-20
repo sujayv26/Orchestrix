@@ -53,3 +53,24 @@ def test_production_requires_verified_database_tls(monkeypatch: pytest.MonkeyPat
     monkeypatch.setenv("ORCHESTRIX_AUTH_TRUSTED_ORIGINS", '["https://test.example.com"]')
     settings = Settings(environment="production", _env_file=None)
     assert synthetic_secret not in repr(settings)
+
+
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("ORCHESTRIX_AUTH_REGISTRATION_ENABLED", "true"),
+        ("ORCHESTRIX_AUTH_ALLOW_INSECURE_LOCAL_COOKIES", "true"),
+        ("ORCHESTRIX_AUTH_TRUSTED_ORIGINS", '["http://localhost:8000"]'),
+        ("ORCHESTRIX_AUTH_TRUSTED_ORIGINS", '["https://*.example.com"]'),
+    ],
+)
+def test_hosted_auth_rejects_unsafe_configuration(
+    monkeypatch: pytest.MonkeyPatch, key: str, value: str
+) -> None:
+    monkeypatch.setenv("ORCHESTRIX_DATABASE_PASSWORD", "synthetic-config-only")
+    monkeypatch.setenv("ORCHESTRIX_DATABASE_SSLMODE", "verify-full")
+    monkeypatch.setenv("ORCHESTRIX_AUTH_CSRF_SECRET", "synthetic-key-only-for-the-config-test")
+    monkeypatch.setenv("ORCHESTRIX_AUTH_TRUSTED_ORIGINS", '["https://app.example.com"]')
+    monkeypatch.setenv(key, value)
+    with pytest.raises(ValidationError):
+        Settings(environment="production", _env_file=None)

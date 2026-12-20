@@ -70,7 +70,9 @@ Send the CSRF token in `X-CSRF-Token` with browser credentials and an exact trus
 | PUT | /workspaces/{workspace_id}/members/{user_id}/administrator | Grant administration to an active manager |
 | DELETE | /workspaces/{workspace_id}/members/{user_id}/administrator | Revoke administration without changing the product role |
 
-Workspace creation requires an authenticated user and atomically creates the first active manager membership and administrator grant. Workspace settings and all membership and grant management routes require an active administrator. Reject any operation leaving no active administrator with HTTP 409 LAST_WORKSPACE_ADMIN. Membership DELETE revokes access and safely clears ineligible current assignments as specified in SECURITY.md and DATABASE_SCHEMA.md. The backend checks live authorization for every request. The summary includes only data the caller may see and omits project audit activity for non-managers.
+Milestone 1.4 implements the listed management routes under `/api/v1`. The summary route is planned. Active managers, contributors and viewers can list and retrieve their workspaces. An active administrator grant is required for settings and member administration, including membership lists. Nonmembers receive 404 for direct resource lookups. Members without the required permission receive 403.
+
+Workspace creation accepts `name` and optional `description` and returns 201 with the creator's manager role and administrator grant. PATCH accepts either settings field. List routes use `limit` (default 50, maximum 100) and optional `after` (the final UUID from the previous page). Member creation accepts an authorized existing `user_id` and one of `manager`, `contributor` or `viewer`. The role PATCH accepts only `role`. The separate administrator routes return 204 and reject grants to other roles with 409 `ADMIN_REQUIRES_MANAGER`. Membership DELETE returns 204 and retains historical records. An operation that would remove the final active administrator returns 409 `LAST_WORKSPACE_ADMIN`.
 
 ## 6. Project endpoints
 

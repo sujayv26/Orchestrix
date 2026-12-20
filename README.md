@@ -10,7 +10,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 **Current stage:** Phase 1, Milestone 1.4 — Authentication and Authorization.
 
-The backend implements application liveness, PostgreSQL readiness, local OpenAPI, five foundational tables and repeatable synthetic fixtures.
+The backend implements application liveness, PostgreSQL readiness, local OpenAPI, the database foundation, local authentication and workspace administration.
 
 All features described below represent planned capabilities unless explicitly marked as implemented.
 

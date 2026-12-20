@@ -51,6 +51,8 @@ The signed double-submit CSRF token expires in 30 minutes. It is bound to the se
 
 Authentication uses in-process source, account and aggregate limits. Defaults are 10 login attempts and five registration attempts per source or account per minute, with a combined 120 attempts per instance. Configure trusted proxies explicitly because source limits use the ASGI client address. A distributed limiter and breached-password screening remain future deployment controls.
 
+Settings use the `ORCHESTRIX_AUTH_` prefix. Configure `TRUSTED_ORIGINS` as a JSON array of exact origins and `CSRF_SECRET` through the environment or secret manager. Configure `IDLE_SECONDS` and `ABSOLUTE_SECONDS` for session policy, and `RATE_WINDOW_SECONDS`, `LOGIN_LIMIT`, `REGISTRATION_LIMIT` and `GLOBAL_LIMIT` for throttling. Keep `ALLOW_INSECURE_LOCAL_COOKIES` disabled outside a loopback-only development or testing session.
+
 ## 4. Authorization and RBAC
 
 Use the action matrix in [PRD §3](PRD.md#3-user-roles) as the permission contract and apply backend deny-by-default checks.
@@ -61,6 +63,10 @@ Use the action matrix in [PRD §3](PRD.md#3-user-roles) as the permission contra
 - Serialize membership and grant changes per workspace and reject any transition that would leave it without an active administrator. This includes membership revocation, manager demotion, user deactivation and grant revocation.
 - Task assignees must be active manager or contributor members of the owning workspace. On removal or demotion to viewer, clear affected assignments on non-archived tasks atomically, retaining historical references. Increment each affected project plan version once for the reassignment batch and audit the changes.
 - Reauthorize sensitive actions inside the shared write boundary. Invalidate authorization results on membership or permission changes, including cached responses, idempotent retries and queued work. A former member loses workspace access. A demoted member retains only newly permitted access. Frontend cache state never grants access.
+
+Workspace administration acquires the workspace row lock before checking the current actor and target. A waiting write observes any committed revocation. Assignee cleanup serializes with workspace administration, locks affected projects by UUID, and records its changes atomically. Historical assignments on archived tasks retain their membership references. Membership in a second workspace continues to grant access there.
+
+Restricted operational logs record authorization failures, session actions and administrative events with correlation IDs. Workspace administration persists minimal corresponding history in `workspace_audit_events`. Project audit responses and account lifecycle endpoints belong to later milestones. Any future user-deactivation service must guard the final active administrator across every affected workspace.
 
 ## 5. Workspace isolation
 
