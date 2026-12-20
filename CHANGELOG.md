@@ -33,6 +33,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 - Added a local PostgreSQL Compose setup and scoped SQLAlchemy sessions.
 - Added Alembic revision `20261220_0001` for users, workspaces, memberships, projects and tasks, with PostgreSQL integration tests for constraints and rollback.
 - Added repeatable development fixtures for two workspaces, three credentialless identities and four e-commerce tasks.
+- Added disposable PostgreSQL migration and integration checks to Backend CI.
 
 ### Changed
 
@@ -51,7 +52,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 ## Project release status
 
 - Current stage: Phase 1, Milestone 1.3 — Database Foundation.
-- Application implementation: Local backend foundation with database setup in progress.
+- Application implementation: Backend and database foundations.
 - Published application releases: None.
 - Deployment status: Not deployed.
 - Measured performance benchmarks: Not available.

@@ -187,7 +187,7 @@ Trigger CI for relevant branch pushes and pull requests. Start backend checks an
 
 ### Backend CI stages
 
-Milestone 1.2 runs the Python setup, locked dependency install, static checks and database-free tests. Include the disposable PostgreSQL service and migration stages below starting in Milestone 1.3.
+Milestone 1.3 uses the same digest-pinned Compose test service in development and GitHub Actions. CI generates and masks a new password for each run and starts the test service on the runner's loopback interface. It applies migrations before running the mandatory integration suite and discards the service's in-memory data on stop.
 
 1. Check out repository.
 2. Configure approved Python version.

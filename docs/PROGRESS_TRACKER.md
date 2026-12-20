@@ -7,7 +7,7 @@
 - Project root: Orchestrix.build.
 - Current phase: Phase 1 — Backend foundation.
 - Current milestone: Milestone 1.3 — Database foundation. This is the authorized development milestone.
-- Application implementation: Backend foundation complete. Database foundation in progress.
+- Application implementation: Backend foundation complete. Database foundation implemented and locally verified.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -133,12 +133,15 @@ Milestone 1.2 is completed and owner-approved. The [PR #1 backend check](https:/
 - [x] Establish dedicated test database.
 - [x] Implement reproducible seed fixtures.
 - [x] Verify migrations and constraints.
+- [x] Configure PostgreSQL migration and integration checks in Backend CI.
 
 The connection increment brings up PostgreSQL 17.12 on distinct local development and test ports. The existing suite passed 17 tests. A Linux-container smoke run verified readiness with a working connection, HTTP 503 with invalid credentials, and independent liveness. Windows Application Control blocked the native Psycopg binary, so live database validation uses Linux with the same uv lockfile.
 
 Revision `20261220_0001` reached head on the development database. The disposable PostgreSQL suite verified a fresh upgrade, index presence, scope and integrity constraints, downgrade, re-upgrade and metadata parity. The model and migration increment passed 45 tests with 98% application line coverage, plus Ruff lint and formatting and mypy.
 
 The development seed ran twice and left 3 synthetic identities, 2 workspaces, 4 memberships, 1 project and 4 tasks, with 0 password hashes. The integration test verifies that a repeat preserves task edits. The full local suite passed 46 tests with 94% application line coverage. Uvicorn returned HTTP 200 from both operational probes against the development database.
+
+Backend CI uses the disposable Compose service and a run-specific masked password. The hosted branch and pull request results are recorded by the workflow. Milestone 1.4 needs a separate owner approval following review of the database foundation.
 
 ### Milestone 1.4: Authentication and authorization
 
@@ -396,9 +399,9 @@ Update this table when approved functional requirements change.
 
 | Test category | Status |
 |---|---|
-| Backend unit tests | NOT RUN |
-| Database integration tests | NOT RUN |
-| API tests | NOT RUN |
+| Backend unit tests | PASSED locally |
+| Database integration tests | PASSED locally on PostgreSQL 17.12 |
+| API tests | PASSED locally for health, readiness, errors and request correlation |
 | Graph algorithm tests | NOT RUN |
 | Approval concurrency tests | NOT RUN |
 | Security tests | NOT RUN |

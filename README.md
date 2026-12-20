@@ -321,9 +321,9 @@ docker exec --env COVERAGE_FILE=/tmp/orchestrix-coverage orchestrix-backend-loca
 
 On Linux or macOS with a native Python install, use `uv run --locked ruff` for Ruff and `uv run --locked python -m` for mypy and pytest. To run unit tests only, pass `--ignore=tests/integration`. The full suite creates and drops randomly named scratch databases inside the dedicated test service.
 
-The locked direct dependencies verified on Python 3.11.16 were FastAPI 0.168.3, Uvicorn 0.58.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, pytest 9.2.0, HTTPX 0.29.0, pytest-cov 7.1.0, Ruff 0.17.8 and mypy 2.5.0. `backend/uv.lock` pins the full dependency graph.
+The PostgreSQL foundation uses PostgreSQL 17.12, SQLAlchemy 2.0.59, Alembic 1.20.1 and Psycopg 3.3.10. `backend/uv.lock` pins the complete Python dependency graph.
 
-[Backend CI](.github/workflows/backend-ci.yml) installs from the lockfile and runs dependency compatibility checks, Ruff, mypy and pytest on Python 3.11. The workflow covers backend changes and uses no database service at this milestone.
+[Backend CI](.github/workflows/backend-ci.yml) installs from the lockfile and runs dependency compatibility checks, Ruff and mypy on Python 3.11. The workflow starts disposable PostgreSQL, applies and checks migrations, and requires the PostgreSQL suite when running pytest and reporting coverage.
 
 ## Engineering principles
 

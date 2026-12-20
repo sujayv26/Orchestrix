@@ -14,7 +14,7 @@ services:
     environment:
       POSTGRES_DB: ${ORCHESTRIX_DATABASE_NAME:-orchestrix_dev}
       POSTGRES_USER: ${ORCHESTRIX_DATABASE_USER:-orchestrix_dev}
-      POSTGRES_PASSWORD: ${ORCHESTRIX_DATABASE_PASSWORD:?Set the development database password}
+      POSTGRES_PASSWORD: ${ORCHESTRIX_DATABASE_PASSWORD:-}
     ports:
       - "127.0.0.1:${ORCHESTRIX_DATABASE_PORT:-15432}:5432"
     volumes:
