@@ -100,9 +100,11 @@ API routes must not contain complex business logic or directly orchestrate uncon
 
 ### 6.1 Authentication service
 
-- Authenticate users.
-- Manage authenticated sessions or tokens.
+- Authenticate local users by normalized email and an Argon2id password hash.
+- Manage revocable opaque sessions server-side and send the session identifier in a secure browser cookie.
 - Resolve current user identity.
+
+Milestone 1.3 supplies the identity schema with optional future provider identifiers. Milestone 1.4 implements credentials and sessions.
 
 ### 6.2 Authorization service
 

@@ -1,0 +1,43 @@
+"""Bind Alembic to the backend model registry and database configuration."""
+
+from alembic import context
+from alembic.util import CommandError
+from sqlalchemy.exc import SQLAlchemyError
+
+from app.core.config import Settings
+from app.core.database import create_migration_engine
+from app.models import Base
+
+
+def run_migrations_offline() -> None:
+    """Render PostgreSQL migration SQL without connecting."""
+    context.configure(dialect_name="postgresql", target_metadata=Base.metadata)
+    with context.begin_transaction():
+        context.run_migrations()
+
+
+def run_migrations_online() -> None:
+    """Run schema changes with the same validated settings as the application."""
+    settings = context.config.attributes.get("settings") or Settings()
+    if settings.database_password is None:
+        raise CommandError("Configure the PostgreSQL password before running migrations.")
+    engine = create_migration_engine(settings)
+    try:
+        with engine.connect() as connection:
+            context.configure(
+                connection=connection,
+                target_metadata=Base.metadata,
+                compare_server_default=True,
+            )
+            with context.begin_transaction():
+                context.run_migrations()
+    except SQLAlchemyError as exc:
+        raise CommandError(f"PostgreSQL migration failed ({type(exc).__name__}).") from None
+    finally:
+        engine.dispose()
+
+
+if context.is_offline_mode():
+    run_migrations_offline()
+else:
+    run_migrations_online()

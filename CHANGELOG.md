@@ -31,6 +31,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 - Initialized FastAPI with validated environment settings, root liveness and readiness probes, and local OpenAPI documentation.
 - Added structured request logs, server-generated correlation IDs and consistent, redacted API error responses.
 - Added a local PostgreSQL Compose setup and scoped SQLAlchemy sessions.
+- Added Alembic revision `20261220_0001` for users, workspaces, memberships, projects and tasks, with PostgreSQL integration tests for constraints and rollback.
 
 ### Changed
 

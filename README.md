@@ -143,7 +143,7 @@ flowchart LR
 | CI/CD | GitHub Actions |
 | Version control | Git, Conventional Commits |
 
-The final LLM provider, authentication mechanism and hosting platform remain subject to selection.
+The planned authentication uses local email and passwords, Argon2id and server-managed browser sessions. The LLM provider and hosting platform remain open.
 
 ## Development roadmap
 
@@ -248,6 +248,7 @@ From the repository root, install dependencies and start the API:
 ```powershell
 Set-Location backend
 uv sync --locked --python 3.11
+.\.venv\Scripts\python.exe -m alembic upgrade head
 .\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
@@ -267,7 +268,7 @@ Set-Location backend
 uv sync --locked --no-binary-package mypy --reinstall-package mypy
 ```
 
-On Linux or macOS use `uv run --locked python -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log` from `backend`.
+On Linux or macOS, run `uv run --locked python -m alembic upgrade head` and `uv run --locked python -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log` from `backend`.
 
 | Local endpoint | Behavior |
 |---|---|

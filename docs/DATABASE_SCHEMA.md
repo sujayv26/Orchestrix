@@ -51,17 +51,17 @@ Stores application user identities.
 |---|---|---|
 | id | UUID | Primary key |
 | full_name | VARCHAR(150) | Not null |
-| email | VARCHAR(255) | Not null, unique after normalization |
-| password_hash | TEXT | Nullable if external authentication is used |
+| email | VARCHAR(255) | Not null, unique, lowercase and trimmed |
+| password_hash | TEXT | Nullable for identities without local credentials. Present values must have the Argon2id prefix. |
 | auth_provider | VARCHAR(50) | Nullable |
 | external_subject | TEXT | Nullable |
 | is_active | BOOLEAN | NOT NULL, Default true |
 | created_at | TIMESTAMPTZ | Not null |
 | updated_at | TIMESTAMPTZ | Not null |
 
-Enforce unique provider and external subject combinations when external authentication is configured.
+Provider and external subject are either both absent or both populated. The pair is unique when populated.
 
-The final authentication mechanism will be confirmed before implementation.
+The initial authentication design uses local email and password with Argon2id and server-managed opaque sessions. Normalize and validate email in the identity service. The database enforces normalized uniqueness. An identity with a null hash is ineligible for local sign-in. Seed identities have null hashes. Milestone 1.4 implements password hashing, hash verification and session persistence. The provider fields reserve space for future external identity integrations.
 
 ### 4.2 workspaces
 
@@ -117,15 +117,15 @@ Stores project information.
 
 Project status values:
 
-- Planned.
-- Active.
-- On hold.
-- Completed.
-- Archived.
+- `planned`.
+- `active`.
+- `on_hold`.
+- `completed`.
+- `archived`.
 
 Add a unique constraint on workspace_id and id for scoped foreign key relationships.
 
-Initialize new projects at version 1. Use a positive monotonic project plan version with the increment rules and transaction boundary in §9.
+The database defaults new projects to version 1, rejects nonpositive versions and requires `archived_at` exactly when status is `archived`. Services enforce monotonic increments and transaction boundaries as defined in §9.
 
 ### 4.5 tasks
 
@@ -152,20 +152,22 @@ Stores individual project tasks.
 
 Task statuses:
 
-- Todo.
-- In progress.
-- Blocked.
-- Completed.
-- Cancelled.
+- `todo`.
+- `in_progress`.
+- `blocked`.
+- `completed`.
+- `cancelled`.
 
 Priority values:
 
-- Low.
-- Medium.
-- High.
-- Critical.
+- `low`.
+- `medium`.
+- `high`.
+- `critical`.
 
 Add a unique constraint on project_id and id.
+
+Record task archival with `archived_at` while preserving its execution status. All five tables use timezone-aware timestamps. The UUID entity tables receive identifiers and creation times from PostgreSQL. ORM updates maintain `updated_at` on timestamped entities.
 
 Use a composite foreign key from (workspace_id, project_id) to projects(workspace_id, id) and from (workspace_id, assigned_to) to memberships(workspace_id, user_id) when assigned. In the transaction, verify that the assignee is an active manager or contributor. Revoke eligibility and clear current non-archived task assignments in the same controlled operation, incrementing each affected project once and recording before-and-after audit data.
 
@@ -659,6 +661,8 @@ Use restrictive foreign key deletion for referenced memberships, official record
 - Back up relevant databases before significant migrations.
 - Document rollback and restoration procedures.
 
+Revision `20261220_0001` creates users, workspaces, memberships, projects and tasks. Its downgrade drops those tables and their data. Run the downgrade/re-upgrade check only on the scratch database created by the integration suite.
+
 ## 12. Initial seed data
 
 Create reproducible seed data during implementation:
@@ -693,7 +697,6 @@ Seed operations must be repeatable without creating duplicate records.
 
 ## 14. Open database decisions
 
-- Final authentication identity schema.
 - Embedding model and vector dimensions.
 - Advanced per-document permissions, if justified beyond project-inherited MVP visibility.
 - Scheduling calendar and duration conventions.

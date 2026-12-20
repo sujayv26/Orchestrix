@@ -106,14 +106,14 @@ A specialized graph database is not required for the MVP.
 ## 7. Authentication and security
 
 - Use established authentication and password-hashing libraries.
-- Support secure session or token-based authentication.
+- Use local email and passwords with Argon2id and server-managed opaque sessions.
 - Enforce role-based access control in the backend.
 - Apply workspace-scoped database queries.
 - Validate API and AI inputs with Pydantic.
 - Store secrets in environment variables or approved secret-management services.
 - Use HTTPS in deployed environments.
 
-The final authentication mechanism and identity provider are open technical decisions.
+Milestone 1.3 creates the identity schema. Milestone 1.4 will implement password hashing, cookie-based sessions and workspace-scoped authorization. External identity fields allow a future provider integration.
 
 ## 8. Background processing and caching
 
@@ -216,7 +216,6 @@ These exclusions reduce operational complexity and allow focus on the core produ
 
 - LLM provider and model.
 - Embedding provider and model.
-- Authentication mechanism.
 - Cloud hosting platform.
 - Document storage and retention strategy.
 - Production monitoring tools.

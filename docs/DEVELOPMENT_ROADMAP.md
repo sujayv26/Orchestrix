@@ -74,10 +74,11 @@ Weeks 1–2.
 - Implement database constraints.
 - Create and verify migrations.
 - Add reproducible seed data.
+- Check PostgreSQL in `/ready` and run real PostgreSQL integration tests in CI.
 
 ### Milestone 1.4 — Authentication and authorization
 
-- Implement user authentication.
+- Implement local email and password authentication with Argon2id and opaque server-managed browser sessions.
 - Implement role-based access control.
 - Enforce workspace isolation.
 - Bootstrap the first administrator on workspace creation. Implement separate administrator grants, membership management, safe revocation and last-administrator protection.

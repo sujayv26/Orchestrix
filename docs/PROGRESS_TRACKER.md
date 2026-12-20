@@ -127,14 +127,16 @@ Milestone 1.2 is completed and owner-approved. The [PR #1 backend check](https:/
 
 - [x] Configure separate local PostgreSQL services for persistent development and disposable tests.
 - [x] Configure SQLAlchemy sessions and the database readiness query.
-- [ ] Configure Alembic.
-- [ ] Implement approved foundational models.
-- [ ] Create initial migrations.
-- [ ] Establish dedicated test database.
+- [x] Configure Alembic.
+- [x] Implement approved foundational models.
+- [x] Create initial migration `20261220_0001`.
+- [x] Establish dedicated test database.
 - [ ] Implement reproducible seed fixtures.
-- [ ] Verify migrations and constraints.
+- [x] Verify migrations and constraints.
 
 The connection increment brings up PostgreSQL 17.12 on distinct local development and test ports. The existing suite passed 17 tests. A Linux-container smoke run verified readiness with a working connection, HTTP 503 with invalid credentials, and independent liveness. Windows Application Control blocked the native Psycopg binary, so live database validation uses Linux with the same uv lockfile.
+
+Revision `20261220_0001` reached head on the development database. The disposable PostgreSQL suite verified a fresh upgrade, index presence, scope and integrity constraints, downgrade, re-upgrade and metadata parity. The model and migration increment passed 45 tests with 98% application line coverage, plus Ruff lint and formatting and mypy.
 
 ### Milestone 1.4: Authentication and authorization
 
