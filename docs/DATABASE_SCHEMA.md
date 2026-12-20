@@ -665,21 +665,15 @@ Revision `20261220_0001` creates users, workspaces, memberships, projects and ta
 
 ## 12. Initial seed data
 
-Create reproducible seed data during implementation:
+Run `python -m app.seed` after applying the migrations in the local or testing environment. One transaction inserts:
 
-- Two workspaces: Alpha and Beta.
-- Authorized manager, contributor and viewer accounts.
-- One sample e-commerce project.
-- Authentication task A.
-- Checkout task B.
-- Quality assurance task C.
-- Marketing task D.
-- Dependency A → B.
-- Dependency B → C.
-- A sample blocker report.
-- A sample pending proposal.
+- Workspace Alpha with manager, contributor and viewer memberships.
+- Workspace Beta with the same contributor acting as its manager and administrator.
+- An Alpha administrator grant for its manager.
+- One e-commerce project in Alpha at version 1.
+- Authentication, Checkout, Quality Assurance and Marketing tasks.
 
-Seed operations must be repeatable without creating duplicate records.
+The identities use synthetic emails reserved for testing and have no local credentials. Fixed UUIDs and conflict handling make repeated runs preserve existing rows and edits. Future milestones can extend the sample scenario with dependency edges, blockers and proposals.
 
 ## 13. Database acceptance criteria
 

@@ -32,6 +32,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 - Added structured request logs, server-generated correlation IDs and consistent, redacted API error responses.
 - Added a local PostgreSQL Compose setup and scoped SQLAlchemy sessions.
 - Added Alembic revision `20261220_0001` for users, workspaces, memberships, projects and tasks, with PostgreSQL integration tests for constraints and rollback.
+- Added repeatable development fixtures for two workspaces, three credentialless identities and four e-commerce tasks.
 
 ### Changed
 

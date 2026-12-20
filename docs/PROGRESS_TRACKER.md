@@ -131,12 +131,14 @@ Milestone 1.2 is completed and owner-approved. The [PR #1 backend check](https:/
 - [x] Implement approved foundational models.
 - [x] Create initial migration `20261220_0001`.
 - [x] Establish dedicated test database.
-- [ ] Implement reproducible seed fixtures.
+- [x] Implement reproducible seed fixtures.
 - [x] Verify migrations and constraints.
 
 The connection increment brings up PostgreSQL 17.12 on distinct local development and test ports. The existing suite passed 17 tests. A Linux-container smoke run verified readiness with a working connection, HTTP 503 with invalid credentials, and independent liveness. Windows Application Control blocked the native Psycopg binary, so live database validation uses Linux with the same uv lockfile.
 
 Revision `20261220_0001` reached head on the development database. The disposable PostgreSQL suite verified a fresh upgrade, index presence, scope and integrity constraints, downgrade, re-upgrade and metadata parity. The model and migration increment passed 45 tests with 98% application line coverage, plus Ruff lint and formatting and mypy.
+
+The development seed ran twice and left 3 synthetic identities, 2 workspaces, 4 memberships, 1 project and 4 tasks, with 0 password hashes. The integration test verifies that a repeat preserves task edits. The full local suite passed 46 tests with 94% application line coverage. Uvicorn returned HTTP 200 from both operational probes against the development database.
 
 ### Milestone 1.4: Authentication and authorization
 
