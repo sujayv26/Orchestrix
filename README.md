@@ -8,9 +8,9 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Pre-development planning.
+**Current stage:** Phase 1, Milestone 1.2 — Backend Setup.
 
-Product requirements, technical architecture, database design, AI workflows and engineering standards are being finalized before implementation.
+The approved documentation baseline is in place. The implemented backend currently provides validated settings, application liveness and readiness, and local API documentation.
 
 All features described below represent planned capabilities unless explicitly marked as implemented.
 
@@ -202,6 +202,12 @@ Orchestrix.build/
 ├── README.md
 ├── CONTRIBUTING.md
 ├── CHANGELOG.md
+├── backend/
+│   ├── app/
+│   ├── tests/
+│   ├── .env.example
+│   ├── pyproject.toml
+│   └── uv.lock
 └── docs/
     ├── PRODUCT_VISION.md
     ├── PRD.md
@@ -221,15 +227,66 @@ Orchestrix.build/
     └── PROGRESS_TRACKER.md
 ```
 
-Application source directories will be introduced during their approved development phases.
+Additional application source directories will be introduced during their approved development phases.
 
 ## Getting started
 
-Application setup instructions will be added after the backend foundation and development environment have been implemented and verified.
+### Windows PowerShell
 
-The repository currently contains project documentation.
+Use CPython 3.11 and uv. The verified setup used CPython 3.11.16 and uv 0.12.5. From the repository root:
 
-Do not attempt to run the application until executable components and their corresponding setup instructions are available.
+```powershell
+Set-Location backend
+uv sync --locked --python 3.11
+Copy-Item .env.example .env   # Optional. Run once if .env does not exist.
+.\.venv\Scripts\python.exe -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+If you need a workspace-local Python installation, run the following from the repository root before entering `backend`:
+
+```powershell
+$env:UV_PYTHON_INSTALL_DIR = Join-Path $PWD '.python-runtime'
+uv python install 3.11.16 --install-dir $env:UV_PYTHON_INSTALL_DIR --no-bin --no-registry
+```
+
+If Windows Application Control blocks the uv-generated launcher or compiled mypy wheel, create the environment with CPython's launcher and build the same locked mypy release from its source distribution. From the repository root:
+
+```powershell
+$python = uv python find --no-python-downloads 3.11
+& $python -m venv --without-pip backend/.venv
+Set-Location backend
+uv sync --locked --no-binary-package mypy --reinstall-package mypy
+```
+
+On Linux or macOS use `uv run --locked python -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log` from `backend`.
+
+| Local endpoint | Behavior |
+|---|---|
+| [`GET /health`](http://127.0.0.1:8000/health) | Process liveness |
+| [`GET /ready`](http://127.0.0.1:8000/ready) | Application startup readiness. Database connectivity checks begin in Milestone 1.3. |
+| [Swagger UI](http://127.0.0.1:8000/docs) | API documentation in the local environment |
+| [`GET /openapi.json`](http://127.0.0.1:8000/openapi.json) | Local OpenAPI schema |
+
+The future business API router reserves `/api/v1`. Settings use the `ORCHESTRIX_` prefix and can be set through the environment or `backend/.env`.
+
+The application writes JSON operational logs with a server-generated correlation ID, route template, HTTP status and duration. The same ID is returned in `X-Correlation-ID`. API errors use the documented error envelope and omit credentials, rejected input and internal exception details. The local server command disables Uvicorn access logging to avoid recording full request URLs alongside those structured logs.
+
+### Backend checks
+
+Run from `backend` in a second terminal:
+
+```powershell
+.\.venv\Scripts\ruff.exe check .
+.\.venv\Scripts\ruff.exe format --check .
+.\.venv\Scripts\python.exe -m mypy
+.\.venv\Scripts\python.exe -m pytest --cov=app --cov-report=term-missing
+```
+
+For Linux or macOS, use `uv run --locked ruff` for Ruff and `uv run --locked python -m` for mypy and pytest.
+
+The locked direct dependencies verified on Python 3.11.16 were FastAPI 0.168.3, Uvicorn 0.58.0, Pydantic 2.14.4, Pydantic Settings 2.16.4, pytest 9.2.0, HTTPX 0.29.0, pytest-cov 7.1.0, Ruff 0.17.8 and mypy 2.5.0. `backend/uv.lock` pins the full dependency graph.
+
+[Backend CI](.github/workflows/backend-ci.yml) installs from the lockfile and runs dependency compatibility checks, Ruff, mypy and pytest on Python 3.11. The workflow covers backend changes and uses no database service at this milestone.
 
 ## Engineering principles
 

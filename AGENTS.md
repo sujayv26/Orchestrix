@@ -114,9 +114,9 @@ Identify conflicts, explain their consequences and request clarification when im
 
 ## 7. Current development restriction
 
-The project owner approved the corrected documentation baseline and authorized Phase 1, Milestone 1.1 only. This covers local repository initialization, the approved author identity, ignore configuration, the documentation baseline commit, and its one-time bootstrap push to `main` in the private `sujayv26/Orchestrix` repository.
+The project owner approved and accepted Milestone 1.1. Phase 1, Milestone 1.2 — Backend Setup is now the only authorized development milestone.
 
-Milestone 1.2 and later work require explicit task or milestone approval. Until then, keep work limited to the authorized repository bootstrap and its documentation. Do not implement application functionality, create application source files, install dependencies, provision infrastructure, or allocate paid services.
+Work on `feat/backend-foundation` under the standing feature-branch authorization. Limit implementation to the isolated Python environment, minimal FastAPI structure, configuration, health and readiness, logging, errors, tests, CI and milestone documentation. Database models and migrations, authentication, domain features, AI, frontend and deployment remain outside the authorized scope. Milestone 1.3 requires separate owner approval.
 
 ## 8. Development phase control
 

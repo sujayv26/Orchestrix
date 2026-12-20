@@ -64,7 +64,7 @@ Weeks 1–2.
 - Configure application settings.
 - Implement health-check endpoint.
 - Establish structured logging and error handling.
-- Introduce backend lint, type and test CI with a disposable PostgreSQL database. Add only the local container services needed for this phase.
+- Introduce database-free backend lint, type and test CI. Add PostgreSQL CI services and migration validation during Milestone 1.3.
 
 ### Milestone 1.3 — Database foundation
 

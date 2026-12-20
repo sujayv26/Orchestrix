@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 1 — Backend foundation.
-- Current milestone: Milestone 1.1 — Repository initialization. This is the only authorized milestone.
-- Application implementation: Not started.
+- Current milestone: Milestone 1.2 — Backend setup. This is the only authorized development milestone.
+- Application implementation: Backend setup in progress.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -98,24 +98,30 @@ Completion gate: Approved documentation baseline and explicit authorization to b
 - [x] Confirm Git author identity.
 - [x] Establish repository configuration.
 - [x] Configure .gitignore.
-- [ ] Establish meaningful initial documentation commits.
-- [ ] Push validated initial changes to the authorized branch.
+- [x] Establish meaningful initial documentation commits.
+- [x] Push validated initial changes to the authorized branch.
 - [x] Verify availability of main branch protection and rulesets. GitHub returned HTTP 403 for both on the current plan for this private repository. No protection settings were changed.
 
-This baseline records pre-commit and pre-push status. Report the resulting commit ID and verified delivery in the completion report under the progress update policy.
+Milestone 1.1 is completed and owner-approved. Bootstrap commit `38360162daa642d9516819fcbef97386cc3bf6b7` was verified on `origin/main`.
 
 ### Milestone 1.2: Backend setup
 
-- [ ] Establish backend directory structure.
-- [ ] Configure Python virtual environment.
-- [ ] Configure approved dependencies.
-- [ ] Initialize FastAPI.
-- [ ] Implement application settings.
-- [ ] Implement health endpoint.
-- [ ] Establish structured logging.
-- [ ] Configure initial automated checks.
+- [x] Establish backend directory structure.
+- [x] Configure the isolated CPython 3.11.16 environment.
+- [x] Configure approved runtime and development dependencies with uv.lock.
+- [x] Initialize FastAPI with a reserved /api/v1 business router.
+- [x] Implement validated application settings and local OpenAPI.
+- [x] Implement root health and application readiness probes.
+- [x] Establish structured logging, per-request correlation and safe error handling.
+- [x] Configure initial automated checks.
 
-- [ ] Start backend lint, type and test CI with disposable PostgreSQL; add frontend CI when the frontend exists.
+- [x] Add initial database-free backend CI. PostgreSQL and migration checks are reserved for Milestone 1.3.
+
+The first backend increment passed 8 tests, Ruff lint and formatting, mypy and dependency compatibility checks. A live Uvicorn smoke check returned HTTP 200 from health, readiness, Swagger UI and the OpenAPI schema. Readiness checks completed application startup only.
+
+The observability increment passed 12 tests and the same static and dependency checks. It verified correlated logs and safe 404, 405, 422, 500 and 503 responses. A second Uvicorn smoke run confirmed the response and structured logging behavior.
+
+Verified foundation and observability pushes at `8b334fdf13536353727f61edb72fb63f5442061c` and `a637c3353daa2fa12cc26d944b5205b52c30a495` on the authorized feature branch. The CI workflow is configured. Its hosted run and this increment's push are verified separately from the source commit.
 
 ### Milestone 1.3: Database foundation
 
@@ -467,8 +473,8 @@ Record resolution and supporting evidence before closing blockers.
 
 - Repository initialization: Initialized locally in Orchestrix.build.
 - Authorized remote: https://github.com/sujayv26/Orchestrix.git.
-- Current development branch: main for the one-time bootstrap. Future application tasks use feature branches.
-- Initial commit and push: Pending at the time this baseline was prepared. Use the completion report for verification.
+- Current development branch: feat/backend-foundation.
+- Initial commit and push: Verified on origin/main at `38360162daa642d9516819fcbef97386cc3bf6b7`.
 - Pull requests: None verified.
 - Release tags: None verified.
 
@@ -521,7 +527,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Complete and verify the authorized bootstrap commit and push. After verification, Milestone 1.2 — Backend setup is the next proposed milestone and remains gated on explicit owner approval.
+Complete and verify the authorized Milestone 1.2 backend foundation. Milestone 1.3 remains gated on explicit owner approval.
 
 ## 20. Completion and authorization rules
 

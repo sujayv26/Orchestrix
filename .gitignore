@@ -20,6 +20,8 @@ secrets/
 
 # Python environments, caches and test output
 .venv/
+.python-runtime/
+.uv-cache/
 venv/
 env/
 __pycache__/
