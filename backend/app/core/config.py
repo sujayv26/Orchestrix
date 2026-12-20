@@ -2,6 +2,7 @@
 
 from pathlib import Path
 from typing import Annotated, Literal, Self
+from urllib.parse import urlsplit
 
 from pydantic import Field, SecretStr, StringConstraints, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -35,6 +36,16 @@ class Settings(BaseSettings):
     database_user: PostgresIdentifier = "orchestrix_dev"
     database_password: SecretStr | None = None
     database_sslmode: Literal["disable", "verify-full"] = "disable"
+    auth_registration_enabled: bool = False
+    auth_allow_insecure_local_cookies: bool = False
+    auth_csrf_secret: SecretStr | None = None
+    auth_trusted_origins: tuple[str, ...] = ("http://127.0.0.1:8000", "http://localhost:8000")
+    auth_idle_seconds: Annotated[int, Field(gt=0, le=86400)] = 1800
+    auth_absolute_seconds: Annotated[int, Field(gt=0, le=604800)] = 28800
+    auth_rate_window_seconds: Annotated[int, Field(gt=0, le=3600)] = 60
+    auth_login_limit: Annotated[int, Field(gt=0, le=1000)] = 10
+    auth_registration_limit: Annotated[int, Field(gt=0, le=1000)] = 5
+    auth_global_limit: Annotated[int, Field(gt=0, le=10000)] = 120
 
     @model_validator(mode="after")
     def validate_database(self) -> Self:
@@ -47,4 +58,37 @@ class Settings(BaseSettings):
             self.database_password is None or self.database_sslmode != "verify-full"
         ):
             raise ValueError("Production requires database credentials and verified TLS")
+        return self
+
+    @model_validator(mode="after")
+    def validate_auth(self) -> Self:
+        """Validate session policy and require explicit hosted security settings."""
+        if self.auth_idle_seconds > self.auth_absolute_seconds:
+            raise ValueError("Idle timeout must fit within the absolute session lifetime")
+        if self.auth_csrf_secret is not None and len(self.auth_csrf_secret.get_secret_value()) < 32:
+            raise ValueError("CSRF signing secret must have at least 32 characters")
+        production = self.environment == "production"
+        if production and (
+            self.auth_registration_enabled
+            or self.auth_allow_insecure_local_cookies
+            or self.auth_csrf_secret is None
+        ):
+            raise ValueError("Hosted authentication requires secure cookies and a CSRF secret")
+        if not self.auth_trusted_origins:
+            raise ValueError("At least one trusted browser origin is required")
+        for origin in self.auth_trusted_origins:
+            parsed = urlsplit(origin)
+            loopback = parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+            port = parsed.port
+            if (
+                parsed.scheme not in {"https", "http"}
+                or not parsed.hostname
+                or parsed.username is not None
+                or origin != f"{parsed.scheme}://{parsed.netloc}"
+                or "*" in parsed.netloc
+                or port == 0
+                or (parsed.scheme == "http" and (production or not loopback))
+                or (self.auth_allow_insecure_local_cookies and not loopback)
+            ):
+                raise ValueError("Use exact HTTPS or local loopback browser origins")
         return self

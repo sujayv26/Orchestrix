@@ -4,7 +4,9 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from starlette.middleware.cors import CORSMiddleware
 
+from app.api.browser_security import BrowserSecurity
 from app.api.errors import register_error_handlers
 from app.api.operational import router as operational_router
 from app.api.request_logging import log_request
@@ -45,7 +47,16 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.state.started = False
     application.state.database = None
+    application.state.browser_security = BrowserSecurity(config)
     register_error_handlers(application)
+    application.add_middleware(
+        CORSMiddleware,
+        allow_origins=config.auth_trusted_origins,
+        allow_credentials=True,
+        allow_methods=("GET", "HEAD", "POST", "PATCH", "PUT", "DELETE"),
+        allow_headers=("Content-Type", "X-CSRF-Token"),
+        expose_headers=("X-Correlation-ID", "Retry-After"),
+    )
     application.middleware("http")(log_request)
     application.include_router(operational_router)
     application.include_router(business_router)

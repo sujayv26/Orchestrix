@@ -113,7 +113,7 @@ A specialized graph database is not required for the MVP.
 - Store secrets in environment variables or approved secret-management services.
 - Use HTTPS in deployed environments.
 
-Milestone 1.3 creates the identity schema. Milestone 1.4 will implement password hashing, cookie-based sessions and workspace-scoped authorization. External identity fields allow a future provider integration.
+Milestone 1.4 uses argon2-cffi 25.1.0 for password hashing and PostgreSQL for revocable opaque sessions and workspace memberships. External identity fields allow a future provider integration.
 
 ## 8. Background processing and caching
 

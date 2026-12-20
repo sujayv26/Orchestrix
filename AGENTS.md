@@ -114,9 +114,9 @@ Identify conflicts, explain their consequences and request clarification when im
 
 ## 7. Current development restriction
 
-The project owner approved Milestones 1.1 and 1.2. Phase 1, Milestone 1.3 — Database Foundation is the authorized development milestone.
+The project owner approved Milestones 1.1 through 1.3. Phase 1, Milestone 1.4 — Authentication and Authorization is the authorized development milestone.
 
-Work on `feat/database-foundation` under the standing feature-branch authorization. Scope includes PostgreSQL, database configuration, sessions, the five foundational models, migrations, synthetic seed data, database readiness, tests, CI and milestone documentation. Milestone 1.4 requires separate owner approval before implementing authentication or authorization workflows.
+Work on `feat/auth-rbac` under the standing feature-branch authorization. Scope covers local credentials, server-managed sessions, CSRF, workspace membership and administration, transactional assignment cleanup and its audit foundation, tests, CI and milestone documentation. Milestone 1.5 requires separate owner approval.
 
 ## 8. Development phase control
 

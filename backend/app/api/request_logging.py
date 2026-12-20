@@ -28,6 +28,8 @@ async def log_request(request: Request, call_next: RequestResponseEndpoint) -> R
         response = error_response(500, "INTERNAL_ERROR", "An unexpected error occurred.")
 
     response.headers[CORRELATION_HEADER] = correlation_id
+    if request.url.path.startswith("/api/v1/"):
+        response.headers["Cache-Control"] = "no-store"
     route = request.scope.get("route")
     logger.info(
         "request.completed",

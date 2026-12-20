@@ -629,6 +629,8 @@ Adjust targets based on implementation risk and justified exclusions.
 
 The backend workflow runs locked dependency installation, static checks, disposable PostgreSQL setup, migration validation and the required pytest suite with a line coverage report.
 
+The required suite discovers the Milestone 1.4 authentication, workspace authorization and concurrency tests automatically. The concurrency tests hold the workspace row lock and observe blocked requests from PostgreSQL before releasing it. They verify that two competing administrator changes preserve an active grant, and that a queued write rechecks the actor after a revocation. Migration tests upgrade seeded revision `20261220_0001`, verify retained foundation data, then downgrade and re-upgrade the new tables in disposable databases.
+
 ```mermaid
 flowchart TD
     Change["Complete a logical change"] --> Local["Run relevant local tests"]

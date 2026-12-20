@@ -8,13 +8,14 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from psycopg import IntegrityError as DriverIntegrityError
-from sqlalchemy import insert, inspect
+from sqlalchemy import insert, inspect, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.database import create_migration_engine
 from app.models import Membership, Project, Task, User, Workspace
+from app.seed import seed_demo
 
 
 @dataclass(frozen=True)
@@ -65,8 +66,10 @@ def test_fresh_migration_and_round_trip(
         command.upgrade(empty_migration_config, "head")
         assert set(inspect(engine).get_table_names()) == {
             "alembic_version",
+            "auth_sessions",
             "users",
             "workspaces",
+            "workspace_audit_events",
             "memberships",
             "projects",
             "tasks",
@@ -81,6 +84,32 @@ def test_fresh_migration_and_round_trip(
         command.upgrade(empty_migration_config, "head")
         command.check(empty_migration_config)
         assert inspect(engine).has_table("tasks")
+    finally:
+        engine.dispose()
+
+
+def test_upgrade_preserves_previous_foundation(
+    empty_database: Settings, empty_migration_config: Config
+) -> None:
+    engine = create_migration_engine(empty_database)
+    try:
+        command.upgrade(empty_migration_config, "20261220_0001")
+        with Session(engine) as db, db.begin():
+            seed_demo(db)
+        command.upgrade(empty_migration_config, "head")
+        command.check(empty_migration_config)
+        with Session(engine) as db:
+            assert len(db.scalars(select(Task)).all()) == 4
+            assert len(db.scalars(select(Membership)).all()) == 4
+            assert db.scalars(select(Project)).one().version == 1
+            assert all(user.password_hash is None for user in db.scalars(select(User)))
+        command.downgrade(empty_migration_config, "20261220_0001")
+        assert not inspect(engine).has_table("auth_sessions")
+        assert not inspect(engine).has_table("workspace_audit_events")
+        command.upgrade(empty_migration_config, "head")
+        command.check(empty_migration_config)
+        with Session(engine) as db:
+            assert len(db.scalars(select(Task)).all()) == 4
     finally:
         engine.dispose()
 

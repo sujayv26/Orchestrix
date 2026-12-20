@@ -104,7 +104,7 @@ API routes must not contain complex business logic or directly orchestrate uncon
 - Manage revocable opaque sessions server-side and send the session identifier in a secure browser cookie.
 - Resolve current user identity.
 
-Milestone 1.3 supplies the identity schema with optional future provider identifiers. Milestone 1.4 implements credentials and sessions.
+Milestone 1.4 implements local credentials and sessions. Each protected request validates its session and looks up current user activity. Workspace authorization reads current membership, role, grant and scope from PostgreSQL.
 
 ### 6.2 Authorization service
 
@@ -347,6 +347,8 @@ A correction after review, revision of a changes-requested proposal or refresh o
 ## 13. Transaction and concurrency architecture
 
 Authorize workspace membership and resource access from live backend state. Within a shared write boundary, synchronize with membership changes and lock affected project records in stable order before proposal records. After the locks, recheck workspace permissions, assignment eligibility, proposal state, current required evidence and version. Versioned manual writes and approval require X-Expected-Project-Version. Repeat cycle validation in the transaction against the locked project graph.
+
+Workspace writes lock the workspace row before reading the actor's grant and the target membership. Revocation and demotion to viewer then lock affected projects by UUID and the corresponding tasks. The same transaction clears current assignments, increments each affected project once and persists audit records. Future project writes must acquire the workspace lock before project locks so they cannot assign work concurrently through a revoked membership.
 
 For an existing applied decision, check current authorization and evidence before replay. An identical authorized approval retry returns the original applied outcome before comparing its historical request version against the current version. A pending stale proposal returns STALE_PROPOSAL; a mismatched manual precondition returns VERSION_CONFLICT.
 

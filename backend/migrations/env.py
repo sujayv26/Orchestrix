@@ -6,12 +6,14 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.core.config import Settings
 from app.core.database import create_migration_engine
-from app.models import Base
+from app.workspace_models import WorkspaceAuditEvent
+
+target_metadata = WorkspaceAuditEvent.metadata
 
 
 def run_migrations_offline() -> None:
     """Render PostgreSQL migration SQL without connecting."""
-    context.configure(dialect_name="postgresql", target_metadata=Base.metadata)
+    context.configure(dialect_name="postgresql", target_metadata=target_metadata)
     with context.begin_transaction():
         context.run_migrations()
 
@@ -26,7 +28,7 @@ def run_migrations_online() -> None:
         with engine.connect() as connection:
             context.configure(
                 connection=connection,
-                target_metadata=Base.metadata,
+                target_metadata=target_metadata,
                 compare_server_default=True,
             )
             with context.begin_transaction():

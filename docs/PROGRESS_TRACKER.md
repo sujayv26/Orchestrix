@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 1 — Backend foundation.
-- Current milestone: Milestone 1.3 — Database foundation. This is the authorized development milestone.
-- Application implementation: Backend foundation complete. Database foundation implemented and locally verified.
+- Current milestone: Milestone 1.4 — Authentication and authorization.
+- Application implementation: Backend and database foundations complete. Authentication and workspace authorization implemented and locally verified.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -141,19 +141,19 @@ Revision `20261220_0001` reached head on the development database. The disposabl
 
 The development seed ran twice and left 3 synthetic identities, 2 workspaces, 4 memberships, 1 project and 4 tasks, with 0 password hashes. The integration test verifies that a repeat preserves task edits. The full local suite passed 46 tests with 94% application line coverage. Uvicorn returned HTTP 200 from both operational probes against the development database.
 
-Backend CI uses the disposable Compose service and a run-specific masked password. The hosted branch and pull request results are recorded by the workflow. Milestone 1.4 needs a separate owner approval following review of the database foundation.
+Milestone 1.3 is complete and owner-approved. [PR #2 CI](https://github.com/sujayv26/Orchestrix/actions/runs/50642832887) passed 46 tests at 94% coverage. Verified merge commit `7acd9d9e655c0240137596c8b8e3494b6cc39488` on remote and local `main`. The merge preserved all four feature commits.
 
 ### Milestone 1.4: Authentication and authorization
 
 - [x] Approve local email and password authentication with Argon2id and server-managed opaque cookie sessions.
-- [ ] Implement user authentication.
-- [ ] Implement workspace memberships.
-- [ ] Establish administration permission model.
+- [x] Implement Argon2id credentials, opt-in local registration, opaque sessions, browser CSRF and login throttling.
+- [x] Implement workspace memberships, scoped roles and a separate administrator grant.
+- [x] Verify creator bootstrap, last-administrator protection and revocation with assignment cleanup.
+- [x] Verify positive and negative authorization, workspace isolation and lock contention.
 
-- [ ] Verify first-administrator bootstrap, separate grants, last-administrator protection and revocation with assignee cleanup.
-- [ ] Implement role-based access control.
-- [ ] Enforce workspace isolation.
-- [ ] Verify positive and negative authorization tests.
+The authentication increment passed 52 tests against PostgreSQL, plus locked dependency compatibility, Ruff lint and formatting, and mypy. Session migration `20261220_0002` is covered by fresh and round-trip migration tests.
+
+The full milestone suite passed 62 tests at 94% application line coverage. In concurrent PostgreSQL tests, one competing removal succeeded, the other returned 409, and a write queued behind actor revocation returned 404. Revision `20261220_0003` reached head on the development database with the existing seed data preserved. Disposable databases verified upgrade from the previous milestone, table-scoped downgrade and repeat upgrade. Live Uvicorn verified registration, login, workspace creation and logout against disposable data. The existing Backend CI workflow runs these checks on branch pushes and the review pull request. Milestone 1.5 requires owner approval.
 
 ### Milestone 1.5: Projects and tasks
 

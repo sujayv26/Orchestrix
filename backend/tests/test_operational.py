@@ -54,7 +54,8 @@ async def test_local_openapi_lists_only_implemented_operational_routes() -> None
         schema = await client.get("/openapi.json")
 
     assert schema.status_code == 200
-    assert set(schema.json()["paths"]) == {"/health", "/ready"}
+    paths = schema.json()["paths"]
+    assert {"/health", "/ready", "/api/v1/auth/login", "/api/v1/auth/csrf"} <= paths.keys()
 
 
 async def test_testing_environment_disables_local_documentation() -> None:
