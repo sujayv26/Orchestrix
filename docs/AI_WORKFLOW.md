@@ -121,6 +121,8 @@ Provider selection criteria:
 
 Do not hardcode credentials or select a final paid provider without approval.
 
+Milestone 3.1 introduces the typed provider contract, a deterministic mock, and the versioned `provider_check` prompt. The service sends separate user input and project context fields as untrusted data, validates the result with the application-supplied Pydantic schema, and records bounded, redacted telemetry. These components run independently of existing proposal services and database transactions.
+
 ## 6. Agent and service responsibilities
 
 ### 6.1 Planning agent

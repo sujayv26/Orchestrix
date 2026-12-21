@@ -114,9 +114,9 @@ Identify conflicts, explain their consequences and request clarification when im
 
 ## 7. Current development restriction
 
-The project owner approved completion of Phase 1 and Milestones 2.1 through 2.4. Phase 2, Milestone 2.5 — Audit History and Review Interface is the authorized development milestone.
+The project owner approved completion of Phases 1 and 2. Phase 3, Milestone 3.1 — LLM Provider Integration is the authorized development milestone.
 
-Work on `feat/review-interface` under the standing feature-branch authorization. Scope covers the FastAPI and Jinja2 review interface, existing authenticated workflows, manager-only project audit history, a synthetic demonstration, tests and milestone documentation. The React and TypeScript frontend belongs to Phase 3. Merging Milestone 2.5 and starting Phase 3 each require owner approval.
+Work on `feat/llm-integration` under the standing feature-branch authorization. Scope covers the provider abstraction, deterministic mock, optional OpenAI adapter, structured schemas, versioned prompts, usage limits, redacted model telemetry, tests and documentation. Real calls require separate owner approval of the provider, model and usage budget. Merging Milestone 3.1 and starting Milestone 3.2 each require owner approval.
 
 ## 8. Development phase control
 

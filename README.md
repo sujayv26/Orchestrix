@@ -8,11 +8,13 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Phase 2, Milestone 2.5 — Audit History and Review Interface.
+**Current stage:** Phase 3, Milestone 3.1 — LLM Provider Integration.
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
 The [browser review interface](#browser-review-demo) reads authorized project data and supports the deterministic workflow from a synthetic blocker note through manager review and project audit history. It uses server-rendered Jinja2 pages and same-origin REST actions. The production-style React frontend belongs to Phase 3.
+
+The LLM foundation includes a deterministic, offline provider with a versioned synthetic prompt, validated structured output and bounded usage. Run the default provider check from `backend` with `uv run --locked python -m app.llm.smoke`.
 
 All features described below represent planned capabilities unless explicitly marked as implemented.
 
