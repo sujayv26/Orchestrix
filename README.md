@@ -8,9 +8,9 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Phase 1, Milestone 1.5 — Project and Task Management.
+**Current stage:** Phase 2, Milestone 2.1 — Dependency Management.
 
-The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, and versioned project and task management.
+The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned project and task management, and task dependency management.
 
 All features described below represent planned capabilities unless explicitly marked as implemented.
 
@@ -339,6 +339,25 @@ $task.meta.project_version
 ```
 
 Project creation starts at version 1. The task write returns version 2 for the next mutation. If another request commits first, the API returns `409 VERSION_CONFLICT` and the current version. Fetch the current plan before deciding whether to retry. Lists accept bounded cursors and hide archived records by default. [API contract](docs/API_CONTRACT.md)
+
+### Add a task dependency
+
+Continue with the authenticated session and the project and task from the previous example. First create a prerequisite task, then send the version it returns with the new relationship.
+
+```powershell
+$plan = "$api/projects/$($project.data.id)"
+$headers['X-Expected-Project-Version'] = [string]$task.meta.project_version
+$prerequisite = Invoke-RestMethod "$plan/tasks" -WebSession $demo -Headers $headers -Method Post -ContentType 'application/json' -Body '{"title":"Implement authentication"}'
+$headers['X-Expected-Project-Version'] = [string]$prerequisite.meta.project_version
+$edge = @{
+    prerequisite_task_id = $prerequisite.data.id
+    dependent_task_id = $task.data.id
+} | ConvertTo-Json
+Invoke-RestMethod "$plan/dependencies" -WebSession $demo -Headers $headers -Method Post -ContentType 'application/json' -Body $edge
+Invoke-RestMethod "$plan/graph" -WebSession $demo
+```
+
+An edge points from prerequisite to dependent. Managers and contributors can add and remove edges. Viewers can read the graph. Archiving a task keeps its stored dependencies for history and excludes that task and its edges from the active graph. Downstream impact analysis is planned for Milestone 2.2. [Dependency API](docs/API_CONTRACT.md#8-dependency-endpoints)
 
 ### Backend checks
 

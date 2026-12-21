@@ -7,7 +7,7 @@
 - Project root: Orchestrix.build.
 - Current phase: Phase 2 — Dependency engine and approvals.
 - Current milestone: Milestone 2.1 — Dependency management.
-- Application implementation: Phase 1 accepted and merged. Milestone 2.1 is authorized and in progress.
+- Application implementation: Phase 1 accepted and merged. Milestone 2.1 is implemented and locally verified, pending the pull request review gate.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -171,25 +171,32 @@ The project increment verified 65 backend tests against PostgreSQL. Its focused 
 
 The full suite passed 71 tests at 96% application line coverage. PostgreSQL lock-contention cases verified competing project edits, competing task edits, archive versus task edit, and assignment versus revocation. Live Uvicorn verified authentication, creation of a project at version 1 and a task at version 2, stale-write rejection, summary counts and audit. Ruff lint and formatting, mypy, locked dependency compatibility and Alembic metadata checks passed. Phase 1 ended at database revision `20261220_0003`.
 
-The owner approved completion of Milestones 1.1, 1.2, 1.3, 1.4 and 1.5. The Phase 1 gate passed for application startup, fresh migration, authorized project and task management, and rejection of unauthenticated and cross-workspace operations. [PR #4 CI](https://github.com/sujayv26/Orchestrix/actions/runs/50647723718) independently passed 71 tests at 96% coverage, plus migration parity and static checks. The [PR #4 merge](https://github.com/sujayv26/Orchestrix/pull/4) preserved both feature commits. Merge commit `7d7f8f445d0bfad3b77d6262db1704c8eb1218ef` was verified on remote and local `main`.
+The owner approved completion of Milestones 1.1, 1.2, 1.3, 1.4 and 1.5. The Phase 1 gate passed for application startup, fresh migration, authorized project and task management, and rejection of unauthenticated and cross-workspace operations. [PR #4 CI](https://github.com/sujayv26/Orchestrix/actions/runs/50647723718) independently passed 71 tests at 96% coverage, plus migration parity and static checks. The [PR #4 merge](https://github.com/sujayv26/Orchestrix/pull/4) preserved both feature commits. Merge commit `7d7f8f445d0bfad3b77d6262db1704c8eb1218ef` was verified on remote and local `main`. [Post-merge CI](https://github.com/sujayv26/Orchestrix/actions/runs/50710952974) passed.
 
 ## 7. Phase 2 — Dependency engine and approvals
 
 ### Milestone 2.1: Dependency management
 
 - [x] Implement dependency persistence.
-- [ ] Implement dependency endpoints.
-- [ ] Reject self-dependencies.
-- [ ] Reject duplicate dependencies.
-- [ ] Reject cross-project dependencies.
-- [ ] Prevent dependency cycles.
+- [x] Implement dependency create, list and delete APIs and active graph retrieval.
+- [x] Reject self-dependencies.
+- [x] Reject duplicate dependencies.
+- [x] Reject cross-project and unavailable task references.
+- [x] Prevent direct and indirect cycles inside the project write boundary.
+- [x] Verify archive retention, version preconditions, and atomic dependency audit history.
+- [x] Seed the synthetic directed graph without replacing existing graph changes.
 
 Revision `20261221_0004` adds the project-scoped directed edge table. The disposable PostgreSQL 17 suite passed 72 tests at 96% application line coverage. It verified fresh and previous-revision upgrades, preserved existing rows, downgrade and re-upgrade, schema parity, both lookup indexes, and rollback of invalid edge inserts. Ruff and mypy passed.
 
+The schema commit `ebe7f16bfc0019f84fdbcd4e668dd34c44466488` was pushed to `feat/dependency-management` and passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50711700852).
+
+The full Milestone 2.1 suite passed 87 tests at 96% application line coverage on disposable PostgreSQL 17, with the new dependency graph, repository, schemas and service at 100% line coverage. The concurrency tests cover duplicate, opposing and distinct dependency writes, task archival and queued membership revocation. A fresh-version opposing write is rejected as a cycle. Injected failures after flush roll back dependency changes, project versions and audit rows together.
+
+Ruff lint and formatting, mypy, locked dependency compatibility and Alembic schema checks passed. A live Uvicorn smoke run verified health, database readiness, registration, authenticated project and task creation, dependency creation and matching graph version. No development or hosted database was used for migration rollback testing.
 ### Milestone 2.2: Deterministic graph analysis
 
 - [ ] Implement breadth-first search.
-- [ ] Implement cycle detection.
+- [ ] Reuse project cycle validation when building the downstream analysis workflow.
 - [ ] Implement dependency path reconstruction.
 - [ ] Implement topological sorting where needed.
 - [ ] Verify independent-task behavior.
@@ -543,7 +550,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Complete and verify Milestone 2.1 on `feat/dependency-management`. Milestone 2.2 requires separate owner approval.
+Review the Milestone 2.1 pull request and its CI on `feat/dependency-management`. Milestone 2.2 requires separate owner approval.
 
 ## 20. Completion and authorization rules
 

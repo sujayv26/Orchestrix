@@ -38,6 +38,8 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 - Added workspace administration, scoped role and ownership checks, and transactional membership revocation with versioned task assignment cleanup and workspace audit records.
 - Added workspace-scoped project management, version preconditions, archival, deterministic project search and transactional manual project audit records.
 - Added validated task management and assignment, scoped task search and pagination, basic task-count summaries, and manager-only project audit history.
+- Added PostgreSQL-backed task dependencies, authorized dependency and graph endpoints, and synthetic dependency fixtures.
+- Added transactional cycle validation and audit history for versioned dependency creation and removal.
 
 ### Changed
 
@@ -55,8 +57,8 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ## Project release status
 
-- Current stage: Phase 1, Milestone 1.5 — Project and Task Management.
-- Application implementation: Backend and database foundations, local authentication, workspace authorization, and project and task management.
+- Current stage: Phase 2, Milestone 2.1 — Dependency Management.
+- Application implementation: Backend and database foundations, local authentication, workspace authorization, project and task management, and dependency management.
 - Published application releases: None.
 - Deployment status: Not deployed.
 - Measured performance benchmarks: Not available.

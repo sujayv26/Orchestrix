@@ -200,7 +200,7 @@ Constraints:
 
 PostgreSQL generates the UUID and timezone-aware creation timestamp. Restrictive foreign keys reference `projects(id)` and, for each endpoint, `tasks(project_id, id)`. The unique edge constraint doubles as the outgoing lookup index on `(project_id, prerequisite_task_id)`. A separate index supports incoming lookups on `(project_id, dependent_task_id)`.
 
-The database enforces identity, scope, uniqueness and distinct endpoints. Application writes must check task eligibility and graph acyclicity inside the shared project mutation transaction.
+The database enforces identity, scope, uniqueness and distinct endpoints. The versioned service checks task eligibility and graph acyclicity inside the shared project mutation transaction. Task archival leaves these rows available for history. The active graph only includes edges whose endpoints are both non-archived.
 
 ### 4.7 documents
 
@@ -682,8 +682,9 @@ Run `python -m app.seed` after applying the migrations in the local or testing e
 - An Alpha administrator grant for its manager.
 - One e-commerce project in Alpha at version 1.
 - Authentication, Checkout, Quality Assurance and Marketing tasks.
+- Authentication → Checkout → Quality Assurance, with Marketing independent.
 
-The identities use synthetic emails reserved for testing and have no local credentials. Fixed UUIDs and conflict handling make repeated runs preserve existing rows and edits. Future milestones can extend the sample scenario with dependency edges, blockers and proposals.
+The identities use synthetic emails reserved for testing and have no local credentials. The dependency seed initializes only an empty graph on the version-1 fixture project after verifying the workspace, project and four active fixture tasks. It preserves every existing graph and skips plans with an advanced version, including those where an editor removed all edges. Fixture initialization leaves the initial version at 1. Normal dependency writes use the versioned API and audit workflow.
 
 ## 13. Database acceptance criteria
 

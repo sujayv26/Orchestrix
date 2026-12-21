@@ -10,7 +10,7 @@ from app.api.errors import APIError
 from app.models import Project, Task
 from app.plans import task_repository
 from app.plans.schemas import PageMeta, PlanPage, PlanResult, VersionMeta
-from app.plans.service import authorized_project, lock_versioned_project, record_plan_change
+from app.plans.service import authorized_project, lock_editable_plan, record_plan_change
 from app.plans.task_schemas import (
     TaskCounts,
     TaskCreate,
@@ -20,7 +20,7 @@ from app.plans.task_schemas import (
     TaskView,
     WorkspaceCounts,
 )
-from app.workspaces import CONTRIBUTOR_ROLES, WorkspaceChange, require_workspace
+from app.workspaces import WorkspaceChange, require_workspace
 
 
 def _dates(start: datetime | None, due: datetime | None) -> None:
@@ -33,20 +33,6 @@ def _assignee(db: Session, project: Project, assignee: UUID | None) -> None:
         db, project.workspace_id, assignee
     ):
         raise APIError(422, "INELIGIBLE_ASSIGNEE")
-
-
-def _editable_parent(
-    db: Session,
-    project_id: UUID,
-    change: WorkspaceChange,
-    version: Sequence[str],
-) -> Project:
-    project = lock_versioned_project(
-        db, project_id, change.actor_id, version, roles=CONTRIBUTOR_ROLES
-    )
-    if project.archived_at is not None:
-        raise APIError(409, "PROJECT_ARCHIVED")
-    return project
 
 
 def _task(
@@ -97,7 +83,7 @@ def create_task(
     data: TaskCreate,
 ) -> PlanResult[TaskView]:
     with db.begin():
-        project = _editable_parent(db, project_id, change, precondition)
+        project = lock_editable_plan(db, project_id, change.actor_id, precondition)
         _dates(data.start_at, data.due_at)
         _assignee(db, project, data.assigned_to)
         task = Task(
@@ -122,7 +108,7 @@ def edit_task(
     data: TaskPatch,
 ) -> PlanResult[TaskView]:
     with db.begin():
-        project = _editable_parent(db, project_id, change, precondition)
+        project = lock_editable_plan(db, project_id, change.actor_id, precondition)
         task = _task(db, project, task_id, include_archived=False, lock=True)
         fields = data.model_fields_set
         _dates(
@@ -151,7 +137,7 @@ def archive_task(
     precondition: Sequence[str],
 ) -> int:
     with db.begin():
-        project = _editable_parent(db, project_id, change, precondition)
+        project = lock_editable_plan(db, project_id, change.actor_id, precondition)
         task = _task(db, project, task_id, include_archived=True, lock=True)
         if task.archived_at is None:
             before = _task_values(task)

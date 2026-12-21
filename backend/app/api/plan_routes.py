@@ -6,8 +6,14 @@ from uuid import UUID
 from fastapi import APIRouter, Header, Query, Request, Response
 
 from app.api.auth_routes import Actor, DBSession
-from app.plans import service, task_service
+from app.plans import dependency_service, service, task_service
 from app.plans.audit import AuditQuery, AuditView, list_audit
+from app.plans.dependency_schemas import (
+    DependencyCreate,
+    DependencyQuery,
+    DependencyView,
+    ProjectGraph,
+)
 from app.plans.schemas import (
     PlanPage,
     PlanResult,
@@ -179,6 +185,67 @@ def archive_task(
         db, project_id, task_id, _actor(request, actor), expected or ()
     )
     response.headers["X-Project-Version"] = str(version)
+
+
+@router.post("/projects/{project_id}/dependencies", status_code=201)
+def create_dependency(
+    request: Request,
+    response: Response,
+    project_id: UUID,
+    data: DependencyCreate,
+    actor: Actor,
+    db: DBSession,
+    expected: ExpectedVersion = None,
+) -> PlanResult[DependencyView]:
+    result = dependency_service.create_dependency(
+        db, project_id, _actor(request, actor), expected or (), data
+    )
+    response.headers["X-Project-Version"] = str(result.meta.project_version)
+    return result
+
+
+@router.get("/projects/{project_id}/dependencies")
+def list_dependencies(
+    response: Response,
+    project_id: UUID,
+    filters: Annotated[DependencyQuery, Query()],
+    actor: Actor,
+    db: DBSession,
+) -> PlanPage[DependencyView]:
+    result = dependency_service.list_dependencies(db, project_id, actor.id, filters)
+    response.headers["X-Project-Version"] = str(result.meta.project_version)
+    return result
+
+
+@router.delete("/projects/{project_id}/dependencies/{dependency_id}", status_code=204)
+def remove_dependency(
+    request: Request,
+    response: Response,
+    project_id: UUID,
+    dependency_id: UUID,
+    actor: Actor,
+    db: DBSession,
+    expected: ExpectedVersion = None,
+) -> None:
+    version = dependency_service.remove_dependency(
+        db, project_id, dependency_id, _actor(request, actor), expected or ()
+    )
+    response.headers["X-Project-Version"] = str(version)
+
+
+@router.get("/projects/{project_id}/graph")
+def get_graph(
+    response: Response,
+    project_id: UUID,
+    actor: Actor,
+    db: DBSession,
+    include_archived: bool = False,
+) -> PlanResult[ProjectGraph]:
+    result = dependency_service.get_graph(
+        db, project_id, actor.id, include_archived=include_archived
+    )
+    response.headers["X-Project-Version"] = str(result.meta.project_version)
+    return result
 
 
 @router.get("/projects/{project_id}/dashboard")

@@ -18,7 +18,14 @@ from app.plans.schemas import (
     ProjectQuery,
     ProjectView,
 )
-from app.workspaces import MANAGER_ROLES, READ_ROLES, Role, WorkspaceChange, require_workspace
+from app.workspaces import (
+    CONTRIBUTOR_ROLES,
+    MANAGER_ROLES,
+    READ_ROLES,
+    Role,
+    WorkspaceChange,
+    require_workspace,
+)
 
 MAX_PROJECT_VERSION = (1 << 63) - 1
 _VERSION = re.compile(r"[0-9]{1,19}")
@@ -78,6 +85,18 @@ def lock_versioned_project(
     return project
 
 
+def lock_editable_plan(
+    db: Session, project_id: UUID, actor_id: UUID, precondition: Sequence[str]
+) -> Project:
+    """Lock an existing plan for task or dependency edits by a contributor or manager."""
+    project = lock_versioned_project(
+        db, project_id, actor_id, precondition, roles=CONTRIBUTOR_ROLES
+    )
+    if project.archived_at is not None:
+        raise APIError(409, "PROJECT_ARCHIVED")
+    return project
+
+
 def _project_values(project: Project) -> dict[str, object]:
     return {
         "name": project.name,
@@ -94,7 +113,7 @@ def record_plan_change(
     action: str,
     entity_id: UUID,
     before: dict[str, object] | None,
-    after: dict[str, object],
+    after: dict[str, object] | None,
 ) -> None:
     """Stage one version increment and its audit event inside the caller's transaction."""
     previous = project.version
