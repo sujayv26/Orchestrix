@@ -127,7 +127,7 @@ The optional OpenAI adapter uses the official asynchronous SDK and the Responses
 
 Each provider call has a timeout. The service limits retries for timeouts, rate limits and temporary unavailability. It counts each preflight or generation request toward the run's call allowance, reserves tokens before generation, and settles against reported usage when available. Unknown usage retains the reservation. This allowance is in memory for one service session, with no cross-worker aggregation. The configured provider is the only provider used in a run. [OpenAI input token count reference](https://developers.openai.com/api/reference/python/resources/responses/subresources/input_tokens/methods/count)
 
-The offline provider is the default. No browser route, planner, proposal generator, task writer or evidence lookup calls this foundation. The only current invocation is the synthetic smoke command. Live use requires approval of the provider, exact model, and budget, then explicit configuration and a live command. [Local and live check instructions](../README.md#model-provider-check)
+The offline provider is the default. Milestone 3.1 uses a synthetic smoke command. Milestone 3.2 invokes the same provider contract with versioned project brief and blocker schemas through the offline planner. Live use requires approval of the provider, exact model, and budget, then explicit configuration and a live command. [Local and live check instructions](../README.md#model-provider-check)
 
 ## 6. Agent and service responsibilities
 
@@ -261,6 +261,16 @@ Tool restrictions:
 Proposal persistence and approval remain controlled backend operations.
 
 ## 8. Natural language project planning
+
+### Milestone 3.2 execution
+
+The planner commits the original brief or report as a document version and reserves the idempotency key before invoking the provider. The context contains the authorized project version, project description, active task titles and statuses, dependency edges, explicitly selected source version IDs, and downstream task IDs when the affected task can be resolved. The serialized context is bounded to 48,000 UTF-8 bytes and the existing graph query limits still apply. Document content stays in PostgreSQL. The planner passes selected references and pins the saved original as required evidence.
+
+The mock recognizes explicit task lists and common blocker wording. The structured brief contract also accepts grounded create, update, archive, add-dependency and remove-dependency operations from test fixtures. Each operation must quote the brief, reference project tasks or valid temporary IDs, and provide explicit support for any dates, estimates, owners and dependencies. Task titles are matched using case-insensitive full-title matching. Duplicate matches need a selected task or an exact UUID. Blocker proposals affect only the identified task. The existing graph engine calculates reachability and records project-defined execution statuses independently of the reported risk.
+
+The backend rechecks the active actor, project version and selected sources after the provider returns. A concurrent change yields `VERSION_CONFLICT` and the saved source for fresh analysis. An official edit after draft creation uses the existing stale-proposal and linked refresh workflow. An ambiguous report returns permitted candidates for retry. A successful draft remains editable until submission freezes the review. Manager approval and transactional application use the existing lifecycle.
+
+Reported minutes, working days and calendar days remain distinct. The planner records typed input or extracts a supported duration attached to explicit delay wording in the report. Unclear amounts and units remain in the original input. The response shows scheduling uncertainty and leaves downstream statuses untouched.
 
 ### User input
 

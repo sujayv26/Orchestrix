@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.database import create_migration_engine
 from app.models import Membership, Project, Task, TaskDependency, User, Workspace
+from app.planning.models import PlanningAttempt
 from app.proposal_models import (
     ApprovalDecision,
     Document,
@@ -70,6 +71,7 @@ def test_fresh_migration_and_round_trip(
         "tasks": {"ix_tasks_project_assignee", "ix_tasks_project_status"},
         "task_dependencies": {"ix_task_dependencies_project_dependent"},
         "proposals": {"ix_proposals_project_state", "ix_proposals_project_created"},
+        "planning_attempts": {"ix_planning_attempt_source"},
         "proposal_sources": {
             "ix_proposal_sources_project_proposal",
             "ix_proposal_sources_project_version",
@@ -94,6 +96,7 @@ def test_fresh_migration_and_round_trip(
             "proposal_sources",
             "proposal_requests",
             "approval_decisions",
+            "planning_attempts",
         }
         for table, names in expected_indexes.items():
             indexes = inspect(engine).get_indexes(table)
@@ -576,6 +579,17 @@ def test_approval_upgrade_and_round_trip_preserve_existing_review(
             command.downgrade(empty_migration_config, "20261221_0005")
             assert not inspect(engine).has_table("approval_decisions")
 
+        command.upgrade(empty_migration_config, "20261221_0006")
+        assert not inspect(engine).has_table("planning_attempts")
+        command.upgrade(empty_migration_config, "head")
+        command.downgrade(empty_migration_config, "20261221_0006")
+        assert not inspect(engine).has_table("planning_attempts")
+        assert inspect(engine).has_table("approval_decisions")
+        with Session(engine) as db:
+            source = db.get(DocumentVersion, version_id)
+            assert source is not None and source.content == "Synthetic evidence"
+            assert db.get(Proposal, proposal_id) is not None
+
         command.upgrade(empty_migration_config, "head")
         with Session(engine) as db, db.begin():
             proposal = db.get(Proposal, proposal_id)
@@ -595,6 +609,70 @@ def test_approval_upgrade_and_round_trip_preserve_existing_review(
             command.downgrade(empty_migration_config, "20261221_0005")
         with Session(engine) as db:
             assert db.scalars(select(ApprovalDecision)).one().decision == "rejected"
+    finally:
+        engine.dispose()
+
+
+def test_planning_downgrade_preserves_recorded_attempts(
+    empty_database: Settings, empty_migration_config: Config
+) -> None:
+    command.upgrade(empty_migration_config, "head")
+    engine = create_migration_engine(empty_database)
+    try:
+        with Session(engine) as db, db.begin():
+            user = User(full_name="Planner", email="planner@schema.example")
+            db.add(user)
+            db.flush()
+            workspace = Workspace(name="Planning workspace", created_by=user.id)
+            db.add(workspace)
+            db.flush()
+            project = Project(
+                workspace_id=workspace.id,
+                name="Planning project",
+                status="planned",
+                created_by=user.id,
+            )
+            db.add(project)
+            db.flush()
+            document = Document(
+                workspace_id=workspace.id,
+                project_id=project.id,
+                title="Original project brief",
+                source_type="project_brief",
+                created_by=user.id,
+            )
+            db.add(document)
+            db.flush()
+            source = DocumentVersion(
+                document_id=document.id,
+                project_id=project.id,
+                version=1,
+                content="Create tasks: Checkout.",
+                content_hash="fixture",
+                created_by=user.id,
+            )
+            db.add(source)
+            db.flush()
+            key = (project.id, user.id, "plan", "planning-migration")
+            db.add(
+                PlanningAttempt(
+                    project_id=project.id,
+                    actor_id=user.id,
+                    operation="plan",
+                    key=key[-1],
+                    fingerprint="fixture",
+                    source_version_id=source.id,
+                    base_version=project.version,
+                    expires_at=datetime.now(UTC),
+                    options={},
+                )
+            )
+        with pytest.raises(CommandError, match="PostgreSQL migration failed") as error:
+            command.downgrade(empty_migration_config, "20261221_0006")
+        assert "Cannot downgrade planning history" in str(error.value.__context__)
+        with Session(engine) as db:
+            assert db.get(PlanningAttempt, key) is not None
+        command.check(empty_migration_config)
     finally:
         engine.dispose()
 

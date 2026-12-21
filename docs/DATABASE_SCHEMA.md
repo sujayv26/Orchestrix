@@ -345,6 +345,10 @@ Use composite foreign keys from (project_id, proposal_id) and (project_id, docum
 
 Milestone 2.3 keeps `chunk_id` null and uses whole versions or Unicode excerpts. The `proposal_requests` table stores completed mutation receipts keyed by project, actor, operation and idempotency key. Its output proposal foreign key includes the project. A canonical request fingerprint detects an incompatible key reuse.
 
+Milestone 3.2 adds `planning_attempts` in revision `20261221_0007`. Its key is the project, actor, operation and idempotency key. Each row stores a canonical request fingerprint, a project-scoped foreign key to the original document version, the base plan version, request options, reservation expiry and an optional replay outcome. PostgreSQL commits the source and reservation before model execution. It commits the validated draft and replay outcome together afterward. Existing source and proposal records are preserved when upgrading.
+
+Downgrade to `20261221_0006` is supported while `planning_attempts` is empty. Recorded attempts block downgrade to preserve saved-input retries and idempotent draft creation.
+
 ### 4.12 approval_decisions
 
 Stores human review decisions.

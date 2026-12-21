@@ -222,6 +222,23 @@ def create(
         return proposal_result(db, project, proposal)
 
 
+def stage_generated_draft(
+    db: Session, project: Project, actor: WorkspaceChange, content: ProposalContent
+) -> UUID:
+    """Validate and save a draft inside the caller's authorized, version-checked transaction."""
+    _require_active(project)
+    validation.evaluate(
+        db,
+        project,
+        content.proposal_type,
+        content.operations,
+        has_required_source=any(source.is_required for source in content.sources),
+    )
+    proposal = _new_draft(db, project, actor.actor_id, content)
+    audit_lifecycle(db, actor, project, proposal, "created")
+    return proposal.id
+
+
 def list_project(
     db: Session, project_id: UUID, actor: UUID, filters: ProposalQuery
 ) -> PlanPage[ProposalSummary]:
