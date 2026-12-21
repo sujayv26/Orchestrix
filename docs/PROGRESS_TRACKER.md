@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 2 — Dependency engine and approvals.
-- Current milestone: Milestone 2.1 — Dependency management.
-- Application implementation: Phase 1 accepted and merged. Milestone 2.1 is implemented and locally verified, pending the pull request review gate.
+- Current milestone: Milestone 2.2 — Dependency analysis engine.
+- Application implementation: Phase 1 and Milestone 2.1 are complete. Milestone 2.2 is implemented and locally verified, pending pull request review.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -193,15 +193,27 @@ The schema commit `ebe7f16bfc0019f84fdbcd4e668dd34c44466488` was pushed to `feat
 The full Milestone 2.1 suite passed 87 tests at 96% application line coverage on disposable PostgreSQL 17, with the new dependency graph, repository, schemas and service at 100% line coverage. The concurrency tests cover duplicate, opposing and distinct dependency writes, task archival and queued membership revocation. A fresh-version opposing write is rejected as a cycle. Injected failures after flush roll back dependency changes, project versions and audit rows together.
 
 Ruff lint and formatting, mypy, locked dependency compatibility and Alembic schema checks passed. A live Uvicorn smoke run verified health, database readiness, registration, authenticated project and task creation, dependency creation and matching graph version. No development or hosted database was used for migration rollback testing.
+
+Milestone 2.1 is complete and owner-approved. [PR #5](https://github.com/sujayv26/Orchestrix/pull/5) passed [its mandatory CI checks](https://github.com/sujayv26/Orchestrix/actions/runs/50712991428) with 87 tests at 96% line coverage. Merge commit `7a3b49f0aee46bc56999f6375ca5abf24cff0798` preserved both feature commits and was verified on remote and local `main`. [Post-merge CI](https://github.com/sujayv26/Orchestrix/actions/runs/50713839958) passed.
+
 ### Milestone 2.2: Deterministic graph analysis
 
-- [ ] Implement breadth-first search.
-- [ ] Reuse project cycle validation when building the downstream analysis workflow.
-- [ ] Implement dependency path reconstruction.
-- [ ] Implement topological sorting where needed.
-- [ ] Verify independent-task behavior.
-- [ ] Verify diamond dependency behavior.
-- [ ] Implement supported schedule impact calculations.
+- [x] Implement breadth-first search.
+- [x] Detect invalid graph input in the analysis engine.
+- [x] Implement shortest dependency path reconstruction.
+- [x] Implement deterministic topological sorting.
+- [x] Verify independent-task and diamond dependency behavior.
+- [x] Implement supported schedule impact calculations.
+- [x] Expose read-only impact analysis on the authorized, versioned graph snapshot.
+- [x] Verify PostgreSQL snapshot consistency, API behavior and benchmark results.
+
+The graph and scheduling increment passed 13 focused tests, including a 5,000-task chain, shortest-path tie-breaking, disconnected nodes, cycles, comparable slack and missing inputs. Ruff lint and formatting and strict mypy passed. Commit `e4ac91495dafa123012b9d39668eea4f26a8a7ea` was pushed to `feat/dependency-analysis` and passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50714211518).
+
+The full suite passed 109 tests at 97% application line coverage on disposable PostgreSQL 17. The graph, impact and scheduling modules had 100% line coverage. Ruff lint and formatting, strict mypy, locked dependency installation and compatibility, and Alembic metadata parity passed. A live Uvicorn smoke test verified database readiness, authenticated impact retrieval, path and risk data, and unchanged project version. Analysis uses the existing PostgreSQL schema.
+
+Impact reads return the active graph's version and preserve official project state and audit history. A PostgreSQL concurrency test verified that a read paused during node loading returned its original version and complete paths after a concurrent task archive. A subsequent read saw the new version and the archived task's exclusion. The integration suite also covered permission, archive, graph limits and database failure responses.
+
+The benchmark separately measured engine, snapshot and in-process API time for five synthetic graphs. The 2,000-node, 9,985-edge case returned a complete result at median 11.447 ms in the engine and 488.352 ms for the request. The long chain returned the documented path-size error. [Benchmark conditions and results](TESTING_STRATEGY.md#81-dependency-analysis-benchmark)
 
 ### Milestone 2.3: Proposal system
 
@@ -395,10 +407,10 @@ Completion gate: Validated application release with reproducible setup, security
 | FR-02 | Workspace management | NOT STARTED | NOT RUN |
 | FR-03 | Project management | NOT STARTED | NOT RUN |
 | FR-04 | Task management | NOT STARTED | NOT RUN |
-| FR-05 | Dependency management | NOT STARTED | NOT RUN |
+| FR-05 | Dependency management | Backend complete, visualization planned | PostgreSQL and API checks passed |
 | FR-06 | AI-assisted project planning | NOT STARTED | NOT RUN |
 | FR-07 | Blocker reporting | NOT STARTED | NOT RUN |
-| FR-08 | Dependency impact analysis | NOT STARTED | NOT RUN |
+| FR-08 | Dependency impact analysis | Read-only engine and endpoint complete | PostgreSQL, API and algorithm checks passed |
 | FR-09 | Evidence and document management | NOT STARTED | NOT RUN |
 | FR-10 | Proposal and approval management | NOT STARTED | NOT RUN |
 | FR-11 | Audit logging | NOT STARTED | NOT RUN |
@@ -496,9 +508,9 @@ Record resolution and supporting evidence before closing blockers.
 
 - Repository initialization: Initialized locally in Orchestrix.build.
 - Authorized remote: https://github.com/sujayv26/Orchestrix.git.
-- Current development branch: feat/dependency-management.
+- Current development branch: feat/dependency-analysis.
 - Initial commit and push: Verified on origin/main at `38360162daa642d9516819fcbef97386cc3bf6b7`.
-- Pull requests: Phase 1 PRs #1 through #4 are merged.
+- Pull requests: Phase 1 PRs #1 through #4 and Milestone 2.1 PR #5 are merged.
 - Release tags: None verified.
 
 Inspect repository state before modifying these values.
@@ -550,7 +562,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the Milestone 2.1 pull request and its CI on `feat/dependency-management`. Milestone 2.2 requires separate owner approval.
+Review the Milestone 2.2 pull request and its CI on `feat/dependency-analysis`. Milestone 2.3 requires separate owner approval.
 
 ## 20. Completion and authorization rules
 

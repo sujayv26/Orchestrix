@@ -105,12 +105,21 @@ def list_dependencies(
 
 
 def get_graph(
-    db: Session, project_id: UUID, actor_id: UUID, *, include_archived: bool
+    db: Session,
+    project_id: UUID,
+    actor_id: UUID,
+    *,
+    include_archived: bool,
+    required_task_id: UUID | None = None,
 ) -> PlanResult[ProjectGraph]:
     with db.begin():
         # Version, nodes and edges must come from the same committed snapshot.
         db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
         project = authorized_project(db, project_id, actor_id, include_archived=include_archived)
+        if required_task_id is not None:
+            task = task_repository.find_task(db, project, required_task_id)
+            if task is None or task.archived_at is not None:
+                raise APIError(404, "RESOURCE_NOT_FOUND")
         tasks = dependency_repository.active_nodes(db, project, MAX_GRAPH_NODES + 1)
         if len(tasks) > MAX_GRAPH_NODES:
             raise APIError(409, "GRAPH_TOO_LARGE")

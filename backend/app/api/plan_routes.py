@@ -6,7 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Header, Query, Request, Response
 
 from app.api.auth_routes import Actor, DBSession
-from app.plans import dependency_service, service, task_service
+from app.plans import dependency_service, impact_service, service, task_service
 from app.plans.audit import AuditQuery, AuditView, list_audit
 from app.plans.dependency_schemas import (
     DependencyCreate,
@@ -14,6 +14,7 @@ from app.plans.dependency_schemas import (
     DependencyView,
     ProjectGraph,
 )
+from app.plans.impact_schemas import TaskImpact
 from app.plans.schemas import (
     PlanPage,
     PlanResult,
@@ -244,6 +245,19 @@ def get_graph(
     result = dependency_service.get_graph(
         db, project_id, actor.id, include_archived=include_archived
     )
+    response.headers["X-Project-Version"] = str(result.meta.project_version)
+    return result
+
+
+@router.get("/projects/{project_id}/tasks/{task_id}/impact")
+def get_task_impact(
+    response: Response,
+    project_id: UUID,
+    task_id: UUID,
+    actor: Actor,
+    db: DBSession,
+) -> PlanResult[TaskImpact]:
+    result = impact_service.analyze_task_impact(db, project_id, task_id, actor.id)
     response.headers["X-Project-Version"] = str(result.meta.project_version)
     return result
 

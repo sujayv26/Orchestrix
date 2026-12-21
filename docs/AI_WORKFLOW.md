@@ -183,7 +183,7 @@ Responsibility:
 - Prevent duplicate results.
 - Detect cycles.
 
-This is a deterministic Python service rather than an autonomous LLM agent.
+Milestone 2.2 implements this analysis as a deterministic Python service. The read-only task impact endpoint operates on the authorized active project snapshot and returns shortest paths, structural reachability and potential risk. Future blocker and proposal workflows can use the same engine.
 
 ### 6.5 Scheduling service
 
@@ -196,6 +196,8 @@ Responsibility:
 - Generate structured schedule recommendations.
 
 Schedule calculations must use deterministic business rules.
+
+The implemented slack helper calculates remaining delay from explicit durations in the same unit. It returns insufficient information when either duration is absent. The impact endpoint reports scheduling as `not_assessed`. Calendar and deadline calculations remain planned.
 
 ### 6.6 Validation service
 

@@ -40,6 +40,8 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 - Added validated task management and assignment, scoped task search and pagination, basic task-count summaries, and manager-only project audit history.
 - Added PostgreSQL-backed task dependencies, authorized dependency and graph endpoints, and synthetic dependency fixtures.
 - Added transactional cycle validation and audit history for versioned dependency creation and removal.
+- Added read-only downstream impact analysis with deterministic shortest paths, active task statuses, potential risk and a consistent project version.
+- Added deterministic topological ordering and a same-unit delay and slack calculation.
 
 ### Changed
 
@@ -57,8 +59,8 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ## Project release status
 
-- Current stage: Phase 2, Milestone 2.1 — Dependency Management.
-- Application implementation: Backend and database foundations, local authentication, workspace authorization, project and task management, and dependency management.
+- Current stage: Phase 2, Milestone 2.2 — Dependency Analysis Engine.
+- Application implementation: Backend and database foundations, local authentication, workspace authorization, project and task management, dependency management, and read-only impact analysis.
 - Published application releases: None.
 - Deployment status: Not deployed.
 - Measured performance benchmarks: Not available.

@@ -28,11 +28,14 @@ class DependencyView(BaseModel):
     created_at: datetime
 
 
-class GraphNode(BaseModel):
+class TaskLabel(BaseModel):
     model_config = ConfigDict(from_attributes=True)
 
     id: UUID
     title: str
+
+
+class GraphNode(TaskLabel):
     status: TaskStatus
 
 

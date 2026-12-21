@@ -207,6 +207,22 @@ Expected result: Return a valid explanation path from A to each affected task.
 | Invalid dates | Reject input |
 | Working-day calculation | Follow approved calendar conventions |
 
+Milestone 2.2 tests the same-unit slack calculation on explicit nonnegative integers, including zero, equal slack, missing estimates and incompatible units. Calendar interpretation and multi-prerequisite date calculations are future test cases.
+
+### 8.1 Dependency analysis benchmark
+
+Measured medians on Docker Desktop with Linux x86-64 under WSL2, CPython 3.11.18, PostgreSQL 17.12 and an Intel Core Ultra 7 155H. Each case ran sequentially in a disposable setup with three warm-ups, 30 engine-only samples and 15 authenticated requests through the in-process ASGI client. Engine time includes adjacency construction, ordering, BFS and reconstruction of paths within the output budget. Snapshot time includes scoped reads in PostgreSQL and graph model assembly. API time includes request handling, snapshot loading, graph analysis and response serialization. The in-process measurements exclude HTTP network transit.
+
+| Synthetic graph | Nodes | Edges | Path entries | Engine median (ms) | Snapshot median (ms) | API median (ms) | Outcome |
+|---|---:|---:|---:|---:|---:|---:|---|
+| Linear chain | 24 | 23 | 299 | 0.080 | 7.817 | 15.957 | 200 |
+| Wide fan-out | 512 | 511 | 1,022 | 1.029 | 29.211 | 44.412 | 200 |
+| Diamond | 4 | 4 | 7 | 0.012 | 5.331 | 11.371 | 200 |
+| Near graph limits | 2,000 | 9,985 | 3,998 | 11.447 | 375.338 | 488.352 | 200 |
+| Long chain | 2,000 | 1,999 | 2,000,999 | 2.540 | 144.735 | 158.933 | 409 `IMPACT_TOO_LARGE` |
+
+Each run starts at the first node. The near-limit graph combines root-to-all edges with up to four forward neighbors per node, deduplicated. In the long-chain case, the engine timed traversal and the output-size check. The API rejected the response before constructing its path payload. These results describe sequential requests on one local machine.
+
 Test actual scheduling behavior against the selected working-calendar rules.
 
 Potential dependency risk must remain distinguishable from confirmed deadline changes.
@@ -634,6 +650,8 @@ The required suite discovers the Milestone 1.4 authentication, workspace authori
 Milestone 1.5 uses the same integration workflow. The tests queue two versioned edits, a task edit and project archive, and an assignment and membership revocation behind a real PostgreSQL lock. They assert that stale writes cannot commit, the plan version reflects only committed mutations, and a revoked assignee leaves no live assignment. Additional cases cover transaction rollback with audit, archived reads, CSRF, scope and cursor boundaries.
 
 Milestone 2.1 uses the same CI workflow and disposable PostgreSQL fixtures. The migration tests verify revision `20261221_0004` from a fresh database and from `20261220_0003`, with constraint failures, preserved prior rows, rollback, re-upgrade and schema parity. The graph tests cover direct and indirect cycles, long chains, diamonds and disconnected tasks. API integration tests cover reads and writes, roles, CSRF, version preconditions, reference concealment, archive behavior, graph size limits and audit. Lock-contention tests queue duplicate, opposing and distinct writes and test task archival and committed membership revocation. A losing opposing edge is retried at the latest version. Forced transaction failures verify edge, version and audit rollback together.
+
+Milestone 2.2 unit tests verify BFS and shortest path reconstruction, stable UUID ordering, a 5,000-node chain, disconnected components, defensive cycle detection, Kahn ordering, risk classification and comparable slack. The disposable PostgreSQL tests verify role access, invalid and archived resource handling, consistent response counts, complete-path limits, safe graph and database errors, and absence of official mutations. The snapshot concurrency test pauses after loading active nodes, commits task archival in another request, then confirms that the first read still returns the prior version and complete paths. A subsequent read sees the new version and filtered graph.
 
 ```mermaid
 flowchart TD
