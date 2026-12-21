@@ -413,6 +413,14 @@ Operations use the `operation` discriminator. `create_task` takes `temporary_id`
 
 Source input uses `document_version_id`, optional `is_required`, and optional paired `excerpt_start` and `excerpt_end` offsets. Validation returns the proposal with `state: invalid` and structured issue codes for a semantic validation failure. Malformed operations and invalid evidence links are request errors. The server captures the project version and derives stale state from it. A stale diff exposes only its saved historical comparison, if one exists, and labels it as historical. A valid submission freezes the comparison, payload and source links. Idempotency replays return the same proposal resource with current authorized visibility.
 
+Supported transitions are draft to validated or invalid, editable invalid or validated to draft on correction, and validated to in_review after revalidation. Submission can return an invalid outcome if an assignment or required source is no longer available. Pending drafts and reviews based on an older project version are stale. `refresh` creates a linked draft from a stale predecessor. `revisions` accepts corrected payloads from existing changes_requested predecessors once that state is available. A reviewed invalid predecessor can also be linked through manual creation. Future manager decisions are described in the approval contract.
+
+The proposal type vocabulary includes `initial_project_plan`, `task_update`, `blocker_impact`, `dependency_change`, and `schedule_adjustment`. Schedule adjustment returns `UNSUPPORTED_SCHEDULE_ADJUSTMENT` during validation. Manual task creation and updates accept the existing explicit scheduling fields. A blocker-impact draft requires one proposed status change to blocked and a required source. The diff shows this change separately from its deterministic impact and scheduling uncertainty.
+
+Proposal lists use `limit` and `cursor` with an optional `state` filter. The response includes `meta.project_version`. Use one 1–128-character `Idempotency-Key` consisting of letters, digits, dots, underscores, colons or hyphens. Missing or malformed keys return 422. A concurrent duplicate in flight returns 409 `REQUEST_IN_PROGRESS`. A completed key with a different canonical payload or target returns 409 `IDEMPOTENCY_KEY_CONFLICT`.
+
+The live synthetic smoke test submitted an `in_review` proposal at `base_version: 7`. Its pinned source version was `ac0c0b84-f394-4b75-a1ff-3acf100d2f3f` for the synthetic authentication blocker note. The `update_task` diff showed Authentication moving from `todo` to proposed `blocked`, with paths Authentication → Checkout and Authentication → Checkout → Quality Assurance. Scheduling was `not_assessed`. The official task remained `todo`, project version remained 7, and both dependencies were retained.
+
 ## 13. Approval contract
 
 ### Endpoint
@@ -502,7 +510,7 @@ Manager requests for changes use POST /plans/{proposal_id}/request-changes with 
 
 Reports and AI answers must use appropriately authorized information.
 
-Project audit history is manager-only and remains available for archived projects. `GET /api/v1/projects/{project_id}/audit` includes manual project and task changes, membership-driven task unassignment, and `dependency.created` and `dependency.removed`. Dependency events identify the edge and include its endpoints and creation timestamp in the applicable before or after state. Filter by `action`, `actor_id`, `from` and `to` with bounded cursor pagination. The API returns actor, workspace and project IDs, safe before-and-after values, both project versions, timestamp and correlation identifier. Proposal event filters are planned for a later milestone. Operational security logs have no project audit route.
+Project audit history is manager-only and remains available for archived projects. `GET /api/v1/projects/{project_id}/audit` includes manual project and task changes, membership-driven task unassignment, dependency changes, and proposal lifecycle events. Dependency events identify the edge and include its endpoints and creation timestamp in the applicable before or after state. Proposal events expose lifecycle state, base version, predecessor and issue count where applicable. The official project version remains the same before and after proposal-only events. Filter by `action`, `actor_id`, `from` and `to` with bounded cursor pagination. The API returns actor, workspace and project IDs, safe before-and-after values, both project versions, timestamp and correlation identifier.
 
 ## 16. Future integration endpoints
 

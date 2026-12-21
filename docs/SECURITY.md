@@ -204,6 +204,8 @@ MVP documents inherit project visibility. Recheck current evidence access during
 
 ## 12. Proposal and approval security
 
+The proposal API uses the existing session and CSRF protections. Managers can manage project proposals. Contributors may edit and submit their own and read proposals that have entered review. Workspace membership and scoped project access are checked before revealing proposal details, evidence or replay results. Source versions inherit project access, and archived sources are withheld from detail and diff responses. The project lock serializes proposal validation and submission with official changes and membership revocation. Separate lifecycle audit entries record the unchanged plan version.
+
 AI-generated proposals must not directly modify approved project information.
 
 Approval requirements:

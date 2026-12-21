@@ -12,6 +12,7 @@ from pydantic import (
     JsonValue,
     StringConstraints,
     TypeAdapter,
+    field_serializer,
     model_validator,
 )
 
@@ -60,6 +61,11 @@ class UpdateTask(PlanInput):
     operation: Literal["update_task"]
     task_id: UUID
     changes: TaskPatch
+
+    @field_serializer("changes")
+    def serialize_changes(self, changes: TaskPatch) -> dict[str, object]:
+        """Preserve the distinction between omitted fields and explicit clears."""
+        return changes.model_dump(mode="json", exclude_unset=True)
 
 
 class ArchiveTask(PlanInput):

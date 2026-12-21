@@ -7,7 +7,7 @@
 - Project root: Orchestrix.build.
 - Current phase: Phase 2 — Dependency engine and approvals.
 - Current milestone: Milestone 2.3 — Structured proposal system.
-- Application implementation: Phase 1 and Milestones 2.1 and 2.2 are complete. Milestone 2.3 is authorized and in progress.
+- Application implementation: Phase 1 and Milestones 2.1 and 2.2 are complete. Milestone 2.3 is implemented and locally verified, pending pull request review.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -215,20 +215,22 @@ Impact reads return the active graph's version and preserve official project sta
 
 The benchmark separately measured engine, snapshot and in-process API time for five synthetic graphs. The 2,000-node, 9,985-edge case returned a complete result at median 11.447 ms in the engine and 488.352 ms for the request. The long chain returned the documented path-size error. [Benchmark conditions and results](TESTING_STRATEGY.md#81-dependency-analysis-benchmark)
 
-The owner approved Milestone 2.2. [PR #6](https://github.com/sujayv26/Orchestrix/pull/6) passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50715165487) with 109 tests at 97% line coverage. Merge commit `b8c728950aaf14eb8702ab662ada5e361ec0b4d2` preserved both feature commits and was verified on remote and local `main`.
+The owner approved Milestone 2.2. [PR #6](https://github.com/sujayv26/Orchestrix/pull/6) passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50715165487) with 109 tests at 97% line coverage. Merge commit `b8c728950aaf14eb8702ab662ada5e361ec0b4d2` preserved both feature commits and was verified on remote and local `main`. [Post-merge CI](https://github.com/sujayv26/Orchestrix/actions/runs/50715750007) passed.
 
 ### Milestone 2.3: Proposal system
 
 - [x] Implement proposal, source version and receipt models.
 - [x] Define versioned proposal payloads.
-- [ ] Implement proposal state transitions.
+- [x] Implement draft correction, validation, stale detection and review submission.
+- [x] Preserve reviewed payloads and support linked refresh and revision drafts.
+- [x] Implement manual and deterministic fixture proposals, comparison and pinned evidence.
+- [x] Verify project isolation, plan version stability and concurrency.
 
-The persistence increment adds Alembic revision `20261221_0005`. All 25 PostgreSQL schema tests passed, including fresh upgrade, parity, predecessor and evidence scope constraints, downgrade and re-upgrade with prior dependency data preserved. Ruff lint and formatting, strict mypy and locked package checks passed.
+The persistence increment adds Alembic revision `20261221_0005`. All 25 PostgreSQL schema tests passed, including fresh upgrade, parity, predecessor and evidence scope constraints, downgrade and re-upgrade with prior dependency data preserved. Commit `84048125843e18c02f665614b9b5e7e777205c58` was pushed to `feat/proposal-system` and passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50716915719).
 
-- [ ] Implement draft submission, changes requested and linked revisions with immutable reviewed payloads.
-- [ ] Implement manual or fixed test proposals.
-- [ ] Implement proposal comparison.
-- [ ] Preserve source references.
+The full suite passed 135 tests at 97% application line coverage on disposable PostgreSQL. Ruff lint and formatting, strict mypy, Alembic parity, and locked package installation and compatibility passed. Queued draft-edit and submission requests preserved the reviewed payload. Official writes made older proposals stale, and duplicate in-flight creation produced only one synthetic source and proposal. Submission revalidated assignee eligibility even when membership revocation left the official project version unchanged.
+
+The live Uvicorn demo created, validated and submitted a fixture using a pinned synthetic Authentication blocker note. The proposal entered review at base version 7. The diff showed the hypothetical blocked status and the Checkout and Quality Assurance paths. Official Authentication stayed `todo`, and project version 7 and both committed dependency edges were preserved. Manager decisions and official application belong to Milestone 2.4.
 
 ### Milestone 2.4: Approval system
 
@@ -415,8 +417,8 @@ Completion gate: Validated application release with reproducible setup, security
 | FR-06 | AI-assisted project planning | NOT STARTED | NOT RUN |
 | FR-07 | Blocker reporting | NOT STARTED | NOT RUN |
 | FR-08 | Dependency impact analysis | Read-only engine and endpoint complete | PostgreSQL, API and algorithm checks passed |
-| FR-09 | Evidence and document management | NOT STARTED | NOT RUN |
-| FR-10 | Proposal and approval management | NOT STARTED | NOT RUN |
+| FR-09 | Evidence and document management | Synthetic versioned evidence and citations complete for 2.3 | Scope, excerpt and history tests passed |
+| FR-10 | Proposal and approval management | Proposals through immutable review submission complete | Lifecycle, simulation and concurrency checks passed |
 | FR-11 | Audit logging | NOT STARTED | NOT RUN |
 | FR-12 | Project dashboard | NOT STARTED | NOT RUN |
 | FR-13 | AI failure handling | NOT STARTED | NOT RUN |
@@ -566,7 +568,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Complete and verify Milestone 2.3 on `feat/proposal-system`. Milestone 2.4 requires separate owner approval.
+Review the Milestone 2.3 pull request and its CI on `feat/proposal-system`. Milestone 2.4 requires separate owner approval.
 
 ## 20. Completion and authorization rules
 

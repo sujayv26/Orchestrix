@@ -42,6 +42,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 - Added transactional cycle validation and audit history for versioned dependency creation and removal.
 - Added read-only downstream impact analysis with deterministic shortest paths, active task statuses, potential risk and a consistent project version.
 - Added deterministic topological ordering and a same-unit delay and slack calculation.
+- Added validated manual proposals, pinned synthetic evidence, deterministic comparisons, idempotent review submission, and linked draft refresh and revision.
 
 ### Changed
 
@@ -59,8 +60,8 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ## Project release status
 
-- Current stage: Phase 2, Milestone 2.2 — Dependency Analysis Engine.
-- Application implementation: Backend and database foundations, local authentication, workspace authorization, project and task management, dependency management, and read-only impact analysis.
+- Current stage: Phase 2, Milestone 2.3 — Structured Proposal System.
+- Application implementation: Backend and database foundations, local authentication, workspace authorization, project and task management, dependency analysis, and structured proposal review submission.
 - Published application releases: None.
 - Deployment status: Not deployed.
 - Measured performance benchmarks: Not available.

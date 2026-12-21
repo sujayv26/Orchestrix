@@ -8,9 +8,9 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Phase 2, Milestone 2.2 — Dependency Analysis Engine.
+**Current stage:** Phase 2, Milestone 2.3 — Structured Proposal System.
 
-The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned project and task management, task dependencies, and read-only downstream impact analysis.
+The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned project and task management, dependency analysis, and structured proposals through human review submission.
 
 All features described below represent planned capabilities unless explicitly marked as implemented.
 
@@ -370,6 +370,25 @@ $impact.data | ConvertTo-Json -Depth 8
 ```
 
 The result lists each downstream task, its current status, and a shortest path explaining the dependency. Tasks with `todo` or `in_progress` status are marked as potentially at risk. Scheduling is reported as `not_assessed`. [Task impact API](docs/API_CONTRACT.md#task-impact-analysis)
+
+### Submit a synthetic blocker proposal
+
+Use an authenticated manager or contributor session in an editable demo project with Authentication → Checkout → Quality Assurance and an independent Marketing task. Set `$plan` to the project URL and `$authenticationId` to the UUID for the task named Authentication.
+
+```powershell
+$csrf = Invoke-RestMethod "$api/auth/csrf" -WebSession $demo
+$draftHeaders = @{ Origin = $origin; 'X-CSRF-Token' = $csrf.csrf_token; 'Idempotency-Key' = [guid]::NewGuid().ToString() }
+$body = @{ fixture = 'authentication_blocker'; task_id = $authenticationId } | ConvertTo-Json
+$draft = Invoke-RestMethod "$plan/proposals" -WebSession $demo -Headers $draftHeaders -Method Post -ContentType 'application/json' -Body $body
+$proposal = "$api/plans/$($draft.data.id)"
+$validated = Invoke-RestMethod "$proposal/validate" -WebSession $demo -Headers $draftHeaders -Method Post
+if ($validated.data.state -ne 'validated') { throw 'Review the proposal validation issues before submitting' }
+Invoke-RestMethod "$proposal/diff" -WebSession $demo | ConvertTo-Json -Depth 12
+$draftHeaders['Idempotency-Key'] = [guid]::NewGuid().ToString()
+Invoke-RestMethod "$proposal/submit" -WebSession $demo -Headers $draftHeaders -Method Post
+```
+
+The submitted draft retains its synthetic report, base project version and comparison. Checkout and Quality Assurance appear as downstream risks. Authentication keeps its official status. [Proposal API](docs/API_CONTRACT.md#12-proposal-management-endpoints)
 
 ### Backend checks
 
