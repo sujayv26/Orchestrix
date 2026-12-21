@@ -1,0 +1,61 @@
+{% macro date(value) -%}
+  {% if value %}<time datetime="{{ value.isoformat() }}">{{ value.strftime('%d %b %Y, %H:%M %Z') }}</time>{% else %}—{% endif %}
+{%- endmacro %}
+
+{% macro state(value) -%}
+  <span class="state" data-state="{{ value }}">{{ value | replace('_', ' ') | capitalize }}</span>
+{%- endmacro %}
+
+{% macro next_page(url) -%}
+  {% if url %}<nav aria-label="Pagination" class="pagination"><a class="button secondary" href="{{ url }}">Next page <span aria-hidden="true">→</span></a></nav>{% endif %}
+{%- endmacro %}
+
+{% macro values(before, after, before_label='Before', after_label='After', changes_only=false) -%}
+  {% set before = before or {} %}
+  {% set after = after or {} %}
+  {% if before or after %}
+    <div class="table-wrap" tabindex="0" role="region" aria-label="{{ before_label }} and {{ after_label }} values">
+      <table class="values">
+        <thead><tr><th scope="col">Field</th><th scope="col">{{ before_label }}</th><th scope="col">{{ after_label }}</th></tr></thead>
+        <tbody>
+          {% set fields = (before.keys() | list + after.keys() | list) | unique | sort %}
+          {% for field in fields if not changes_only or before.get(field) != after.get(field) %}
+            <tr>
+              <th scope="row">{{ field | replace('_', ' ') | capitalize }}</th>
+              <td>{{ before[field] if before.get(field) is not none else '—' }}</td>
+              <td>{{ after[field] if after.get(field) is not none else '—' }}</td>
+            </tr>
+          {% else %}<tr><td colspan="3">No field values changed.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% endif %}
+{%- endmacro %}
+
+{% macro impact(result) -%}
+  <section class="panel">
+    <div class="section-heading">
+      <div><h2>Downstream impact</h2><p class="muted">{{ result.starting_task.title }} · Plan version {{ result.project_version }}</p></div>
+      {{ state(result.starting_task.status) }}
+    </div>
+    <p>{{ result.downstream_count }} downstream task{% if result.downstream_count != 1 %}s{% endif %} · {{ result.potentially_at_risk_count }} potentially at risk</p>
+    {% if result.affected_tasks %}
+      <ul class="record-list">
+        {% for task in result.affected_tasks %}
+          <li>
+            <div class="record-line"><strong>{{ task.title }}</strong>
+              <span class="muted">Execution {{ state(task.status) }}</span>
+              <span class="risk">{{ 'Potential risk' if task.risk == 'potential' else 'Structural only' }}</span>
+            </div>
+            <p class="path"><span class="sr-only">Dependency path</span>{{ task.dependency_path | map(attribute='title') | join(' → ') }}</p>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}<p class="muted">No downstream dependencies.</p>{% endif %}
+    <p><strong>Schedule assessment</strong> · {{ result.schedule_assessment.status | replace('_', ' ') }}</p>
+    {% if result.assumptions %}
+      <ul class="assumptions">{% for assumption in result.assumptions %}<li>{{ assumption }}</li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+{%- endmacro %}

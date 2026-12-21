@@ -1,0 +1,60 @@
+{% extends "project.html" %}
+{% from "components.html" import date, next_page, state %}
+{% block project_main %}
+  {% if project.description %}<p>{{ project.description }}</p>{% endif %}
+  {% if counts %}
+    <dl class="metrics" aria-label="Active task counts">
+      <div><dt>Active tasks</dt><dd>{{ counts.total_active_tasks }}</dd></div>
+      <div><dt>To do</dt><dd>{{ counts.todo }}</dd></div>
+      <div><dt>In progress</dt><dd>{{ counts.in_progress }}</dd></div>
+      <div><dt>Blocked</dt><dd>{{ counts.blocked }}</dd></div>
+      <div><dt>Completed</dt><dd>{{ counts.completed }}</dd></div>
+      <div><dt>Cancelled</dt><dd>{{ counts.cancelled }}</dd></div>
+    </dl>
+  {% endif %}
+  <section class="panel">
+    <div class="section-heading">
+      <div><h2>Official tasks</h2><p class="muted">Task list at plan version {{ task_version }}</p></div>
+      {% if not project.archived_at %}
+        <a class="button secondary" href="/app/projects/{{ project.id }}{% if not include_archived %}?include_archived=true{% endif %}">
+          {{ 'Hide archived tasks' if include_archived else 'Include archived tasks' }}
+        </a>
+      {% endif %}
+    </div>
+    {% if tasks %}
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Official tasks table"><table>
+        <thead><tr>
+          <th scope="col">Task</th><th scope="col">Execution</th><th scope="col">Priority</th>
+          <th scope="col">Assignee</th><th scope="col">Start</th><th scope="col">Due</th><th scope="col">Estimate</th>
+        </tr></thead>
+        <tbody>
+          {% for task in tasks %}
+            <tr>
+              <th scope="row">
+                {% if not task.archived_at and not project.archived_at %}<a href="/app/projects/{{ project.id }}/dependencies?task={{ task.id }}">{{ task.title }}</a>{% else %}{{ task.title }}{% endif %}
+                {% if task.archived_at %}<span class="muted">Archived</span>{% endif %}
+              </th>
+              <td>{{ state(task.status) }}</td><td>{{ task.priority | capitalize }}</td>
+              <td>{% if task.assigned_to == actor.id %}{{ actor.full_name }}{% elif task.assigned_to %}<span class="identifier">{{ task.assigned_to }}</span>{% else %}Unassigned{% endif %}</td>
+              <td>{{ date(task.start_at) }}</td><td>{{ date(task.due_at) }}</td>
+              <td>{% if task.duration_minutes is not none %}{{ task.duration_minutes }} min{% else %}—{% endif %}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}<p class="muted">No tasks on this page.</p>{% endif %}
+    {{ next_page(next_url) }}
+  </section>
+  {% if fixture and role != 'viewer' and not project.archived_at %}
+    <section class="panel">
+      <div class="section-heading">
+        <div><h2>Synthetic blocker demonstration</h2><p class="muted">Draft a proposal to mark Authentication blocked, with a synthetic source attached.</p></div>
+        <form method="post" action="/api/v1/projects/{{ project.id }}/proposals" data-action="fixture" data-key="{{ fixture_key }}">
+          <input type="hidden" name="fixture" value="authentication_blocker">
+          <input type="hidden" name="task_id" value="{{ fixture.id }}">
+          <button class="primary" type="submit">Create demo proposal</button>
+        </form>
+      </div>
+    </section>
+  {% endif %}
+{% endblock %}

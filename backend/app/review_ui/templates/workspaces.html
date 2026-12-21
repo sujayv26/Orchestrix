@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "components.html" import next_page %}
+{% block title %}Workspaces · Orchestrix{% endblock %}
+{% block main %}
+  <h1>Your workspaces</h1>
+  {% if workspaces %}
+    <ul class="card-grid">
+      {% for access in workspaces %}
+        <li class="panel selectable">
+          <h2><a href="/app/workspaces/{{ access.workspace.id }}">{{ access.workspace.name }}</a></h2>
+          <p class="muted">{{ access.membership.role | capitalize }}</p>
+          {% if access.workspace.description %}<p>{{ access.workspace.description }}</p>{% endif %}
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}<p class="panel muted">You have no accessible workspaces.</p>{% endif %}
+  {{ next_page(next_url) }}
+{% endblock %}

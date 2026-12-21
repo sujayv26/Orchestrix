@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 2 — Dependency engine and approvals.
-- Current milestone: Milestone 2.4 — Human-in-the-Loop Approval (REVIEW REQUIRED).
-- Application implementation: Phase 1 and Milestones 2.1 through 2.3 are complete. Milestone 2.4 is implemented on its feature branch.
+- Current milestone: Milestone 2.5 — Audit History and Review Interface (REVIEW REQUIRED).
+- Application implementation: Phase 1 and Milestones 2.1 through 2.4 are complete. Milestone 2.5 is implemented on its feature branch.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -249,20 +249,25 @@ The locked Linux suite passed 162 tests at 97% application line coverage on disp
 
 A live Uvicorn run with synthetic data approved Authentication at version 7. Version 8 retained the two dependency edges, Checkout and Quality Assurance stayed `todo` with potential structural risk, and Marketing was unaffected. An authorized retry returned the same decision and applied audit UUIDs, including after a later manual edit. The live run verified rejection, requests for changes, a linked revision, and HTTP 409 for stale approval followed by a refresh.
 
-Known limitations include synthetic fixture evidence, a conservative fresh-review requirement for material evidence changes and legacy reviews without snapshots, and a downgrade guard once decisions exist. The review UI and Milestone 2.5 remain gated on owner approval.
+Known limitations include synthetic fixture evidence, a conservative fresh-review requirement for material evidence changes and legacy reviews without snapshots, and a downgrade guard once decisions exist.
+
+The owner approved Milestone 2.4. [PR #8](https://github.com/sujayv26/Orchestrix/pull/8) merged as `265bb0ec5bb0f3506c5151498e9d7100b647db24`, preserving `f66542fd867e94f0fe4cdf317e72b405388bed29`. Local and remote `main` were verified at the merge. [Pull request CI](https://github.com/sujayv26/Orchestrix/actions/runs/50760113687) · [Branch CI](https://github.com/sujayv26/Orchestrix/actions/runs/50759961214) · [Post-merge CI](https://github.com/sujayv26/Orchestrix/actions/runs/50761477494)
 
 ### Milestone 2.5: Review and audit
 
-- [ ] Implement audit history.
-- [ ] Implement basic project review interface.
-- [ ] Display affected tasks.
-- [ ] Display proposal differences.
-- [ ] Display supporting evidence.
+- [x] Implement manager-only audit history and filters.
+- [x] Implement the authenticated Jinja2 project review interface.
+- [x] Display official tasks, dependency paths and calculated downstream risk.
+- [x] Display proposal differences, decisions and authorized pinned evidence.
+- [x] Integrate approval, rejection, requests for changes, linked revisions and stale refresh.
+- [x] Provision opt-in synthetic demo login credentials and reproducible evidence.
+- [x] Verify the complete deterministic approval workflow in a live browser.
 
-- [ ] Use reproducible evidence fixtures in Phase 2; use real sources in Phase 3.
-- [ ] Verify complete deterministic approval workflow.
+The presentation layer shares existing authorization and read services. Same-origin actions go through the existing REST workflows and project locks. The PostgreSQL schema remains at `20261221_0006`. On PostgreSQL 17.12, the full suite passed 168 tests with 97% application line coverage. Ruff lint and formatting, strict mypy, Alembic schema parity and locked package checks passed.
 
-Completion gate: Dependency calculations, human approvals, transaction consistency and audit requirements pass mandatory tests.
+The live Uvicorn and Chromium walkthrough signed in as synthetic manager, contributor and viewer accounts. Authentication moved from `todo` to `blocked` on approval, while Checkout and Quality Assurance remained `todo` and Marketing stayed unaffected. The plan advanced from version 1 to 2. A retry returned the same applied audit event, and the manager found it through the audit filter. Rejection, requested changes, linked revision, stale refresh, viewer restrictions, workspace isolation and logout passed. Keyboard checks and five axe-core scans passed, including the 390-pixel review layout. [Desktop review](assets/review-desktop.png) · [Mobile review](assets/review-mobile.png)
+
+The initial review interface uses a textual dependency view and a JSON editor for linked revisions. It uses synthetic evidence and leaves broader ingestion and the React frontend to Phase 3. Review of this milestone and final acceptance of Phase 2 require owner approval.
 
 ## 8. Phase 3 — AI, retrieval and frontend
 
@@ -429,7 +434,7 @@ Completion gate: Validated application release with reproducible setup, security
 | FR-09 | Evidence and document management | Synthetic versioned evidence and citations complete for 2.3 | Scope, excerpt and history tests passed |
 | FR-10 | Proposal and approval management | Manager decisions and transactional application implemented | PostgreSQL lifecycle, authorization and concurrency checks passed |
 | FR-11 | Audit logging | Manager-only approval and plan audit API implemented | Atomicity, uniqueness and audit values verified |
-| FR-12 | Project dashboard | NOT STARTED | NOT RUN |
+| FR-12 | Project dashboard | Basic authorized browser overview implemented | PostgreSQL interface tests passed |
 | FR-13 | AI failure handling | NOT STARTED | NOT RUN |
 
 Requirement identifiers and descriptions match the current PRD.
@@ -449,7 +454,7 @@ Update this table when approved functional requirements change.
 | AI evaluation | NOT RUN |
 | RAG evaluation | NOT RUN |
 | Frontend tests | NOT RUN |
-| End-to-end tests | PASSED for the live Uvicorn approval walkthrough |
+| End-to-end tests | PASSED for the live Uvicorn and Chromium review walkthrough |
 | Performance tests | NOT RUN |
 | Deployment smoke tests | NOT RUN |
 | Backup and restoration checks | NOT RUN |
@@ -460,7 +465,7 @@ Do not change NOT RUN to PASSED without observing actual test execution.
 
 | Metric | Actual result |
 |---|---|
-| Backend test coverage | 97% application line coverage across 162 passing tests |
+| Backend test coverage | 97% application line coverage across 168 passing tests |
 | Dependency accuracy | Not measured |
 | Retrieval Recall@5 | Not measured |
 | AI grounding rate | Not measured |
@@ -523,9 +528,9 @@ Record resolution and supporting evidence before closing blockers.
 
 - Repository initialization: Initialized locally in Orchestrix.build.
 - Authorized remote: https://github.com/sujayv26/Orchestrix.git.
-- Current development branch: feat/proposal-approval.
+- Current development branch: feat/review-interface.
 - Initial commit and push: Verified on origin/main at `38360162daa642d9516819fcbef97386cc3bf6b7`.
-- Pull requests: Phase 1 PRs #1 through #4 and Phase 2 PRs #5 through #7 are merged.
+- Pull requests: Phase 1 PRs #1 through #4 and Phase 2 PRs #5 through #8 are merged.
 - Release tags: None verified.
 
 Inspect repository state before modifying these values.
@@ -577,7 +582,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the Milestone 2.4 pull request from `feat/proposal-approval`. The merge and Milestone 2.5 require separate owner approval.
+Review the Milestone 2.5 pull request from `feat/review-interface`. The merge and Phase 3 require separate owner approval.
 
 ## 20. Completion and authorization rules
 

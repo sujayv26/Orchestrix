@@ -18,6 +18,7 @@ _FIXTURE_CONTENT = (
     "[Synthetic demo fixture] Authentication is reported blocked while the integration "
     "configuration is being reviewed. The report contains no verified delay estimate."
 )
+_FIXTURE_SOURCE = "orchestrix:fixture:authentication_blocker"
 
 
 def blocker_fixture(db: Session, project: Project, actor: UUID, task_id: UUID) -> ProposalContent:
@@ -29,6 +30,7 @@ def blocker_fixture(db: Session, project: Project, actor: UUID, task_id: UUID) -
         project_id=project.id,
         title="Synthetic authentication blocker",
         source_type="blocker_report",
+        external_source_id=_FIXTURE_SOURCE,
         created_by=actor,
     )
     db.add(document)
@@ -116,6 +118,11 @@ def visible_sources(db: Session, proposal: Proposal) -> tuple[list[SourceView], 
                 document_title=document.title,
                 version=version.version,
                 excerpt=excerpt,
+                source_type=document.source_type,
+                is_synthetic=document.external_source_id == _FIXTURE_SOURCE
+                or (
+                    document.source_type == "blocker_report" and version.content == _FIXTURE_CONTENT
+                ),
             )
         )
     return sources, unavailable_required

@@ -149,22 +149,10 @@ def list_workspaces(
     after: UUID | None = None,
     limit: Limit = 50,
 ) -> list[WorkspaceView]:
-    query = (
-        select(Workspace, Membership)
-        .join(Membership, Membership.workspace_id == Workspace.id)
-        .join(User, User.id == Membership.user_id)
-        .where(
-            Membership.user_id == actor.id,
-            Membership.revoked_at.is_(None),
-            Workspace.archived_at.is_(None),
-            User.is_active.is_(True),
-        )
-        .order_by(Workspace.id)
-        .limit(limit)
-    )
-    if after is not None:
-        query = query.where(Workspace.id > after)
-    return [_view(workspace, membership) for workspace, membership in db.execute(query)]
+    return [
+        _view(access.workspace, access.membership)
+        for access in workspaces.list_accessible_workspaces(db, actor.id, after, limit)
+    ]
 
 
 @router.get("/{workspace_id}")

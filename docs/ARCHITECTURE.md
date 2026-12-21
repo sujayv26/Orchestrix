@@ -82,6 +82,10 @@ The frontend communicates with the backend through REST APIs.
 
 Frontend permission checks improve usability but must never replace backend authorization.
 
+Milestone 2.5 mounts a server-rendered review interface under `/app`. FastAPI pages reuse the session dependency and the same read services as the REST endpoints. Proposal detail, frozen comparison, evidence and the permitted decision are read in one PostgreSQL snapshot. The reviewer and project-authorized proposal owner can see review feedback. Only managers can query project-wide audit history. Jinja escapes HTML content, and the client renders API feedback with text operations. The server sends a same-origin content policy and disables caching of authenticated pages.
+
+Browser mutations call the existing `/api/v1` JSON endpoints with the session-bound CSRF token. Manager decisions preserve the existing project-version checks and transaction boundary. This presentation layer uses the existing database revision `20261221_0006`.
+
 ## 5. API layer
 
 The FastAPI API layer is responsible for:

@@ -20,6 +20,8 @@ The interface must prioritize clarity, usability, accessibility and explainabili
 
 ## 3. Frontend technologies
 
+Milestone 2.5 serves a basic review interface under `/app` with FastAPI, Jinja2 templates, reusable CSS and a small same-origin JavaScript client. The client uses the existing session and CSRF endpoints and submits decisions to the existing proposal APIs. The approved Phase 3 frontend stack follows.
+
 - React.
 - TypeScript.
 - Vite.
@@ -462,6 +464,12 @@ Support filtering and pagination.
 Project audit history is read-only and visible only to authorized managers in the MVP. Use documented date, action, actor and proposal filters. Operational security logs are outside this interface.
 
 Sensitive information must not be exposed through raw audit metadata.
+
+### Milestone 2.5 behavior
+
+The workspace, project and review pages render real authorized data. The task table keeps execution status distinct from the dependency screen's potential risk labels. Dependency paths have a textual representation and identify the project version used in the calculation. The proposal queue filters by state. Review pages display the saved before-and-proposed values, original operation payload, pinned sources and any unavailable-evidence warning. A manager confirms approval with a labeled checkbox. Review actions show pending feedback and the verified outcome. A stale conflict disables decision controls and offers an eligible author or manager a linked refresh.
+
+The project audit view supports action, actor, proposal and timestamp filters with cursor pagination. It shows scoped identifiers and safe before-and-after values from the shared audit service. Wide tables are scrollable and can receive keyboard focus. Layouts stack on narrow screens. [Startup and demonstration](../README.md#browser-review-demo)
 
 ## 23. Enhanced AI question-answering screen
 

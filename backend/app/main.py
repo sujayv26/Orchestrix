@@ -14,6 +14,7 @@ from app.api.router import business_router
 from app.core.config import Settings
 from app.core.database import Database
 from app.core.logging import application_logging, logger
+from app.review import mount_review
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -60,4 +61,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.middleware("http")(log_request)
     application.include_router(operational_router)
     application.include_router(business_router)
+    mount_review(application)
     return application
