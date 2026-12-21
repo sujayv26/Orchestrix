@@ -15,6 +15,7 @@ from app.proposals.requests import RequestOperation
 from app.proposals.schemas import (
     BlockerFixture,
     Comparison,
+    DecisionView,
     DraftPatch,
     ManualDraft,
     ProposalContent,
@@ -24,6 +25,7 @@ from app.proposals.schemas import (
     ProposalSummary,
     ProposalType,
     ProposalView,
+    SourceView,
     ValidationIssue,
     operation_list,
 )
@@ -307,36 +309,68 @@ def _save_comparison(
     proposal.validation_issues = [issue.model_dump() for issue in issues]
 
 
+def _review_diff(
+    db: Session,
+    project: Project,
+    proposal: Proposal,
+    visible_evidence: tuple[list[SourceView], int] | None = None,
+) -> ProposalDiff:
+    state = _state(proposal, project)
+    historical = proposal.entered_review_at is not None or state == ProposalState.STALE
+    if historical:
+        comparison = (
+            Comparison.model_validate(proposal.comparison)
+            if proposal.comparison is not None
+            else None
+        )
+        issues = [ValidationIssue.model_validate(issue) for issue in proposal.validation_issues]
+    else:
+        comparison, issues = _compare(db, project, proposal)
+    sources, unavailable = (
+        evidence.visible_sources(db, proposal) if visible_evidence is None else visible_evidence
+    )
+    return ProposalDiff(
+        proposal_id=proposal.id,
+        state=state,
+        base_version=proposal.base_version,
+        project_version=project.version,
+        historical=historical,
+        comparison=comparison,
+        sources=sources,
+        unavailable_required_sources=unavailable,
+        validation_issues=issues,
+    )
+
+
 def compare(db: Session, proposal_id: UUID, actor: UUID) -> PlanResult[ProposalDiff]:
     with db.begin():
         db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
         project, manager = _project(db, _project_id(db, proposal_id), actor, lock=False)
         proposal = _proposal(db, project, proposal_id, actor, manager, edit=False)
-        state = _state(proposal, project)
-        historical = proposal.entered_review_at is not None or state == ProposalState.STALE
-        if historical:
-            comparison = (
-                Comparison.model_validate(proposal.comparison)
-                if proposal.comparison is not None
-                else None
-            )
-            issues = [ValidationIssue.model_validate(issue) for issue in proposal.validation_issues]
-        else:
-            comparison, issues = _compare(db, project, proposal)
-        sources, unavailable = evidence.visible_sources(db, proposal)
         return PlanResult(
-            data=ProposalDiff(
-                proposal_id=proposal.id,
-                state=state,
-                base_version=proposal.base_version,
-                project_version=project.version,
-                historical=historical,
-                comparison=comparison,
-                sources=sources,
-                unavailable_required_sources=unavailable,
-                validation_issues=issues,
-            ),
+            data=_review_diff(db, project, proposal),
             meta=VersionMeta(project_version=project.version),
+        )
+
+
+def read_review(
+    db: Session, proposal_id: UUID, actor: UUID
+) -> tuple[ProposalView, ProposalDiff, DecisionView | None]:
+    """Render the payload, comparison, and permitted decision from one authorized snapshot."""
+    with db.begin():
+        db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+        project, manager = _project(db, _project_id(db, proposal_id), actor, lock=False)
+        proposal = _proposal(db, project, proposal_id, actor, manager, edit=False)
+        view = proposal_result(db, project, proposal).data
+        decision = (
+            repository.review_decision(db, proposal)
+            if manager or view.created_by == actor
+            else None
+        )
+        return (
+            view,
+            _review_diff(db, project, proposal, (view.sources, view.unavailable_required_sources)),
+            DecisionView.model_validate(decision) if decision is not None else None,
         )
 
 

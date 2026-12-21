@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}{{ project.name }} · Orchestrix{% endblock %}
+{% block main %}
+  <nav aria-label="Breadcrumb" class="breadcrumb">
+    <a href="/app/workspaces">Workspaces</a><span aria-hidden="true">/</span>
+    <a href="/app/workspaces/{{ project.workspace_id }}">{{ workspace_name }}</a>
+  </nav>
+  <div class="page-heading">
+    <div><h1>{{ project.name }}</h1>
+      <p class="muted">{{ project.status | replace('_', ' ') | capitalize }} · {{ role | capitalize }}{% if project.archived_at %} · Archived{% endif %}</p>
+    </div>
+    <p class="version">Plan version <strong data-current-version>{{ diff.project_version if diff is defined else project.version }}</strong></p>
+  </div>
+  <nav class="tabs" aria-label="Project pages">
+    <a href="/app/projects/{{ project.id }}{% if project.archived_at %}?include_archived=true{% endif %}" {% if tab == 'overview' %}aria-current="page"{% endif %}>Overview</a>
+    {% if not project.archived_at %}<a href="/app/projects/{{ project.id }}/dependencies" {% if tab == 'dependencies' %}aria-current="page"{% endif %}>Dependencies</a>{% endif %}
+    {% if role != 'viewer' %}<a href="/app/projects/{{ project.id }}/proposals" {% if tab == 'proposals' %}aria-current="page"{% endif %}>Proposals</a>{% endif %}
+    {% if role == 'manager' %}<a href="/app/projects/{{ project.id }}/audit" {% if tab == 'audit' %}aria-current="page"{% endif %}>Audit history</a>{% endif %}
+  </nav>
+  {% block project_main %}{% endblock %}
+{% endblock %}

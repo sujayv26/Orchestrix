@@ -31,6 +31,27 @@ class WorkspaceAccess:
     membership: Membership
 
 
+def list_accessible_workspaces(
+    db: Session, actor_id: UUID, after: UUID | None, limit: int
+) -> list[WorkspaceAccess]:
+    query = (
+        select(Workspace, Membership)
+        .join(Membership, Membership.workspace_id == Workspace.id)
+        .join(User, User.id == Membership.user_id)
+        .where(
+            Membership.user_id == actor_id,
+            Membership.revoked_at.is_(None),
+            Workspace.archived_at.is_(None),
+            User.is_active.is_(True),
+        )
+        .order_by(Workspace.id)
+        .limit(limit)
+    )
+    if after is not None:
+        query = query.where(Workspace.id > after)
+    return [WorkspaceAccess(workspace, membership) for workspace, membership in db.execute(query)]
+
+
 def require_workspace(
     db: Session,
     workspace_id: UUID,

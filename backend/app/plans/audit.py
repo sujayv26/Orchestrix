@@ -65,6 +65,7 @@ _AUDIT_FIELDS = frozenset(
 class AuditQuery(ListQuery):
     action: Annotated[str, Field(min_length=1, max_length=50)] | None = None
     actor_id: UUID | None = None
+    proposal_id: UUID | None = None
     from_at: AwareDatetime | None = Field(default=None, alias="from")
     to_at: AwareDatetime | None = Field(default=None, alias="to")
 
@@ -178,6 +179,15 @@ def list_audit(
             statement = statement.where(WorkspaceAuditEvent.action == filters.action)
         if filters.actor_id is not None:
             statement = statement.where(WorkspaceAuditEvent.actor_id == filters.actor_id)
+        if filters.proposal_id is not None:
+            statement = statement.where(
+                (WorkspaceAuditEvent.proposal_id == filters.proposal_id)
+                | (
+                    WorkspaceAuditEvent.proposal_id.is_(None)
+                    & WorkspaceAuditEvent.action.startswith("proposal.")
+                    & (WorkspaceAuditEvent.entity_id == filters.proposal_id)
+                )
+            )
         if filters.from_at is not None:
             statement = statement.where(WorkspaceAuditEvent.created_at >= filters.from_at)
         if filters.to_at is not None:

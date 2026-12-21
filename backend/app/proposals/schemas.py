@@ -176,6 +176,8 @@ class SourceView(SourceInput):
     document_title: str
     version: int
     excerpt: str | None
+    source_type: str
+    is_synthetic: bool
 
 
 class ValidationIssue(BaseModel):

@@ -1,0 +1,148 @@
+{% extends "project.html" %}
+{% from "components.html" import date, impact as show_impact, state, values %}
+{% block project_main %}
+  <p class="breadcrumb"><a href="/app/projects/{{ project.id }}/proposals">Proposal queue</a>
+    {% if proposal.predecessor_proposal_id %}<span aria-hidden="true">/</span><a href="/app/proposals/{{ proposal.predecessor_proposal_id }}">Earlier revision</a>{% endif %}
+  </p>
+  <div class="review-grid">
+    <div>
+      <section class="panel">
+        <div class="section-heading"><h2>{{ proposal.title }}</h2><span id="proposal-state">{{ state(proposal.state) }}</span></div>
+        <p>{{ proposal.summary }}</p>
+        <dl class="metadata">
+          <div><dt>Type</dt><dd>{{ proposal.proposal_type | replace('_', ' ') | capitalize }}</dd></div>
+          <div><dt>Creator</dt><dd>{% if proposal.created_by == actor.id %}{{ actor.full_name }}{% else %}<span class="identifier">{{ proposal.created_by }}</span>{% endif %}</dd></div>
+          <div><dt>Reviewed base</dt><dd>{{ proposal.base_version }}</dd></div>
+          <div><dt>Current plan</dt><dd data-current-version>{{ diff.project_version }}</dd></div>
+          <div><dt>Created</dt><dd>{{ date(proposal.created_at) }}</dd></div>
+          <div><dt>Submitted</dt><dd>{{ date(proposal.entered_review_at) }}</dd></div>
+          {% if proposal.applied_version %}<div><dt>Applied version</dt><dd>{{ proposal.applied_version }}</dd></div>{% endif %}
+        </dl>
+        {% if proposal.state == 'stale' %}
+          <p class="notice warning">This review is stale. The project or its required evidence changed. Open a linked draft to validate and submit against the current plan.</p>
+        {% endif %}
+        {% if diff.validation_issues %}
+          <h3>Validation issues</h3>
+          <ul>{% for issue in diff.validation_issues %}<li>{{ issue.code | replace('_', ' ') | lower }}{% if issue.operation_index is not none %} · Operation {{ issue.operation_index + 1 }}{% endif %}</li>{% endfor %}</ul>
+        {% endif %}
+      </section>
+      <section class="panel">
+        <h2>{{ 'Reviewed comparison' if diff.historical else 'Proposed comparison' }}</h2>
+        {% if diff.historical %}
+          <p class="muted">The before values come from the saved comparison at plan version {{ diff.base_version }}. See <a href="/app/projects/{{ project.id }}{% if project.archived_at %}?include_archived=true{% endif %}">official tasks</a> for the current plan.</p>
+        {% else %}<p class="muted">Proposed values are hypothetical until a manager applies the proposal.</p>{% endif %}
+        {% if diff.comparison %}
+          {% for change in diff.comparison.differences %}
+            {% set task_title = (change.after or {}).get('title') or (change.before or {}).get('title') %}
+            <h3>{{ loop.index }}. {{ change.operation | replace('_', ' ') | capitalize }}{% if task_title %} · {{ task_title }}{% endif %}</h3>
+            {{ values(change.before, change.after, 'Before review' if diff.historical else 'Current', 'Proposed', changes_only=true) }}
+          {% endfor %}
+          <ul class="assumptions">{% for assumption in diff.comparison.assumptions %}<li>{{ assumption }}</li>{% endfor %}</ul>
+        {% else %}<p class="muted">A comparison is unavailable for this revision.</p>{% endif %}
+        {% if proposal.operations %}
+          <details><summary>{{ 'Immutable operation payload' if proposal.entered_review_at else 'Draft operation payload' }}</summary>
+            <pre>{{ revision_payload.operations | tojson(indent=2) }}</pre>
+          </details>
+        {% endif %}
+      </section>
+      {% if diff.comparison and diff.comparison.impact %}
+        {{ show_impact(diff.comparison.impact) }}
+      {% else %}
+        <section class="panel"><h2>Downstream impact</h2><p class="muted">This comparison has no impact assessment. Schedule was not assessed.</p></section>
+      {% endif %}
+    </div>
+    <aside>
+      <section class="panel">
+        <h2>Supporting evidence</h2>
+        {% if diff.unavailable_required_sources %}
+          <p class="notice warning">Required evidence is unavailable. Approval is blocked.</p>
+        {% endif %}
+        {% for source in diff.sources %}
+          <article class="evidence">
+            <h3>{{ source.document_title }}</h3>
+            <p class="muted">{{ source.source_type | replace('_', ' ') | capitalize }} · Pinned version {{ source.version }}</p>
+            {% if source.is_synthetic %}<p class="state">Synthetic fixture</p>{% endif %}
+            <p class="identifier">{{ source.document_version_id }}</p>
+            {% if source.excerpt is not none %}<blockquote>{{ source.excerpt }}</blockquote>{% else %}<p class="muted">Whole version referenced. No excerpt was selected.</p>{% endif %}
+          </article>
+        {% else %}<p class="muted">No source excerpts are available for this revision.</p>{% endfor %}
+      </section>
+      {% if decision %}
+        <section class="panel">
+          <h2>Review decision</h2>
+          <p>{{ state(decision.decision) }} · {{ date(decision.created_at) }}</p>
+          <p>Reviewed version {{ decision.reviewed_project_version }}</p>
+          {% if role == 'manager' %}
+            <p class="muted">Reviewer <span class="identifier">{{ decision.decided_by }}</span></p>
+            <p class="muted">Decision <span class="identifier">{{ decision.id }}</span></p>
+            <p><a href="/app/projects/{{ project.id }}/audit?proposal_id={{ proposal.id }}">View proposal history</a></p>
+          {% endif %}
+          {% if decision.reason %}<p class="preserve">{{ decision.reason }}</p>{% endif %}
+        </section>
+      {% endif %}
+      {% if not project.archived_at %}
+        {% if role == 'manager' and proposal.state == 'in_review' %}
+          <section class="panel" id="decision-actions">
+            <h2>Decide this review</h2>
+            {% if not diff.unavailable_required_sources and diff.comparison %}
+              <form method="post" action="/api/v1/plans/{{ proposal.id }}/approve" class="stack"
+                    data-action="approve" data-version="{{ proposal.base_version }}">
+                <label class="checkbox"><input type="checkbox" name="confirm" required>
+                  I approve the reviewed changes at version {{ proposal.base_version }}.
+                </label>
+                <button type="submit" class="primary">Approve and apply</button>
+              </form>
+            {% endif %}
+            <details>
+              <summary>Reject</summary>
+              <form method="post" action="/api/v1/plans/{{ proposal.id }}/reject" class="stack" data-action="reject">
+                <label for="rejection">Rejection reason</label>
+                <textarea id="rejection" name="reason" maxlength="5000" rows="3" required></textarea>
+                <button type="submit" class="secondary">Reject proposal</button>
+              </form>
+            </details>
+            <details>
+              <summary>Request changes</summary>
+              <form method="post" action="/api/v1/plans/{{ proposal.id }}/request-changes" class="stack" data-action="request-changes">
+                <label for="changes">Requested changes</label>
+                <textarea id="changes" name="reason" maxlength="5000" rows="3" required></textarea>
+                <button type="submit" class="secondary">Send request</button>
+              </form>
+            </details>
+          </section>
+        {% endif %}
+        {% if can_edit and proposal.state in ['draft', 'validated', 'invalid'] and not proposal.entered_review_at %}
+          <section class="panel" id="draft-actions">
+            <h2>Prepare for review</h2>
+            <form method="post" action="/api/v1/plans/{{ proposal.id }}/validate" data-action="validate">
+              <button class="secondary" type="submit">Validate proposal</button>
+            </form>
+            <form method="post" action="/api/v1/plans/{{ proposal.id }}/submit" data-action="submit" data-key="{{ request_key }}" {% if proposal.state != 'validated' %}hidden{% endif %}>
+              <button class="primary" type="submit">Submit for review</button>
+            </form>
+          </section>
+        {% endif %}
+        {% if can_edit and proposal.state in ['stale', 'in_review'] %}
+          <section class="panel" id="refresh-action" {% if proposal.state != 'stale' %}hidden{% endif %}>
+            <h2>Refresh proposal</h2>
+            <p class="muted">Create a linked draft for the current plan.</p>
+            <form method="post" action="/api/v1/plans/{{ proposal.id }}/refresh" data-action="refresh" data-key="{{ request_key }}">
+              <button class="primary" type="submit">Create refreshed draft</button>
+            </form>
+          </section>
+        {% endif %}
+        {% if can_edit and proposal.state == 'changes_requested' %}
+          <section class="panel">
+            <h2>Create linked revision</h2>
+            <p class="muted">Edit the copied proposal fields and operations, then validate and submit the new draft.</p>
+            <form method="post" action="/api/v1/plans/{{ proposal.id }}/revisions" class="stack" data-action="revisions" data-key="{{ request_key }}">
+              <label for="revision-payload">Revision payload (JSON)</label>
+              <textarea id="revision-payload" name="payload" rows="12" spellcheck="false" required>{{ revision_payload | tojson(indent=2) }}</textarea>
+              <button type="submit" class="primary">Create linked draft</button>
+            </form>
+          </section>
+        {% endif %}
+      {% endif %}
+    </aside>
+  </div>
+{% endblock %}

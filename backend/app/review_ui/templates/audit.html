@@ -1,0 +1,46 @@
+{% extends "project.html" %}
+{% from "components.html" import date, next_page, values %}
+{% block project_main %}
+  <section class="panel">
+    <h2>Project audit history</h2>
+    <p class="muted">Project <span class="identifier">{{ project.id }}</span></p>
+    <form class="filters" action="/app/projects/{{ project.id }}/audit" method="get" data-filters>
+      <label>Action<input name="action" value="{{ filters.action or '' }}" placeholder="proposal.applied" maxlength="50"></label>
+      <label>Actor ID<input name="actor_id" value="{{ filters.actor_id or '' }}" maxlength="36"></label>
+      <label>Proposal ID<input name="proposal_id" value="{{ filters.proposal_id or '' }}" maxlength="36"></label>
+      <label>From (ISO 8601)<input name="from" value="{{ filters.from_at.isoformat() if filters.from_at else '' }}" placeholder="2026-12-21T00:00:00Z"></label>
+      <label>To (ISO 8601)<input name="to" value="{{ filters.to_at.isoformat() if filters.to_at else '' }}" placeholder="2026-12-21T23:59:59Z"></label>
+      <button class="secondary" type="submit">Apply filters</button>
+      <a href="/app/projects/{{ project.id }}/audit">Clear filters</a>
+    </form>
+    {% if events %}
+      <ul class="record-list">
+        {% for event in events %}
+          {% set proposal_id = event.proposal_id or (event.entity_id if event.action.startswith('proposal.') else none) %}
+          <li id="event-{{ event.id }}">
+            <div class="section-heading"><strong>{{ event.action }}</strong>{{ date(event.created_at) }}</div>
+            <dl class="metadata">
+              <div><dt>Actor</dt><dd>{% if event.actor_id == actor.id %}{{ actor.full_name }}{% else %}<span class="identifier">{{ event.actor_id }}</span>{% endif %}</dd></div>
+              <div><dt>Plan version</dt><dd>{{ event.project_version_before if event.project_version_before is not none else '—' }} → {{ event.project_version_after if event.project_version_after is not none else '—' }}</dd></div>
+              <div><dt>Related entity</dt><dd>{% if proposal_id %}<a class="identifier" href="/app/proposals/{{ proposal_id }}">{{ proposal_id }}</a>{% else %}<span class="identifier">{{ event.entity_id }}</span>{% endif %}</dd></div>
+              <div><dt>Audit event</dt><dd class="identifier">{{ event.id }}</dd></div>
+              {% if event.decision_id %}<div><dt>Review decision</dt><dd class="identifier">{{ event.decision_id }}</dd></div>{% endif %}
+            </dl>
+            {% if event.review_reason %}<p class="preserve">{{ event.review_reason }}</p>{% endif %}
+            {% if event.before or event.after or event.operations %}
+              <details><summary>Change details</summary>
+                {{ values(event.before, event.after) }}
+                {% for operation in event.operations or [] %}
+                  <h3>{{ operation.operation | replace('_', ' ') | capitalize }}</h3>
+                  <p class="identifier">{{ operation.entity_id }}</p>
+                  {{ values(operation.before, operation.after) }}
+                {% endfor %}
+              </details>
+            {% endif %}
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}<p class="muted">No audit events match these filters.</p>{% endif %}
+    {{ next_page(next_url) }}
+  </section>
+{% endblock %}

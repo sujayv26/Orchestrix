@@ -8,9 +8,11 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Phase 2, Milestone 2.4 — Human-in-the-Loop Approval.
+**Current stage:** Phase 2, Milestone 2.5 — Audit History and Review Interface.
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
+
+The [browser review interface](#browser-review-demo) reads authorized project data and supports the deterministic workflow from a synthetic blocker note through manager review and project audit history. It uses server-rendered Jinja2 pages and same-origin REST actions. The production-style React frontend belongs to Phase 3.
 
 All features described below represent planned capabilities unless explicitly marked as implemented.
 
@@ -293,7 +295,37 @@ docker exec orchestrix-backend-local uv run --no-sync python -m uvicorn app.main
 | [Swagger UI](http://127.0.0.1:8000/docs) | API documentation in the local environment |
 | [`GET /openapi.json`](http://127.0.0.1:8000/openapi.json) | Local OpenAPI schema |
 
-The future business API router reserves `/api/v1`. Settings use the `ORCHESTRIX_` prefix and can be set through the environment or `backend/.env`.
+The versioned business API uses `/api/v1`. Settings use the `ORCHESTRIX_` prefix and can be set through the environment or `backend/.env`.
+
+### Browser review demo
+
+Start the local PostgreSQL service and upgrade the database using the setup above. From `backend`, provision the synthetic workspace, project, tasks and sign-in accounts in an isolated development database.
+
+```powershell
+uv run --locked python -m app.seed --with-logins
+uv run --locked python -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+The seed command prints newly generated passwords for the demo manager, contributor and viewer. Keep them private. Repeating the seed preserves existing passwords and plan edits. The regular `app.seed` command leaves new identities credentialless. Use the same loopback origin as the environment template when opening the [sign-in page](http://127.0.0.1:8000/app/login). The template's loopback cookie setting is for local HTTP. Hosted environments use HTTPS and secure cookies. With the Linux container setup, run `app.seed --with-logins` through `docker exec orchestrix-backend-local uv run --no-sync python -m app.seed --with-logins`.
+
+| Interface route | Screen |
+|---|---|
+| `/app`, `/app/login` | Entry point and sign-in |
+| `/app/workspaces`, `/app/workspaces/{workspace_id}` | Workspace and project selection |
+| `/app/projects/{project_id}` | Official tasks, counts and plan version |
+| `/app/projects/{project_id}/dependencies` | Directed relationships and selected task impact |
+| `/app/projects/{project_id}/proposals`, `/app/proposals/{proposal_id}` | Proposal queue, review and linked drafts |
+| `/app/projects/{project_id}/audit` | Manager-only project audit history |
+
+1. Sign in as the demo contributor. Open **Workspace Alpha → Sample E-commerce** and select **Authentication** to inspect downstream paths to Checkout and Quality Assurance.
+2. From **Overview**, create the synthetic blocker proposal. Validate and submit it. Confirm that Authentication still shows `todo` in the official plan.
+3. Sign in as the demo manager, open **Proposals**, and review the frozen comparison and pinned evidence. Confirm and apply the proposal. Check that Authentication becomes blocked, Checkout and Quality Assurance retain their execution statuses, Marketing stays unaffected, and the plan version increases once.
+4. Open **Audit history** and filter by `proposal.applied`. Try a second demo proposal to exercise rejection or request changes, then create and submit a linked revision. To demonstrate staleness, submit another draft and make an official task edit with the REST API before approval. The stale review offers a linked refresh.
+5. Sign in as the viewer to inspect the official plan. Proposal review and audit access stay restricted. Workspace Beta is available only to its seeded member.
+
+The dependency screen uses text paths, and linked revisions use a structured JSON form. Evidence display is limited to authorized references and their cited excerpts. Actor and assignee identifiers are displayed where the available resource data has no authorized display name. The interface requires JavaScript for sign-in and review actions.
+
+Screenshots from the live synthetic walkthrough show the reviewed status change, pinned evidence, downstream paths and manager controls. [Desktop review](docs/assets/review-desktop.png) · [Mobile review](docs/assets/review-mobile.png)
 
 The application writes JSON operational logs with a server-generated correlation ID, route template, HTTP status and duration. The same ID is returned in `X-Correlation-ID`. API errors use the documented error envelope and omit credentials, rejected input and internal exception details. The local server command disables Uvicorn access logging to avoid recording full request URLs alongside those structured logs.
 

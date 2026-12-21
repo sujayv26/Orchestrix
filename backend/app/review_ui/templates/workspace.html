@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from "components.html" import next_page, state %}
+{% block title %}{{ name }} · Orchestrix{% endblock %}
+{% block main %}
+  <nav aria-label="Breadcrumb" class="breadcrumb"><a href="/app/workspaces">Workspaces</a></nav>
+  <h1>{{ name }}</h1>
+  <p class="muted">{{ role | capitalize }}</p>
+  <section aria-labelledby="projects-heading">
+    <h2 id="projects-heading">Projects</h2>
+    {% if projects %}
+      <ul class="card-grid">
+        {% for project in projects %}
+          <li class="panel selectable">
+            <h3><a href="/app/projects/{{ project.id }}{% if project.archived_at %}?include_archived=true{% endif %}">{{ project.name }}</a></h3>
+            <p>{{ state(project.status) }} <span class="muted">Plan version {{ project.version }}</span></p>
+          </li>
+        {% endfor %}
+      </ul>
+    {% else %}<p class="panel muted">There are no projects on this page.</p>{% endif %}
+  </section>
+  {{ next_page(next_url) }}
+{% endblock %}

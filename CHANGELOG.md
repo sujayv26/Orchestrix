@@ -46,11 +46,15 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 - Added manager approval, rejection and requests for changes, with transactional application of validated tasks and dependencies.
 - Added Alembic revision `20261221_0006` for persistent terminal decisions, frozen evidence snapshots and scoped project audit links.
 - Added approval replay, stale refresh after project or material evidence changes, temporary task ID resolution, and PostgreSQL concurrency and rollback tests.
+- Added authenticated server-rendered workspaces, project tasks, dependency impact, proposal review and manager-only audit history.
+- Added browser approval confirmation, rejection, requested changes, linked revision and stale refresh through the existing REST APIs.
+- Added optional synthetic demo sign-in accounts and available evidence provenance for proposal review.
 
 ### Changed
 
 - Aligned the planning baseline with the approved audit corrections for workspace administration, project versioning, proposal revisions, evidence lifecycle, MVP scope, validation coverage and release governance.
 - Extended application readiness to check PostgreSQL connectivity.
+- Extended project audit filters with a scoped proposal identifier and legacy proposal-event support.
 
 ### Fixed
 
@@ -63,8 +67,8 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ## Project release status
 
-- Current stage: Phase 2, Milestone 2.4 — Human-in-the-Loop Approval.
-- Application implementation: Backend and database foundations, local authentication, workspace authorization, project and task management, dependency analysis, and structured proposals with manager decisions and transactional application.
+- Current stage: Phase 2, Milestone 2.5 — Audit History and Review Interface.
+- Application implementation: Backend and database foundations, workspace authorization, project planning and dependency analysis, transactional human approvals, and a basic authenticated browser review interface.
 - Published application releases: None.
 - Deployment status: Not deployed.
 - Measured performance benchmarks: Not available.

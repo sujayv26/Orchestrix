@@ -1,0 +1,32 @@
+{% extends "project.html" %}
+{% from "components.html" import impact as show_impact, state %}
+{% block project_main %}
+  <section class="panel">
+    <div class="section-heading"><div><h2>Dependencies</h2><p class="muted">Prerequisite → dependent · Plan version {{ graph_version }}</p></div></div>
+    {% if graph.nodes %}
+      <form class="filters" method="get" action="/app/projects/{{ project.id }}/dependencies">
+        <label>Task to inspect
+          <select name="task" required>
+            <option value="" disabled {% if not impact %}selected{% endif %}>Select a task</option>
+            {% for node in graph.nodes | sort(attribute='title') %}
+              <option value="{{ node.id }}" {% if impact and node.id == impact.starting_task.id %}selected{% endif %}>{{ node.title }}</option>
+            {% endfor %}
+          </select>
+        </label>
+        <button type="submit" class="secondary">Inspect impact</button>
+      </form>
+      {% if graph.edges %}
+        <ul class="record-list">
+          {% for edge in graph.edges %}
+            <li class="record-line">
+              <a href="?task={{ edge.source }}">{{ nodes[edge.source].title }}</a>{{ state(nodes[edge.source].status) }}
+              <span aria-hidden="true">→</span><span class="sr-only">is a prerequisite for</span>
+              <a href="?task={{ edge.target }}">{{ nodes[edge.target].title }}</a>{{ state(nodes[edge.target].status) }}
+            </li>
+          {% endfor %}
+        </ul>
+      {% else %}<p class="muted">No active dependency relationships.</p>{% endif %}
+    {% else %}<p class="muted">There are no active tasks to inspect.</p>{% endif %}
+  </section>
+  {% if impact %}{{ show_impact(impact) }}{% endif %}
+{% endblock %}
