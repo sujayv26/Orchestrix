@@ -198,9 +198,9 @@ Constraints:
 - Both referenced tasks must belong to the same project.
 - Circular dependencies must be rejected through graph validation.
 
-Use composite foreign keys referencing tasks(project_id, id).
+PostgreSQL generates the UUID and timezone-aware creation timestamp. Restrictive foreign keys reference `projects(id)` and, for each endpoint, `tasks(project_id, id)`. The unique edge constraint doubles as the outgoing lookup index on `(project_id, prerequisite_task_id)`. A separate index supports incoming lookups on `(project_id, dependent_task_id)`.
 
-Cycle validation must be performed inside a concurrency-safe operation before dependency changes are committed.
+The database enforces identity, scope, uniqueness and distinct endpoints. Application writes must check task eligibility and graph acyclicity inside the shared project mutation transaction.
 
 ### 4.7 documents
 
@@ -607,7 +607,7 @@ Create indexes based on query requirements, including:
 - projects(workspace_id, status).
 - tasks(project_id, status).
 - tasks(project_id, assigned_to).
-- task_dependencies(project_id, prerequisite_task_id).
+- task_dependencies(project_id, prerequisite_task_id) via the unique edge index.
 - task_dependencies(project_id, dependent_task_id).
 - documents(workspace_id, project_id).
 - document_versions(document_id, version).
@@ -670,6 +670,8 @@ Use restrictive foreign key deletion for referenced memberships, official record
 - Document rollback and restoration procedures.
 
 Revision `20261220_0001` creates users, workspaces, memberships, projects and tasks. Its downgrade drops those tables and their data. Run the downgrade/re-upgrade check only on the scratch database created by the integration suite.
+
+Revision `20261221_0004` upgrades `20261220_0003` by creating `task_dependencies` and its indexes. It leaves existing rows intact. Downgrading removes the dependency table and its edges. The migration suite exercises that downgrade only in a disposable database.
 
 ## 12. Initial seed data
 

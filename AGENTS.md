@@ -114,13 +114,13 @@ Identify conflicts, explain their consequences and request clarification when im
 
 ## 7. Current development restriction
 
-The project owner approved Milestones 1.1 through 1.4. Phase 1, Milestone 1.5 — Project and Task Management is the authorized development milestone.
+The project owner approved completion of Phase 1. Phase 2, Milestone 2.1 — Dependency Management is the authorized development milestone.
 
-Work on `feat/project-task-management` under the standing feature-branch authorization. Scope covers project and task management, workspace-scoped permissions, versioned writes, assignment, manual audit history, basic summaries, tests and milestone documentation. Phase 2 requires separate owner approval.
+Work on `feat/dependency-management` under the standing feature-branch authorization. Scope covers task dependency persistence, authorized dependency and graph APIs, transactional cycle validation, project versions, audit history, synthetic fixtures, tests and milestone documentation. Milestone 2.2 requires separate owner approval.
 
 ## 8. Development phase control
 
-After Phase 1 is authorized:
+For authorized development:
 
 - Work on one approved milestone at a time.
 - Respect the development dependencies.

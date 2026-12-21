@@ -5,9 +5,9 @@
 - Project name: Orchestrix AI.
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
-- Current phase: Phase 1 — Backend foundation.
-- Current milestone: Milestone 1.5 — Project and task management.
-- Application implementation: Phase 1 backend requirements implemented and locally verified. Owner review and merge of the Milestone 1.5 pull request are pending.
+- Current phase: Phase 2 — Dependency engine and approvals.
+- Current milestone: Milestone 2.1 — Dependency management.
+- Application implementation: Phase 1 accepted and merged. Milestone 2.1 is authorized and in progress.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -61,8 +61,8 @@ Track content preparation separately from final owner approval.
 | Phase | Description | Status |
 |---|---|---|
 | Phase 0 | Pre-development planning | COMPLETED |
-| Phase 1 | Backend and database foundation | IN PROGRESS |
-| Phase 2 | Dependency engine and approval workflow | NOT STARTED |
+| Phase 1 | Backend and database foundation | COMPLETED |
+| Phase 2 | Dependency engine and approval workflow | IN PROGRESS |
 | Phase 3 | AI planning, retrieval and frontend | NOT STARTED |
 | Phase 4 | Optional integrations and reporting | NOT STARTED |
 | Phase 5 | Deployment and release | NOT STARTED |
@@ -169,20 +169,22 @@ The project increment verified 65 backend tests against PostgreSQL. Its focused 
 - [x] Verify deterministic cursors, task filters, summaries and manager-only manual audit history.
 - [x] Execute PostgreSQL API, rollback and concurrency integration tests.
 
-The full suite passed 71 tests at 96% application line coverage. PostgreSQL lock-contention cases verified competing project edits, competing task edits, archive versus task edit, and assignment versus revocation. Live Uvicorn verified authentication, creation of a project at version 1 and a task at version 2, stale-write rejection, summary counts and audit. Ruff lint and formatting, mypy, locked dependency compatibility and Alembic metadata checks passed. The database remains at revision `20261220_0003`. Phase 2 requires owner approval.
+The full suite passed 71 tests at 96% application line coverage. PostgreSQL lock-contention cases verified competing project edits, competing task edits, archive versus task edit, and assignment versus revocation. Live Uvicorn verified authentication, creation of a project at version 1 and a task at version 2, stale-write rejection, summary counts and audit. Ruff lint and formatting, mypy, locked dependency compatibility and Alembic metadata checks passed. Phase 1 ended at database revision `20261220_0003`.
 
-Completion gate: Backend, migrations, authentication, authorization and project management pass mandatory verification.
+The owner approved completion of Milestones 1.1, 1.2, 1.3, 1.4 and 1.5. The Phase 1 gate passed for application startup, fresh migration, authorized project and task management, and rejection of unauthenticated and cross-workspace operations. [PR #4 CI](https://github.com/sujayv26/Orchestrix/actions/runs/50647723718) independently passed 71 tests at 96% coverage, plus migration parity and static checks. The [PR #4 merge](https://github.com/sujayv26/Orchestrix/pull/4) preserved both feature commits. Merge commit `7d7f8f445d0bfad3b77d6262db1704c8eb1218ef` was verified on remote and local `main`.
 
 ## 7. Phase 2 — Dependency engine and approvals
 
 ### Milestone 2.1: Dependency management
 
-- [ ] Implement dependency persistence.
+- [x] Implement dependency persistence.
 - [ ] Implement dependency endpoints.
 - [ ] Reject self-dependencies.
 - [ ] Reject duplicate dependencies.
 - [ ] Reject cross-project dependencies.
 - [ ] Prevent dependency cycles.
+
+Revision `20261221_0004` adds the project-scoped directed edge table. The disposable PostgreSQL 17 suite passed 72 tests at 96% application line coverage. It verified fresh and previous-revision upgrades, preserved existing rows, downgrade and re-upgrade, schema parity, both lookup indexes, and rollback of invalid edge inserts. Ruff and mypy passed.
 
 ### Milestone 2.2: Deterministic graph analysis
 
@@ -487,9 +489,9 @@ Record resolution and supporting evidence before closing blockers.
 
 - Repository initialization: Initialized locally in Orchestrix.build.
 - Authorized remote: https://github.com/sujayv26/Orchestrix.git.
-- Current development branch: feat/backend-foundation.
+- Current development branch: feat/dependency-management.
 - Initial commit and push: Verified on origin/main at `38360162daa642d9516819fcbef97386cc3bf6b7`.
-- Pull requests: None verified.
+- Pull requests: Phase 1 PRs #1 through #4 are merged.
 - Release tags: None verified.
 
 Inspect repository state before modifying these values.
@@ -541,7 +543,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Complete and verify the authorized Milestone 1.2 backend foundation. Milestone 1.3 remains gated on explicit owner approval.
+Complete and verify Milestone 2.1 on `feat/dependency-management`. Milestone 2.2 requires separate owner approval.
 
 ## 20. Completion and authorization rules
 
