@@ -262,7 +262,13 @@ For initial development, use PostgreSQL to store dependency relationships and Py
 
 Milestone 2.1 stores prerequisite-to-dependent edges in `task_dependencies`. For a proposed edge from U to V, the service uses an iterative depth-first search starting at V. Reaching U would close a cycle. The visited set prevents repeated traversal of shared nodes. A project with V nodes and E edges takes up to O(V + E) work to validate, including building the adjacency list.
 
-The service acquires the workspace and project locks before verifying the version, validating tasks and reading the stored graph. It changes the edge, updates the project version and records audit history in one transaction. Archival preserves dependency rows. Active graph retrieval filters archived nodes and their incident edges and uses one PostgreSQL snapshot for the nodes, edges and version. Milestone 2.2 adds downstream impact analysis and explanation paths.
+The service acquires the workspace and project locks before verifying the version, validating tasks and reading the stored graph. It changes the edge, updates the project version and records audit history in one transaction. Archival preserves dependency rows. Active graph retrieval filters archived nodes and their incident edges and uses one PostgreSQL snapshot for the nodes, edges and version.
+
+The analysis engine builds an adjacency list from the active snapshot. Iterative breadth-first search visits each reachable task once and records its predecessor and distance. Visiting outgoing neighbors in UUID order breaks ties between equally short paths. Traversal takes O(V + E) time and O(V) auxiliary space after graph loading and neighbor ordering. Building and sorting adjacency costs O(V + E + Σ d log d), where d is each node's outgoing degree. Reconstructing one path takes time proportional to its length.
+
+Kahn's algorithm tracks incoming edge counts and takes the lowest eligible UUID from a min-heap. It includes independent nodes and rejects a cycle if it cannot order all nodes. This takes O(E + V log V) time and O(V) auxiliary space given the adjacency list. Transactional write-time cycle validation still uses depth-first search.
+
+The slack helper uses explicit durations with matching units. It computes `max(0, delay - slack)`, preserves minutes, working days or calendar days, and reports insufficient information if either duration is missing. Calendar-based dates and propagation require approved calendar and scheduling inputs.
 
 ## 10. Project planning workflow
 
