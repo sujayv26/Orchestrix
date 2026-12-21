@@ -109,18 +109,22 @@ class WorkspaceChange:
         details: dict[str, object],
         *,
         project_id: UUID | None = None,
-    ) -> None:
-        db.add(
-            WorkspaceAuditEvent(
-                workspace_id=workspace_id,
-                project_id=project_id,
-                actor_id=self.actor_id,
-                correlation_id=self.correlation_id,
-                action=action,
-                entity_id=entity_id,
-                details=details,
-            )
+        proposal_id: UUID | None = None,
+        decision_id: UUID | None = None,
+    ) -> WorkspaceAuditEvent:
+        event = WorkspaceAuditEvent(
+            workspace_id=workspace_id,
+            project_id=project_id,
+            actor_id=self.actor_id,
+            correlation_id=self.correlation_id,
+            action=action,
+            entity_id=entity_id,
+            details=details,
+            proposal_id=proposal_id,
+            decision_id=decision_id,
         )
+        db.add(event)
+        return event
 
 
 def create_workspace(

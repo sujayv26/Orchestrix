@@ -43,6 +43,9 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 - Added read-only downstream impact analysis with deterministic shortest paths, active task statuses, potential risk and a consistent project version.
 - Added deterministic topological ordering and a same-unit delay and slack calculation.
 - Added validated manual proposals, pinned synthetic evidence, deterministic comparisons, idempotent review submission, and linked draft refresh and revision.
+- Added manager approval, rejection and requests for changes, with transactional application of validated tasks and dependencies.
+- Added Alembic revision `20261221_0006` for persistent terminal decisions, frozen evidence snapshots and scoped project audit links.
+- Added approval replay, stale refresh after project or material evidence changes, temporary task ID resolution, and PostgreSQL concurrency and rollback tests.
 
 ### Changed
 
@@ -56,12 +59,12 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 ### Security
 
 - Security requirements documented.
-- No implemented security controls have been verified yet.
+- Approval tests verify live role and workspace scope, CSRF, membership changes during lock waits, and evidence access on approval and replay.
 
 ## Project release status
 
-- Current stage: Phase 2, Milestone 2.3 — Structured Proposal System.
-- Application implementation: Backend and database foundations, local authentication, workspace authorization, project and task management, dependency analysis, and structured proposal review submission.
+- Current stage: Phase 2, Milestone 2.4 — Human-in-the-Loop Approval.
+- Application implementation: Backend and database foundations, local authentication, workspace authorization, project and task management, dependency analysis, and structured proposals with manager decisions and transactional application.
 - Published application releases: None.
 - Deployment status: Not deployed.
 - Measured performance benchmarks: Not available.

@@ -53,7 +53,7 @@ def _iso(value: datetime | None) -> str | None:
     return value.astimezone(UTC).isoformat() if value is not None else None
 
 
-def _task_values(task: Task) -> dict[str, object]:
+def task_values(task: Task) -> dict[str, object]:
     return {
         "title": task.title,
         "description": task.description,
@@ -75,6 +75,51 @@ def _result(project: Project, task: Task) -> PlanResult[TaskView]:
     )
 
 
+def stage_create_task(db: Session, project: Project, actor: UUID, data: TaskCreate) -> Task:
+    """Stage a task after its caller has locked and authorized the plan."""
+    _dates(data.start_at, data.due_at)
+    _assignee(db, project, data.assigned_to)
+    task = Task(
+        project_id=project.id,
+        workspace_id=project.workspace_id,
+        created_by=actor,
+        completed_at=datetime.now(UTC) if data.status == TaskStatus.COMPLETED else None,
+        **data.model_dump(),
+    )
+    db.add(task)
+    db.flush()
+    return task
+
+
+def stage_update_task(
+    db: Session, project: Project, task_id: UUID, data: TaskPatch
+) -> tuple[Task, dict[str, object], dict[str, object]]:
+    task = _task(db, project, task_id, include_archived=False, lock=True)
+    fields = data.model_fields_set
+    _dates(
+        data.start_at if "start_at" in fields else task.start_at,
+        data.due_at if "due_at" in fields else task.due_at,
+    )
+    if "assigned_to" in fields:
+        _assignee(db, project, data.assigned_to)
+    before = task_values(task)
+    if data.status is not None and data.status != task.status:
+        task.completed_at = datetime.now(UTC) if data.status == TaskStatus.COMPLETED else None
+    for field, value in data.model_dump(exclude_unset=True).items():
+        setattr(task, field, value)
+    return task, before, task_values(task)
+
+
+def stage_archive_task(
+    db: Session, project: Project, task_id: UUID
+) -> tuple[Task, dict[str, object], dict[str, object]]:
+    task = _task(db, project, task_id, include_archived=True, lock=True)
+    before = task_values(task)
+    if task.archived_at is None:
+        task.archived_at = datetime.now(UTC)
+    return task, before, task_values(task)
+
+
 def create_task(
     db: Session,
     project_id: UUID,
@@ -84,18 +129,8 @@ def create_task(
 ) -> PlanResult[TaskView]:
     with db.begin():
         project = lock_editable_plan(db, project_id, change.actor_id, precondition)
-        _dates(data.start_at, data.due_at)
-        _assignee(db, project, data.assigned_to)
-        task = Task(
-            project_id=project.id,
-            workspace_id=project.workspace_id,
-            created_by=change.actor_id,
-            completed_at=datetime.now(UTC) if data.status == TaskStatus.COMPLETED else None,
-            **data.model_dump(),
-        )
-        db.add(task)
-        db.flush()
-        record_plan_change(db, change, project, "task.created", task.id, None, _task_values(task))
+        task = stage_create_task(db, project, change.actor_id, data)
+        record_plan_change(db, change, project, "task.created", task.id, None, task_values(task))
         return _result(project, task)
 
 
@@ -109,20 +144,7 @@ def edit_task(
 ) -> PlanResult[TaskView]:
     with db.begin():
         project = lock_editable_plan(db, project_id, change.actor_id, precondition)
-        task = _task(db, project, task_id, include_archived=False, lock=True)
-        fields = data.model_fields_set
-        _dates(
-            data.start_at if "start_at" in fields else task.start_at,
-            data.due_at if "due_at" in fields else task.due_at,
-        )
-        if "assigned_to" in fields:
-            _assignee(db, project, data.assigned_to)
-        before = _task_values(task)
-        if data.status is not None and data.status != task.status:
-            task.completed_at = datetime.now(UTC) if data.status == TaskStatus.COMPLETED else None
-        for field, value in data.model_dump(exclude_unset=True).items():
-            setattr(task, field, value)
-        after = _task_values(task)
+        task, before, after = stage_update_task(db, project, task_id, data)
         if before != after:
             record_plan_change(db, change, project, "task.updated", task.id, before, after)
             db.flush()
@@ -138,13 +160,9 @@ def archive_task(
 ) -> int:
     with db.begin():
         project = lock_editable_plan(db, project_id, change.actor_id, precondition)
-        task = _task(db, project, task_id, include_archived=True, lock=True)
-        if task.archived_at is None:
-            before = _task_values(task)
-            task.archived_at = datetime.now(UTC)
-            record_plan_change(
-                db, change, project, "task.archived", task.id, before, _task_values(task)
-            )
+        task, before, after = stage_archive_task(db, project, task_id)
+        if before != after:
+            record_plan_change(db, change, project, "task.archived", task.id, before, after)
         return project.version
 
 

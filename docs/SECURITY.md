@@ -206,6 +206,10 @@ MVP documents inherit project visibility. Recheck current evidence access during
 
 The proposal API uses the existing session and CSRF protections. Managers can manage project proposals. Contributors may edit and submit their own and read proposals that have entered review. Workspace membership and scoped project access are checked before revealing proposal details, evidence or replay results. Source versions inherit project access, and archived sources are withheld from detail and diff responses. The project lock serializes proposal validation and submission with official changes and membership revocation. Separate lifecycle audit entries record the unchanged plan version.
 
+Only an active manager membership or its workspace-admin grant can perform a review decision. The service resolves the workspace from the proposal's project and rechecks live membership under the workspace lock. The project and proposal are locked before version, evidence or receipt checks. Approval accepts the reviewed version and an optional empty object. Decision actor, project, operations and evidence come from authenticated or persisted state.
+
+The replay path rechecks live manager authorization and current access to the original required evidence before returning the stored application outcome. Material source changes before application require a linked review. Missing, archived or unverified pinned evidence yields conflict codes without source contents. Only project managers can see review audit history.
+
 AI-generated proposals must not directly modify approved project information.
 
 Approval requirements:

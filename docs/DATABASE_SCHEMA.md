@@ -300,6 +300,7 @@ Stores structured proposed project changes.
 | applied_version | BIGINT | Nullable |
 | validation_issues | JSONB | NOT NULL, validation outcome |
 | comparison | JSONB | Nullable, last validated diff and frozen review snapshot |
+| reviewed_sources | JSONB | Nullable before review and on legacy rows. Frozen source links, excerpt coordinates and content digests for review. |
 
 Proposal types:
 
@@ -351,14 +352,15 @@ Stores human review decisions.
 | Column | Type | Constraints |
 |---|---|---|
 | id | UUID | Primary key |
-| proposal_id | UUID | NOT NULL, Foreign key to proposals |
+| project_id | UUID | NOT NULL, part of the scoped proposal reference |
+| proposal_id | UUID | NOT NULL, unique. Foreign key with project_id to proposals |
 | decided_by | UUID | NOT NULL, Foreign key to users |
 | decision | VARCHAR(30) | NOT NULL, approved, rejected or changes_requested |
 | reason | TEXT | Nullable |
 | reviewed_project_version | BIGINT | Not null |
 | created_at | TIMESTAMPTZ | Not null |
 
-Only authorized managers may record decisions for in-review proposals. A changes_requested decision requires a nonblank reason and is terminal for that proposal identifier.
+Only authorized managers may record decisions for current in-review proposals. Rejection and changes requested require a nonblank reason. The reason is null on approval. The reviewed version is positive. Each type is terminal for the proposal identifier.
 
 Enforce one terminal decision per proposal through database constraints and transactional validation.
 
@@ -368,19 +370,19 @@ Revised proposals must receive new identifiers.
 
 Stores traceable system and project actions.
 
-The Phase 2 proposal audit table remains planned. Revision `20261220_0003` creates the `workspace_audit_events` table. Milestone 1.5 reuses its composite project foreign key and JSONB details for manual project and task events. Events record the workspace, project, actor, affected entity, action, timestamp and correlation ID. Manual plan changes include before-and-after values and both project versions. Assignment-cleanup entries include the same version fields, and reads also handle the preceding single resulting-version format. Application operations append audit history in the same transaction as their resource changes. Downgrading this revision removes workspace audit history.
+Revision `20261220_0003` creates `workspace_audit_events`. Manual project and task events use its project-scoped foreign key and JSONB `details`. Revision `20261221_0006` adds `approval_decisions`, `proposals.reviewed_sources`, and scoped proposal and decision references on the same audit table. Older lifecycle rows continue to identify their proposal through `entity_id`. Assignment-cleanup reads support both the original resulting version and the newer before-and-after representation.
 
 | Column | Type | Constraints |
 |---|---|---|
 | id | UUID | Primary key |
 | workspace_id | UUID | NOT NULL, Foreign key to workspaces |
 | project_id | UUID | Nullable project-scoped foreign key |
-| actor_id | UUID | Nullable for identified system actions |
-| proposal_id | UUID | Nullable, foreign key to proposals |
-| action | VARCHAR(100) | Not null |
-| entity_type | VARCHAR(50) | Not null |
-| entity_id | UUID | Nullable |
-| metadata | JSONB | Nullable |
+| actor_id | UUID | NOT NULL, foreign key to users |
+| proposal_id | UUID | Nullable, project-scoped proposal reference |
+| decision_id | UUID | Nullable, proposal- and project-scoped decision reference |
+| action | VARCHAR(50) | Not null |
+| entity_id | UUID | Not null |
+| details | JSONB | Not null |
 | correlation_id | UUID | Not null |
 | created_at | TIMESTAMPTZ | Not null |
 
@@ -388,7 +390,9 @@ Audit records must be append-only for ordinary application operations.
 
 For proposal application events, enforce uniqueness so one proposal cannot produce multiple applied audit events.
 
-Use the composite (workspace_id, project_id) foreign key to projects and (project_id, proposal_id) foreign key to proposals. A proposal reference requires a project. An applied event requires a nonnull proposal and a conditional unique constraint on the proposal for that event type. Keep structured before-and-after values and resulting plan version for authorized project mutations. Operational security logs are separate from this table.
+Use composite foreign keys for `(workspace_id, project_id)` to projects, `(project_id, proposal_id)` to proposals and `(project_id, proposal_id, decision_id)` to approval decisions. Review events require both references. A partial unique index limits applied events to one per proposal, and a unique decision reference prevents duplicate review events. The applied event stores before-and-after versions, actual operation values, and the temporary-to-persistent task ID mapping. Operational security logs are separate from this table.
+
+Upgrade from `20261221_0005` preserves existing proposal and project data. A legacy in-review proposal can be closed by a manager or refreshed for approval, which requires a current frozen source snapshot. Downgrade to `20261221_0005` is supported while the decision table is empty. Once decisions exist, downgrade is refused to preserve the review history and durable applied outcomes.
 
 Do not store credentials, tokens or unnecessary private document contents in audit metadata.
 

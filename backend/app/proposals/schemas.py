@@ -212,3 +212,44 @@ class ProposalDiff(BaseModel):
     sources: list[SourceView]
     unavailable_required_sources: int
     validation_issues: list[ValidationIssue]
+
+
+class DecisionType(StrEnum):
+    APPROVED = "approved"
+    REJECTED = "rejected"
+    CHANGES_REQUESTED = "changes_requested"
+
+
+class ApprovalRequest(PlanInput):
+    """Approval may carry an empty object. Operations come from the reviewed proposal."""
+
+
+class ReviewReason(PlanInput):
+    reason: Summary
+
+
+class DecisionView(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: UUID
+    proposal_id: UUID
+    decided_by: UUID
+    decision: DecisionType
+    reason: str | None
+    reviewed_project_version: int
+    created_at: datetime
+
+
+class ApprovalOutcome(BaseModel):
+    proposal_id: UUID
+    state: Literal[ProposalState.APPLIED] = ProposalState.APPLIED
+    previous_version: int
+    project_version: int
+    audit_event_id: UUID
+    review_decision: DecisionView
+    resolved_task_ids: dict[TemporaryID, UUID]
+
+
+class ReviewedProposalView(ProposalView):
+    review_decision: DecisionView
+    audit_event_id: UUID

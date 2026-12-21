@@ -7,6 +7,7 @@ from uuid import UUID, uuid4
 import pytest
 from alembic import command
 from alembic.config import Config
+from alembic.util import CommandError
 from psycopg import IntegrityError as DriverIntegrityError
 from sqlalchemy import insert, inspect, select
 from sqlalchemy.exc import IntegrityError
@@ -15,7 +16,14 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.database import create_migration_engine
 from app.models import Membership, Project, Task, TaskDependency, User, Workspace
-from app.proposal_models import Document, DocumentVersion, Proposal, ProposalSource
+from app.proposal_models import (
+    ApprovalDecision,
+    Document,
+    DocumentVersion,
+    Proposal,
+    ProposalSource,
+)
+from app.workspace_models import WorkspaceAuditEvent
 
 
 @dataclass(frozen=True)
@@ -85,6 +93,7 @@ def test_fresh_migration_and_round_trip(
             "proposals",
             "proposal_sources",
             "proposal_requests",
+            "approval_decisions",
         }
         for table, names in expected_indexes.items():
             indexes = inspect(engine).get_indexes(table)
@@ -459,3 +468,223 @@ def test_proposal_and_evidence_constraints(db_session: Session, scope: ProjectSc
         with pytest.raises(IntegrityError) as error, db_session.begin_nested():
             db_session.execute(insert(ProposalSource).values(**(values_with_source | overrides)))
         assert_constraint(error.value, constraint)
+
+
+def test_approval_upgrade_and_round_trip_preserve_existing_review(
+    empty_database: Settings, empty_migration_config: Config
+) -> None:
+    engine = create_migration_engine(empty_database)
+    try:
+        command.upgrade(empty_migration_config, "20261221_0005")
+        with Session(engine) as db, db.begin():
+            user = User(full_name="Existing reviewer", email="review@schema.example")
+            db.add(user)
+            db.flush()
+            workspace = Workspace(name="Existing workspace", created_by=user.id)
+            db.add(workspace)
+            db.flush()
+            project = Project(
+                workspace_id=workspace.id,
+                name="Existing project",
+                created_by=user.id,
+                status="active",
+            )
+            db.add(project)
+            db.flush()
+            task = Task(
+                project=project,
+                title="Existing task",
+                status="todo",
+                priority="medium",
+                created_by=user.id,
+            )
+            document = Document(
+                workspace_id=workspace.id,
+                project_id=project.id,
+                title="Existing evidence",
+                source_type="manual_note",
+                created_by=user.id,
+            )
+            db.add_all([task, document])
+            db.flush()
+            version = DocumentVersion(
+                document_id=document.id,
+                project_id=project.id,
+                version=1,
+                content="Synthetic evidence",
+                content_hash="fixture",
+                created_by=user.id,
+            )
+            db.add(version)
+            db.flush()
+            task_id = task.id
+            operations = [
+                {
+                    "operation": "update_task",
+                    "task_id": str(task_id),
+                    "changes": {"status": "blocked"},
+                }
+            ]
+            proposal_id = db.execute(
+                insert(Proposal)
+                .values(
+                    project_id=project.id,
+                    title="Existing review",
+                    summary="Frozen proposal",
+                    proposal_type="task_update",
+                    proposed_changes=operations,
+                    schema_version=1,
+                    base_version=project.version,
+                    state="in_review",
+                    created_by=user.id,
+                    entered_review_at=datetime.now(UTC),
+                )
+                .returning(Proposal.id)
+            ).scalar_one()
+            db.add(
+                ProposalSource(
+                    project_id=project.id,
+                    proposal_id=proposal_id,
+                    document_version_id=version.id,
+                )
+            )
+            db.execute(
+                insert(WorkspaceAuditEvent).values(
+                    workspace_id=workspace.id,
+                    project_id=project.id,
+                    actor_id=user.id,
+                    action="proposal.submitted",
+                    entity_id=proposal_id,
+                    correlation_id=uuid4(),
+                    details={"project_version_before": 1, "project_version_after": 1},
+                )
+            )
+            version_id = version.id
+
+        for _ in range(2):
+            command.upgrade(empty_migration_config, "head")
+            command.check(empty_migration_config)
+            with Session(engine) as db:
+                proposal = db.get(Proposal, proposal_id)
+                assert proposal is not None and proposal.state == "in_review"
+                assert proposal.proposed_changes == operations and proposal.reviewed_sources is None
+                assert db.scalars(select(ProposalSource)).one().document_version_id == version_id
+                assert db.scalars(select(WorkspaceAuditEvent)).one().entity_id == proposal_id
+                assert db.scalars(select(Project)).one().version == 1
+                task_row = db.get(Task, task_id)
+                assert task_row is not None and task_row.status == "todo"
+            command.downgrade(empty_migration_config, "20261221_0005")
+            assert not inspect(engine).has_table("approval_decisions")
+
+        command.upgrade(empty_migration_config, "head")
+        with Session(engine) as db, db.begin():
+            proposal = db.get(Proposal, proposal_id)
+            assert proposal is not None
+            proposal.state = "rejected"
+            db.add(
+                ApprovalDecision(
+                    project_id=proposal.project_id,
+                    proposal_id=proposal.id,
+                    decided_by=proposal.created_by,
+                    decision="rejected",
+                    reason="Synthetic migration guard",
+                    reviewed_project_version=1,
+                )
+            )
+        with pytest.raises(CommandError, match="PostgreSQL migration failed"):
+            command.downgrade(empty_migration_config, "20261221_0005")
+        with Session(engine) as db:
+            assert db.scalars(select(ApprovalDecision)).one().decision == "rejected"
+    finally:
+        engine.dispose()
+
+
+def test_review_decision_and_audit_constraints(db_session: Session, scope: ProjectScope) -> None:
+    project_id = scope.project.id
+    actor_id = scope.user.id
+    common = {
+        "project_id": project_id,
+        "proposal_type": "task_update",
+        "title": "Test review",
+        "summary": "Synthetic review",
+        "schema_version": 1,
+        "base_version": 1,
+        "proposed_changes": [],
+        "state": "in_review",
+        "created_by": actor_id,
+        "entered_review_at": datetime.now(UTC),
+    }
+    proposal, other = Proposal(**common), Proposal(**common)
+    db_session.add_all([proposal, other])
+    db_session.flush()
+    values = {
+        "project_id": project_id,
+        "proposal_id": proposal.id,
+        "decided_by": actor_id,
+        "decision": "approved",
+        "reviewed_project_version": 1,
+    }
+    for overrides, constraint in (
+        ({"decision": "unknown"}, "ck_approval_decisions_type_reason"),
+        ({"decision": "changes_requested", "reason": " "}, "ck_approval_decisions_type_reason"),
+        ({"decision": "rejected"}, "ck_approval_decisions_type_reason"),
+        ({"reviewed_project_version": 0}, "ck_approval_decisions_version"),
+        ({"decided_by": uuid4()}, "fk_approval_decisions_actor"),
+        ({"project_id": uuid4()}, "fk_approval_decisions_proposal"),
+    ):
+        with pytest.raises(IntegrityError) as failure, db_session.begin_nested():
+            db_session.execute(insert(ApprovalDecision).values(**(values | overrides)))
+        assert_constraint(failure.value, constraint)
+    decision_id = db_session.execute(
+        insert(ApprovalDecision).values(**values).returning(ApprovalDecision.id)
+    ).scalar_one()
+    with pytest.raises(IntegrityError) as failure, db_session.begin_nested():
+        db_session.execute(
+            insert(ApprovalDecision).values(
+                **(
+                    values
+                    | {
+                        "decision": "rejected",
+                        "reason": "Duplicate terminal outcome",
+                    }
+                )
+            )
+        )
+    assert_constraint(failure.value, "uq_approval_decisions_proposal")
+
+    audit = {
+        "workspace_id": scope.workspace.id,
+        "project_id": project_id,
+        "actor_id": actor_id,
+        "entity_id": proposal.id,
+        "proposal_id": proposal.id,
+        "decision_id": decision_id,
+        "action": "proposal.applied",
+        "correlation_id": uuid4(),
+        "details": {},
+    }
+    for audit_overrides, constraint in (
+        ({"proposal_id": None}, "ck_workspace_audit_review_scope"),
+        ({"project_id": None}, "ck_workspace_audit_review_scope"),
+        ({"proposal_id": other.id, "entity_id": other.id}, "fk_workspace_audit_decision"),
+        ({"workspace_id": scope.other_workspace.id}, "fk_workspace_audit_scoped_project"),
+    ):
+        with pytest.raises(IntegrityError) as failure, db_session.begin_nested():
+            db_session.execute(insert(WorkspaceAuditEvent).values(**(audit | audit_overrides)))
+        assert_constraint(failure.value, constraint)
+    db_session.execute(insert(WorkspaceAuditEvent).values(**audit))
+    with pytest.raises(IntegrityError) as failure, db_session.begin_nested():
+        db_session.execute(insert(WorkspaceAuditEvent).values(**audit))
+    assert isinstance(failure.value.orig, DriverIntegrityError)
+    assert failure.value.orig.diag.constraint_name in {
+        "uq_workspace_audit_applied_proposal",
+        "uq_workspace_audit_decision",
+    }
+    connection = db_session.connection()
+    index = next(
+        item
+        for item in inspect(connection).get_indexes("workspace_audit_events")
+        if item["name"] == "uq_workspace_audit_applied_proposal"
+    )
+    assert index["unique"] and index["column_names"] == ["proposal_id"]
+    assert "proposal.applied" in str(index["dialect_options"]["postgresql_where"])

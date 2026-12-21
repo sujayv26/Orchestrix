@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 2 — Dependency engine and approvals.
-- Current milestone: Milestone 2.3 — Structured proposal system.
-- Application implementation: Phase 1 and Milestones 2.1 and 2.2 are complete. Milestone 2.3 is implemented and locally verified, pending pull request review.
+- Current milestone: Milestone 2.4 — Human-in-the-Loop Approval (REVIEW REQUIRED).
+- Application implementation: Phase 1 and Milestones 2.1 through 2.3 are complete. Milestone 2.4 is implemented on its feature branch.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -232,15 +232,24 @@ The full suite passed 135 tests at 97% application line coverage on disposable P
 
 The live Uvicorn demo created, validated and submitted a fixture using a pinned synthetic Authentication blocker note. The proposal entered review at base version 7. The diff showed the hypothetical blocked status and the Checkout and Quality Assurance paths. Official Authentication stayed `todo`, and project version 7 and both committed dependency edges were preserved. Manager decisions and official application belong to Milestone 2.4.
 
+The owner approved Milestone 2.3. [PR #7](https://github.com/sujayv26/Orchestrix/pull/7) passed both Backend CI checks at `8107d250746d4836bbf4b48b6f87594512ef8503`, then merged as `c87b48ee57f08d0b3e61ec604444152135ca4192`. The merge preserved both original commits and was verified on remote and local `main`. [Pull request CI](https://github.com/sujayv26/Orchestrix/actions/runs/50718019098) · [Branch CI](https://github.com/sujayv26/Orchestrix/actions/runs/50717966330) · [Post-merge CI](https://github.com/sujayv26/Orchestrix/actions/runs/50719729766)
+
 ### Milestone 2.4: Approval system
 
-- [ ] Implement manager authorization.
-- [ ] Implement approval and rejection endpoints.
-- [ ] Implement project version checks.
-- [ ] Implement atomic change application.
-- [ ] Prevent duplicate approval execution.
-- [ ] Verify concurrent approval behavior.
-- [ ] Verify stale proposal rejection.
+- [x] Implement manager authorization and decision endpoints for approval, rejection and requests for changes.
+- [x] Persist scoped terminal decisions and transactional audit events in revision `20261221_0006`.
+- [x] Apply all five allowlisted operations atomically with temporary task resolution and one version increment.
+- [x] Revalidate evidence, assignment eligibility and the combined graph under the official write locks.
+- [x] Verify equivalent retries, stale conflicts and fresh linked reviews.
+- [x] Verify concurrent review decisions, edits, permission changes and all seven rollback stages.
+
+The approval service, proposal routes, scoped decision model and shared task/dependency writers implement the review boundary. Approval compares the expected and reviewed project versions, rechecks evidence and current membership, and commits the task and dependency changes, version, decision, proposal state and audit event together. Rejection and requests for changes preserve the official plan.
+
+The locked Linux suite passed 162 tests at 97% application line coverage on disposable PostgreSQL 17.12. Ruff lint and format checks, strict mypy, and locked package compatibility passed. Alembic verified fresh upgrade, upgrade from `20261221_0005` with data preserved, downgrade and re-upgrade on a disposable database, and SQLAlchemy schema parity. PostgreSQL tests verified competing decisions, manual edits, permission and evidence changes, and combined graph revalidation. Injected failures during task creation, task update, dependency creation, version increment, decision insert, proposal update and audit insert all rolled back the complete application attempt.
+
+A live Uvicorn run with synthetic data approved Authentication at version 7. Version 8 retained the two dependency edges, Checkout and Quality Assurance stayed `todo` with potential structural risk, and Marketing was unaffected. An authorized retry returned the same decision and applied audit UUIDs, including after a later manual edit. The live run verified rejection, requests for changes, a linked revision, and HTTP 409 for stale approval followed by a refresh.
+
+Known limitations include synthetic fixture evidence, a conservative fresh-review requirement for material evidence changes and legacy reviews without snapshots, and a downgrade guard once decisions exist. The review UI and Milestone 2.5 remain gated on owner approval.
 
 ### Milestone 2.5: Review and audit
 
@@ -418,8 +427,8 @@ Completion gate: Validated application release with reproducible setup, security
 | FR-07 | Blocker reporting | NOT STARTED | NOT RUN |
 | FR-08 | Dependency impact analysis | Read-only engine and endpoint complete | PostgreSQL, API and algorithm checks passed |
 | FR-09 | Evidence and document management | Synthetic versioned evidence and citations complete for 2.3 | Scope, excerpt and history tests passed |
-| FR-10 | Proposal and approval management | Proposals through immutable review submission complete | Lifecycle, simulation and concurrency checks passed |
-| FR-11 | Audit logging | NOT STARTED | NOT RUN |
+| FR-10 | Proposal and approval management | Manager decisions and transactional application implemented | PostgreSQL lifecycle, authorization and concurrency checks passed |
+| FR-11 | Audit logging | Manager-only approval and plan audit API implemented | Atomicity, uniqueness and audit values verified |
 | FR-12 | Project dashboard | NOT STARTED | NOT RUN |
 | FR-13 | AI failure handling | NOT STARTED | NOT RUN |
 
@@ -434,13 +443,13 @@ Update this table when approved functional requirements change.
 | Backend unit tests | PASSED locally |
 | Database integration tests | PASSED locally on PostgreSQL 17.12 |
 | API tests | PASSED locally for health, readiness, errors and request correlation |
-| Graph algorithm tests | NOT RUN |
-| Approval concurrency tests | NOT RUN |
-| Security tests | NOT RUN |
+| Graph algorithm tests | PASSED in the full backend suite |
+| Approval concurrency tests | PASSED locally on disposable PostgreSQL |
+| Security tests | PASSED for approval authorization, isolation, replay and CSRF |
 | AI evaluation | NOT RUN |
 | RAG evaluation | NOT RUN |
 | Frontend tests | NOT RUN |
-| End-to-end tests | NOT RUN |
+| End-to-end tests | PASSED for the live Uvicorn approval walkthrough |
 | Performance tests | NOT RUN |
 | Deployment smoke tests | NOT RUN |
 | Backup and restoration checks | NOT RUN |
@@ -451,7 +460,7 @@ Do not change NOT RUN to PASSED without observing actual test execution.
 
 | Metric | Actual result |
 |---|---|
-| Backend test coverage | Not measured |
+| Backend test coverage | 97% application line coverage across 162 passing tests |
 | Dependency accuracy | Not measured |
 | Retrieval Recall@5 | Not measured |
 | AI grounding rate | Not measured |
@@ -514,9 +523,9 @@ Record resolution and supporting evidence before closing blockers.
 
 - Repository initialization: Initialized locally in Orchestrix.build.
 - Authorized remote: https://github.com/sujayv26/Orchestrix.git.
-- Current development branch: feat/proposal-system.
+- Current development branch: feat/proposal-approval.
 - Initial commit and push: Verified on origin/main at `38360162daa642d9516819fcbef97386cc3bf6b7`.
-- Pull requests: Phase 1 PRs #1 through #4 and Phase 2 PRs #5 and #6 are merged.
+- Pull requests: Phase 1 PRs #1 through #4 and Phase 2 PRs #5 through #7 are merged.
 - Release tags: None verified.
 
 Inspect repository state before modifying these values.
@@ -568,7 +577,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the Milestone 2.3 pull request and its CI on `feat/proposal-system`. Milestone 2.4 requires separate owner approval.
+Review the Milestone 2.4 pull request from `feat/proposal-approval`. The merge and Milestone 2.5 require separate owner approval.
 
 ## 20. Completion and authorization rules
 
