@@ -363,7 +363,7 @@ Revised proposals must receive new identifiers.
 
 Stores traceable system and project actions.
 
-The Phase 2 project audit table remains planned. Revision `20261220_0003` creates the Milestone 1.4 `workspace_audit_events` table. It records the workspace, actor, correlation ID, action, affected entity, timestamp and minimal JSONB details. Assignment-cleanup entries include the scoped project, before-and-after assignee and resulting project version. Application operations append these records in the same transaction as membership, grant or assignment changes. Downgrading this revision removes workspace audit history.
+The Phase 2 proposal audit table remains planned. Revision `20261220_0003` creates the `workspace_audit_events` table. Milestone 1.5 reuses its composite project foreign key and JSONB details for manual project and task events. Events record the workspace, project, actor, affected entity, action, timestamp and correlation ID. Manual plan changes include before-and-after values and both project versions. Assignment-cleanup entries include the same version fields, and reads also handle the preceding single resulting-version format. Application operations append audit history in the same transaction as their resource changes. Downgrading this revision removes workspace audit history.
 
 | Column | Type | Constraints |
 |---|---|---|
@@ -642,6 +642,8 @@ Synchronize updates to current evidence versions, archival and authorized purges
 An approval commits the official changes, increment, applied state, decision and audit event together. On failure roll back the whole application attempt. After reauthorization an identical already-applied retry may return its stored outcome without repeating changes, subject to current evidence access. When appropriate, record stale or invalid separately after rollback in a new transaction that rechecks current state. Keep immutable reviewed payloads and exact evidence references.
 
 Database constraints enforce required values, scoped identity, referential integrity, safe deletion and same-row invariants. Transactional application validation enforces active permissions, last-admin protection, graph acyclicity, eligibility, terminal state transitions, current source access and exactly-once application. Use durable operation metadata for scoped retry keys, payload fingerprints and result references when introducing AI endpoints. Protect it with the same workspace rules.
+
+Official project and task writes lock the existing workspace row before the current project row. Task edits also lock the task row within that scope. Assignment eligibility and the version precondition are checked while those locks are held. The application validates merged task dates on PATCH and assigns or clears `completed_at` on status transitions. Task and project models retain their existing database columns and constraints.
 
 ## 10. Data retention and deletion
 

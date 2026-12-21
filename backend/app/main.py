@@ -54,8 +54,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_origins=config.auth_trusted_origins,
         allow_credentials=True,
         allow_methods=("GET", "HEAD", "POST", "PATCH", "PUT", "DELETE"),
-        allow_headers=("Content-Type", "X-CSRF-Token"),
-        expose_headers=("X-Correlation-ID", "Retry-After"),
+        allow_headers=("Content-Type", "X-CSRF-Token", "X-Expected-Project-Version"),
+        expose_headers=("X-Correlation-ID", "Retry-After", "X-Project-Version"),
     )
     application.middleware("http")(log_request)
     application.include_router(operational_router)

@@ -70,7 +70,9 @@ Send the CSRF token in `X-CSRF-Token` with browser credentials and an exact trus
 | PUT | /workspaces/{workspace_id}/members/{user_id}/administrator | Grant administration to an active manager |
 | DELETE | /workspaces/{workspace_id}/members/{user_id}/administrator | Revoke administration without changing the product role |
 
-Milestone 1.4 implements the listed management routes under `/api/v1`. The summary route is planned. Active managers, contributors and viewers can list and retrieve their workspaces. An active administrator grant is required for settings and member administration, including membership lists. Nonmembers receive 404 for direct resource lookups. Members without the required permission receive 403.
+Active managers, contributors and viewers can list and retrieve their workspaces and read the workspace summary under `/api/v1`. An active administrator grant is required for settings and member administration, including membership lists. Nonmembers receive 404 for direct resource lookups. Members without the required permission receive 403.
+
+The workspace summary counts unarchived projects and tasks in those projects. The project dashboard in Milestone 1.5 returns task counts for one unarchived project. Both report `total_active_tasks`, `todo`, `in_progress`, `blocked`, `completed` and `cancelled`. The total counts every unarchived task, including completed and cancelled tasks. The workspace response also includes `total_active_projects`. The risk and proposal summaries remain planned.
 
 Workspace creation accepts `name` and optional `description` and returns 201 with the creator's manager role and administrator grant. PATCH accepts either settings field. List routes use `limit` (default 50, maximum 100) and optional `after` (the final UUID from the previous page). Member creation accepts an authorized existing `user_id` and one of `manager`, `contributor` or `viewer`. The role PATCH accepts only `role`. The separate administrator routes return 204 and reject grants to other roles with 409 `ADMIN_REQUIRES_MANAGER`. Membership DELETE returns 204 and retains historical records. An operation that would remove the final active administrator returns 409 `LAST_WORKSPACE_ADMIN`.
 
@@ -89,6 +91,10 @@ Workspace creation accepts `name` and optional `description` and returns 201 wit
 Every project lookup must validate the current user's workspace membership.
 
 Managers may create, update and archive projects. Project creation starts at plan version 1 and has no precondition against an existing version. PATCH and DELETE on an existing project require the version header in §22.
+
+Project and task CRUD hide archived resources by default. Authorized GET requests can pass `include_archived=true`, which includes archived resources in their existing workspace scope. The project lifecycle allows planned, active, on hold and completed states through create and update. DELETE records the terminal archived state and timestamp. Archived projects and their tasks cannot be edited. A repeated DELETE with the current version is a no-op for an already archived resource. Task DELETE still requires an editable parent project. Project and task creation return 201, and DELETE returns 204.
+
+Project lists filter by `status` and `q` (case-insensitive literal name or description substring). Sort by `created_at` or `name`, with a leading minus for descending order. The default is `-created_at`. Task lists accept `q`, `status`, `priority`, `assigned_to`, and sort by `created_at` or `title` with the same convention. Lists use a maximum `limit` of 100 and return `data` plus `meta.next_cursor`. The opaque cursor carries the final sort value and UUID tie-breaker. Reuse it with the same scope, filters, and sort.
 
 ## 7. Task endpoints
 
@@ -137,6 +143,8 @@ Use the header X-Expected-Project-Version: 1.
 Return HTTP 201 for successful resource creation.
 
 Validate task status, assigned_to, dates and integer duration_minutes. The assignee must be an active manager or contributor in the project workspace. Managers and contributors may write authorized tasks. Cancellation uses PATCH with status set to cancelled. DELETE archives. Search with q over title and description, with optional status, priority and assigned_to filters and bounded deterministic pagination.
+
+Managers and contributors can also archive tasks. Date fields require an offset and, when both exist, `due_at` must be at or after `start_at`. Entering completed sets `completed_at` on the server, leaving completed clears it, and an unchanged completed status preserves it. Every authorized project or task detail and task list response reports the plan version in `meta.project_version` and `X-Project-Version`. Versioned DELETE responses return the version header.
 
 Authorized manual project edits must follow the same version and concurrency rules as approved proposal changes.
 
@@ -427,7 +435,7 @@ Manager requests for changes use POST /plans/{proposal_id}/request-changes with 
 
 Reports and AI answers must use appropriately authorized information.
 
-Project audit history is manager-only in the MVP. Filter by action, actor_id, proposal_id, from and to, with bounded cursor pagination. Audit responses include safe before-and-after change information. Operational security logs have no project audit route.
+Project audit history is manager-only and remains available for archived projects. Milestone 1.5 serves manual project and task changes and membership-driven task unassignment under `GET /api/v1/projects/{project_id}/audit`. Filter by `action`, `actor_id`, `from` and `to` with bounded cursor pagination. It returns safe before-and-after values, the two version values, timestamp and correlation identifier. Proposal event filters belong to Phase 2. Operational security logs have no project audit route.
 
 ## 16. Future integration endpoints
 
@@ -552,6 +560,8 @@ Filters must not bypass authorization or expose inaccessible resources.
 Send X-Expected-Project-Version on every write to an existing official plan, including project metadata/lifecycle, task/assignment and dependency changes, and proposal approval. The value is one positive decimal integer within signed BIGINT range. Return HTTP 422 with MISSING_PROJECT_VERSION when absent or INVALID_PROJECT_VERSION when malformed or out of range. After authorization, return HTTP 409 VERSION_CONFLICT when a manual write or supplied precondition fails, or STALE_PROPOSAL when a pending proposal's review base is stale. A UI treats only STALE_PROPOSAL as a stale proposal outcome.
 
 All applicable writes lock the same project boundary, recheck permissions and validate against current data. While locked, repeat graph cycle checks and ensure assignment eligibility. A successful versioned transaction increments the counter once. State-only review actions, ordinary documents and reads do not increment it.
+
+Manual writes validate the supplied version even for a no-op. An unchanged PATCH or repeated archive with the current version preserves the version, modification timestamp and audit rows. Version conflicts expose the current version only after authorization. Manual project and task writes acquire the workspace row before the project row, matching membership-driven assignment cleanup.
 
 For designated operations, accept Idempotency-Key scoped to authenticated actor, workspace, project and operation. Reserve the key before provider execution and store a canonical request fingerprint and safe outcome with source/proposal references. Matching completed calls replay the outcome after current authorization checks. Concurrent in-flight duplicates return HTTP 409 REQUEST_IN_PROGRESS. Reusing a key with a different request returns HTTP 409 IDEMPOTENCY_KEY_CONFLICT. An explicit retry of a failed or ambiguous AI attempt uses its original source reference and a fresh key; it reuses that source. Do not deduplicate unrelated requests based solely on similar text.
 

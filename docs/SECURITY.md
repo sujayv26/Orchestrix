@@ -66,7 +66,9 @@ Use the action matrix in [PRD §3](PRD.md#3-user-roles) as the permission contra
 
 Workspace administration acquires the workspace row lock before checking the current actor and target. A waiting write observes any committed revocation. Assignee cleanup serializes with workspace administration, locks affected projects by UUID, and records its changes atomically. Historical assignments on archived tasks retain their membership references. Membership in a second workspace continues to grant access there.
 
-Restricted operational logs record authorization failures, session actions and administrative events with correlation IDs. Workspace administration persists minimal corresponding history in `workspace_audit_events`. Project audit responses and account lifecycle endpoints belong to later milestones. Any future user-deactivation service must guard the final active administrator across every affected workspace.
+Restricted operational logs record authorization failures, session actions and administrative events with correlation IDs. Workspace administration and manual plan changes persist history in `workspace_audit_events`. The manager-only project audit endpoint filters on the authorized workspace and project and projects a fixed set of change fields. Account lifecycle endpoints belong to a later milestone. Any future user-deactivation service must guard the final active administrator across every affected workspace.
+
+Project and task lookups derive workspace scope from the persisted project and check active membership before exposing data. Task IDs are matched within that project. Version errors disclose the current project version only after authorization. The shared workspace-first lock order also makes assignment validation and membership revocation observe one committed order. [OWASP authorization guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) · [PostgreSQL explicit locking](https://www.postgresql.org/docs/17/explicit-locking.html)
 
 ## 5. Workspace isolation
 
