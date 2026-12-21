@@ -370,6 +370,10 @@ Test:
 
 Use mocked LLM provider responses for deterministic automated testing.
 
+Milestone 3.1 tests the default mock and service-level limits in `tests/test_llm.py`. `tests/test_llm_openai.py` runs the installed SDK against an HTTPX2 mock transport. The tests verify the identical prompt and JSON schema for counting and generation, disabled tool and storage options, explicit live gates, invalid output, refusals, incomplete responses, normalized HTTP errors, timeout, capped retries and redaction. `tests/integration/test_llm_boundary.py` proves that untrusted model output leaves goal-project state and audit unchanged on disposable PostgreSQL, and a subsequent authorized manual edit still succeeds. CI uses synthetic credentials and intercepts every SDK HTTP call.
+
+The default smoke command runs locally with the mock and verifies the typed contract. An OpenAI smoke run requires explicit owner approval and is reported separately. [Model provider check](../README.md#model-provider-check)
+
 Run separate evaluation experiments against the selected real model.
 
 AI provider failure must not result in uncontrolled project mutations.

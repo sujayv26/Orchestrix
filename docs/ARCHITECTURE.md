@@ -225,6 +225,8 @@ The FastAPI lifespan owns the engines and disposes them during shutdown. Request
 
 ## 8. AI architecture
 
+Milestone 3.1 implements the provider boundary and a standalone synthetic smoke command. Application code defines the request, versioned prompt and Pydantic response schema. The adapter performs the model exchange and returns normalized text, usage or a safe failure. The service checks the result before returning it. The authorized project reads, evidence retrieval and proposal persistence in the flow below belong to later milestones. The current provider service has no database session, project services, API routes or tools.
+
 The initial AI subsystem contains:
 
 - LLM provider abstraction.

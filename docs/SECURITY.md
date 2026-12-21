@@ -153,6 +153,12 @@ Application-level authorization remains mandatory regardless of row-level securi
 
 ## 9. AI security
 
+Milestone 3.1 keeps the model provider outside the web request, proposal, and database write paths. The smoke schema carries only a status field. The optional adapter sends an empty tool list, and the smoke command uses synthetic data. Any future caller must authorize project context before sending it and pass model-derived proposals through the existing deterministic review and approval services. Provider failures leave manual API startup and operations available.
+
+OpenAI access requires explicit configuration, an explicit live invocation, and prior owner approval of the provider, model and budget. The adapter uses the official HTTPS endpoint with ambient proxies, redirects, and SDK retries disabled. Input preflight and generation both send the authorized input to the provider once the live gate is open. `store=false` requests stateless generation. Provider-side abuse monitoring and retention are governed by the applicable project controls. [OpenAI data controls](https://developers.openai.com/api/docs/guides/your-data)
+
+Structured model logs include the configured provider and model, correlation ID, attempt, duration, outcome, optional token usage and a normalized error code. SDK and transport diagnostic logging is suppressed for the configured live client. Keys, prompt text, project context, raw responses and provider error bodies stay outside application logs. Call and token limits apply to one in-memory session. They do not replace account-level limits or administrator controls.
+
 The AI subsystem must not possess unrestricted authority over project operations.
 
 Requirements:

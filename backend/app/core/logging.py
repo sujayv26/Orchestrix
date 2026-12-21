@@ -21,6 +21,12 @@ class JsonFormatter(logging.Formatter):
         "duration_ms",
         "exception_type",
         "error_code",
+        "provider",
+        "model",
+        "attempt",
+        "outcome",
+        "input_tokens",
+        "output_tokens",
     )
 
     def format(self, record: logging.LogRecord) -> str:

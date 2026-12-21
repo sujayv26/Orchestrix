@@ -5,9 +5,9 @@
 - Project name: Orchestrix AI.
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
-- Current phase: Phase 2 — Dependency engine and approvals.
-- Current milestone: Milestone 2.5 — Audit History and Review Interface (REVIEW REQUIRED).
-- Application implementation: Phase 1 and Milestones 2.1 through 2.4 are complete. Milestone 2.5 is implemented on its feature branch.
+- Current phase: Phase 3 — AI planning, retrieval and frontend.
+- Current milestone: Milestone 3.1 — LLM Provider Integration (REVIEW REQUIRED).
+- Application implementation: Phases 1 and 2 are complete. Milestone 3.1 is implemented and locally verified on its feature branch.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -62,8 +62,8 @@ Track content preparation separately from final owner approval.
 |---|---|---|
 | Phase 0 | Pre-development planning | COMPLETED |
 | Phase 1 | Backend and database foundation | COMPLETED |
-| Phase 2 | Dependency engine and approval workflow | IN PROGRESS |
-| Phase 3 | AI planning, retrieval and frontend | NOT STARTED |
+| Phase 2 | Dependency engine and approval workflow | COMPLETED |
+| Phase 3 | AI planning, retrieval and frontend | IN PROGRESS |
 | Phase 4 | Optional integrations and reporting | NOT STARTED |
 | Phase 5 | Deployment and release | NOT STARTED |
 
@@ -267,17 +267,25 @@ The presentation layer shares existing authorization and read services. Same-ori
 
 The live Uvicorn and Chromium walkthrough signed in as synthetic manager, contributor and viewer accounts. Authentication moved from `todo` to `blocked` on approval, while Checkout and Quality Assurance remained `todo` and Marketing stayed unaffected. The plan advanced from version 1 to 2. A retry returned the same applied audit event, and the manager found it through the audit filter. Rejection, requested changes, linked revision, stale refresh, viewer restrictions, workspace isolation and logout passed. Keyboard checks and five axe-core scans passed, including the 390-pixel review layout. [Desktop review](assets/review-desktop.png) · [Mobile review](assets/review-mobile.png)
 
-The initial review interface uses a textual dependency view and a JSON editor for linked revisions. It uses synthetic evidence and leaves broader ingestion and the React frontend to Phase 3. Review of this milestone and final acceptance of Phase 2 require owner approval.
+The initial review interface uses a textual dependency view and a JSON editor for linked revisions. It uses synthetic evidence. The Phase 2 acceptance gate verified downstream paths and unaffected independent tasks, cycle rejection, manager-only application, identical retries, stale conflicts and correlated applied audit events.
+
+The owner approved Milestone 2.5 and Phase 2. [PR #9](https://github.com/sujayv26/Orchestrix/pull/9) merged as `f4649e4e4c7e04d114c58243977c84f79d203ea8`, preserving `210f8a8c9d1319ccf94c0987351af7d2a84576b1`. Local and remote `main` were verified at the merge. [Pull request CI](https://github.com/sujayv26/Orchestrix/actions/runs/50765413728) · [Branch CI](https://github.com/sujayv26/Orchestrix/actions/runs/50765326998) · [Post-merge CI](https://github.com/sujayv26/Orchestrix/actions/runs/50768532191)
 
 ## 8. Phase 3 — AI, retrieval and frontend
 
-### Milestone 3.1: AI integration
+### Milestone 3.1: LLM provider integration
 
-- [ ] Select approved LLM provider and model.
-- [ ] Establish provider abstraction.
-- [ ] Configure structured output schemas.
-- [ ] Establish prompt templates.
-- [ ] Implement controlled timeouts and error handling.
+- [x] Establish provider abstraction and deterministic mock.
+- [x] Configure and validate the synthetic structured output schema.
+- [x] Establish versioned prompt templates with separate untrusted inputs.
+- [x] Implement controlled timeouts, retries, usage limits and safe telemetry.
+- [x] Implement and verify the OpenAI adapter with mocked responses.
+
+The first increment separates LLM settings from application startup, enforces call and token limits per provider session, and validates structured output before returning it. The mock provider uses synthetic token counters and has no network or project write capabilities. The Linux foundation checks passed 41 focused tests, Ruff lint and formatting, strict mypy, locked dependency compatibility and the offline provider smoke command. The first increment passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50770155541).
+
+The OpenAI adapter is implemented using the locked official SDK. It uses strict Responses output, exact input preflight, safe error classifications and an explicit live gate. A live request remains pending separate owner approval of the provider, exact model and usage budget. The current synthetic smoke path has no AI planner, project mutation, or evidence retrieval capabilities.
+
+The full locked Linux suite passed 211 tests at 96% application line coverage on disposable PostgreSQL 17.12. The tests include mocked OpenAI HTTP transport and a PostgreSQL case that rejects model-derived mutation fields and then verifies an authorized manual edit. Ruff lint and formatting, strict mypy, locked dependency checks, Alembic schema parity, and the synthetic mock smoke command passed. The schema head is `20261221_0006`. No live model requests were sent.
 
 ### Milestone 3.2: AI planner
 
@@ -451,6 +459,8 @@ Update this table when approved functional requirements change.
 | Graph algorithm tests | PASSED in the full backend suite |
 | Approval concurrency tests | PASSED locally on disposable PostgreSQL |
 | Security tests | PASSED for approval authorization, isolation, replay and CSRF |
+| LLM provider tests | PASSED with the deterministic mock and mocked OpenAI transport |
+| Live LLM verification | PENDING provider, model and budget approval |
 | AI evaluation | NOT RUN |
 | RAG evaluation | NOT RUN |
 | Frontend tests | NOT RUN |
@@ -465,7 +475,7 @@ Do not change NOT RUN to PASSED without observing actual test execution.
 
 | Metric | Actual result |
 |---|---|
-| Backend test coverage | 97% application line coverage across 168 passing tests |
+| Backend test coverage | 96% application line coverage across 211 passing tests |
 | Dependency accuracy | Not measured |
 | Retrieval Recall@5 | Not measured |
 | AI grounding rate | Not measured |
@@ -528,9 +538,9 @@ Record resolution and supporting evidence before closing blockers.
 
 - Repository initialization: Initialized locally in Orchestrix.build.
 - Authorized remote: https://github.com/sujayv26/Orchestrix.git.
-- Current development branch: feat/review-interface.
+- Current development branch: feat/llm-integration.
 - Initial commit and push: Verified on origin/main at `38360162daa642d9516819fcbef97386cc3bf6b7`.
-- Pull requests: Phase 1 PRs #1 through #4 and Phase 2 PRs #5 through #8 are merged.
+- Pull requests: Phase 1 PRs #1 through #4 and Phase 2 PRs #5 through #9 are merged.
 - Release tags: None verified.
 
 Inspect repository state before modifying these values.
@@ -582,7 +592,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the Milestone 2.5 pull request from `feat/review-interface`. The merge and Phase 3 require separate owner approval.
+Review the Milestone 3.1 implementation on `feat/llm-integration`. The milestone merge and Milestone 3.2 require separate owner approval.
 
 ## 20. Completion and authorization rules
 

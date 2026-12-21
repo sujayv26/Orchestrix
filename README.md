@@ -8,11 +8,13 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Phase 2, Milestone 2.5 — Audit History and Review Interface.
+**Current stage:** Phase 3, Milestone 3.1 — LLM Provider Integration.
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
 The [browser review interface](#browser-review-demo) reads authorized project data and supports the deterministic workflow from a synthetic blocker note through manager review and project audit history. It uses server-rendered Jinja2 pages and same-origin REST actions. The production-style React frontend belongs to Phase 3.
+
+The [LLM provider foundation](#model-provider-check) includes a deterministic offline mock and an optional OpenAI Responses adapter. The synthetic provider check exercises versioned prompts, structured output validation, and bounded usage independently of the manual review workflow.
 
 All features described below represent planned capabilities unless explicitly marked as implemented.
 
@@ -326,6 +328,34 @@ The seed command prints newly generated passwords for the demo manager, contribu
 The dependency screen uses text paths, and linked revisions use a structured JSON form. Evidence display is limited to authorized references and their cited excerpts. Actor and assignee identifiers are displayed where the available resource data has no authorized display name. The interface requires JavaScript for sign-in and review actions.
 
 Screenshots from the live synthetic walkthrough show the reviewed status change, pinned evidence, downstream paths and manager controls. [Desktop review](docs/assets/review-desktop.png) · [Mobile review](docs/assets/review-mobile.png)
+
+### Model provider check
+
+From `backend`, run the synthetic check with the default mock. It needs no database or API credentials.
+
+```powershell
+uv sync --locked
+uv run --locked python -m app.llm.smoke
+```
+
+The result reports `status`, provider, model, correlation ID and synthetic usage. The smoke command uses a fixed versioned prompt and synthetic input. The web application continues to serve manual review using its existing routes and services.
+
+| Setting suffix after `ORCHESTRIX_LLM_` | Behavior |
+|---|---|
+| `PROVIDER` | `mock` by default. `openai` selects the optional adapter. |
+| `LIVE_ENABLED` | `false` by default. The live command also requires `--live`. |
+| `MODEL`, `API_KEY` | Empty by default. Live access requires the approved model ID and a private OpenAI API key. |
+| `TIMEOUT_SECONDS`, `RETRY_ATTEMPTS` | Defaults are 20 seconds per provider call and zero retries. |
+| `MAX_INPUT_TOKENS`, `MAX_OUTPUT_TOKENS` | Defaults are 2,048 input and 256 output tokens per generation. |
+| `MAX_CALLS`, `TOKEN_BUDGET` | Required for live access. A mock session defaults to eight calls and 8,192 synthetic token units. |
+
+Live verification is pending approval of the provider, model and usage budget. After that approval, set `ORCHESTRIX_LLM_PROVIDER=openai`, `ORCHESTRIX_LLM_LIVE_ENABLED=true`, and the approved `ORCHESTRIX_LLM_MODEL`, `ORCHESTRIX_LLM_MAX_CALLS`, and `ORCHESTRIX_LLM_TOKEN_BUDGET`. Supply `ORCHESTRIX_LLM_API_KEY` through the local environment or secret manager. Use a model that supports strict structured outputs and Responses input token counting. Set a call budget of at least two because one check performs a preflight count and one generation. Then run the explicit synthetic smoke command.
+
+```powershell
+uv run --locked python -m app.llm.smoke --live
+```
+
+Both the count and generation are OpenAI network requests and count against the run's call limit. Each generation attempt reserves the counted input and configured maximum output. An attempt with no reliable reported usage retains its full reservation. These controls bound one service session. Monetary and account-wide limits require separate provider-side controls. [OpenAI input token counting](https://developers.openai.com/api/docs/guides/token-counting)
 
 The application writes JSON operational logs with a server-generated correlation ID, route template, HTTP status and duration. The same ID is returned in `X-Correlation-ID`. API errors use the documented error envelope and omit credentials, rejected input and internal exception details. The local server command disables Uvicorn access logging to avoid recording full request URLs alongside those structured logs.
 
