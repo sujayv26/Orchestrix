@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.1 — LLM Provider Integration (REVIEW REQUIRED).
-- Application implementation: Phases 1 and 2 are complete. Milestone 3.1 is implemented and locally verified on its feature branch.
+- Current milestone: Milestone 3.2 — AI Planning Engine (IN PROGRESS).
+- Application implementation: Phases 1 and 2 and Milestone 3.1 are complete. Live OpenAI verification is pending separate owner approval.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -274,6 +274,8 @@ The owner approved Milestone 2.5 and Phase 2. [PR #9](https://github.com/sujayv2
 ## 8. Phase 3 — AI, retrieval and frontend
 
 ### Milestone 3.1: LLM provider integration
+
+[PR #10](https://github.com/sujayv26/Orchestrix/pull/10) merged as `afe1f9c`, preserving `fb181b6` and `ef07a26`. [Pull request CI](https://github.com/sujayv26/Orchestrix/actions/runs/50772096517) and [post-merge CI](https://github.com/sujayv26/Orchestrix/actions/runs/50773433608) passed. The OpenAI adapter was verified against mocked HTTP responses. Live verification remains pending.
 
 - [x] Establish provider abstraction and deterministic mock.
 - [x] Configure and validate the synthetic structured output schema.
@@ -592,7 +594,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the Milestone 3.1 implementation on `feat/llm-integration`. The milestone merge and Milestone 3.2 require separate owner approval.
+Implement and verify the authorized AI Planning Engine on `feat/ai-planning-engine`. The Milestone 3.2 merge and Milestone 3.3 require separate owner approval.
 
 ## 20. Completion and authorization rules
 

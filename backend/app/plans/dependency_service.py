@@ -130,23 +130,28 @@ def get_graph(
             task = task_repository.find_task(db, project, required_task_id)
             if task is None or task.archived_at is not None:
                 raise APIError(404, "RESOURCE_NOT_FOUND")
-        tasks = dependency_repository.active_nodes(db, project, MAX_GRAPH_NODES + 1)
-        if len(tasks) > MAX_GRAPH_NODES:
-            raise APIError(409, "GRAPH_TOO_LARGE")
-        edges = dependency_repository.active_edges(
-            db, project.id, [task.id for task in tasks], MAX_GRAPH_EDGES + 1
-        )
-        if len(edges) > MAX_GRAPH_EDGES:
-            raise APIError(409, "GRAPH_TOO_LARGE")
-        return PlanResult[ProjectGraph](
-            data=ProjectGraph(
-                nodes=[GraphNode.model_validate(task) for task in tasks],
-                edges=[
-                    GraphEdge(
-                        id=edge.id, source=edge.prerequisite_task_id, target=edge.dependent_task_id
-                    )
-                    for edge in edges
-                ],
-            ),
-            meta=VersionMeta(project_version=project.version),
-        )
+        return read_graph(db, project)
+
+
+def read_graph(db: Session, project: Project) -> PlanResult[ProjectGraph]:
+    """Read the graph inside the caller's authorized, consistent project transaction."""
+    tasks = dependency_repository.active_nodes(db, project, MAX_GRAPH_NODES + 1)
+    if len(tasks) > MAX_GRAPH_NODES:
+        raise APIError(409, "GRAPH_TOO_LARGE")
+    edges = dependency_repository.active_edges(
+        db, project.id, [task.id for task in tasks], MAX_GRAPH_EDGES + 1
+    )
+    if len(edges) > MAX_GRAPH_EDGES:
+        raise APIError(409, "GRAPH_TOO_LARGE")
+    return PlanResult[ProjectGraph](
+        data=ProjectGraph(
+            nodes=[GraphNode.model_validate(task) for task in tasks],
+            edges=[
+                GraphEdge(
+                    id=edge.id, source=edge.prerequisite_task_id, target=edge.dependent_task_id
+                )
+                for edge in edges
+            ],
+        ),
+        meta=VersionMeta(project_version=project.version),
+    )
