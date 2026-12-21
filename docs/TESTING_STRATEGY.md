@@ -327,6 +327,17 @@ Expected result: Approval is denied when authorization is revalidated.
 
 Run concurrency tests using independent database sessions and genuine concurrent requests.
 
+Milestone 2.4 forces PostgreSQL lock contention with a separate session holding the workspace row. The tests wait for the blocked requests to appear in `pg_stat_activity` before releasing the lock. They exercise simultaneous identical approvals, different proposals at the same version, a competing manual edit, rejection, requests for changes, membership revocation, and source and graph changes before approval.
+
+Disposable PostgreSQL triggers inject failures during task creation and update, dependency creation, version increment, decision insertion, proposal-state update, and applied audit insertion. Each case checks that plan state and version are unchanged, no decision or applied audit event remains, and a later healthy request can apply once.
+
+```powershell
+Set-Location backend
+uv run --locked python -m pytest --require-postgres tests/integration/test_approval.py tests/integration/test_schema.py
+```
+
+The approval migration tests cover fresh upgrade, upgrade from `20261221_0005` with an existing reviewed proposal and source link, downgrade and re-upgrade with history preserved, schema parity, scoped foreign keys and uniqueness. The downgrade guard is tested after a decision is recorded.
+
 | Planned case | Expected outcome |
 |---|---|
 | CONC-001 Concurrent manual edits at the same version | One edit commits and increments once. The other returns 409 VERSION_CONFLICT. |

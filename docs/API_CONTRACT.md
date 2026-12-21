@@ -405,15 +405,15 @@ Use state for lifecycle values draft, validated, in_review, applied, invalid, re
 
 Return 201 for a new draft or successor, and 200 for successful state transitions. Require Idempotency-Key on draft creation, revision, refresh and submit. An authorized replay returns the existing outcome; incompatible repeated terminal decisions return 409 PROPOSAL_ALREADY_REVIEWED. Use 409 INVALID_PROPOSAL_STATE for other illegal transitions and 409 STALE_PROPOSAL for a pending stale revision. These operations leave the official project plan version unchanged except for approval.
 
-### Milestone 2.3 request and review policy
+### Draft and review submission policy
 
-The milestone serves the routes above through review submission and linked draft creation. Managers can inspect and manage proposals in their projects. Contributors can manage their own proposals and read other proposals that have entered review in the project. Proposal access is limited to managers and contributors. Draft creation accepts `proposal_type`, `title`, `summary`, `schema_version: 1`, `operations` and optional `sources`. Use `predecessor_proposal_id` only to correct an invalid revision that has already entered review. Alternatively submit `{"fixture":"authentication_blocker","task_id":"<uuid>"}` to create a synthetic blocker draft and its pinned source together.
+Managers can inspect and manage proposals in their projects. Contributors can manage their own proposals and read other proposals that have entered review in the project. Proposal access is limited to managers and contributors. Draft creation accepts `proposal_type`, `title`, `summary`, `schema_version: 1`, `operations` and optional `sources`. Use `predecessor_proposal_id` to correct an invalid revision that has already entered review. Alternatively submit `{"fixture":"authentication_blocker","task_id":"<uuid>"}` to create a synthetic blocker draft and its pinned source together.
 
 Operations use the `operation` discriminator. `create_task` takes `temporary_id` and a `task` payload. `update_task` takes `task_id` and `changes`. `archive_task` takes `task_id`. `add_dependency` takes `prerequisite_task_id` and `dependent_task_id` as UUIDs or reserved `temp:<name>` identifiers. `remove_dependency` takes a stored `dependency_id`. Patches can replace fields of the editable draft, including the operation and source lists. A revision takes the full corrected manual payload. Refresh uses the predecessor's preserved payload and sources. Synthetic blocker creation accepts no client-generated risk or impact values.
 
 Source input uses `document_version_id`, optional `is_required`, and optional paired `excerpt_start` and `excerpt_end` offsets. Validation returns the proposal with `state: invalid` and structured issue codes for a semantic validation failure. Malformed operations and invalid evidence links are request errors. The server captures the project version and derives stale state from it. A stale diff exposes only its saved historical comparison, if one exists, and labels it as historical. A valid submission freezes the comparison, payload and source links. Idempotency replays return the same proposal resource with current authorized visibility.
 
-Supported transitions are draft to validated or invalid, editable invalid or validated to draft on correction, and validated to in_review after revalidation. Submission can return an invalid outcome if an assignment or required source is no longer available. Pending drafts and reviews based on an older project version are stale. `refresh` creates a linked draft from a stale predecessor. `revisions` accepts corrected payloads from existing changes_requested predecessors once that state is available. A reviewed invalid predecessor can also be linked through manual creation. Future manager decisions are described in the approval contract.
+Supported transitions are draft to validated or invalid, editable invalid or validated to draft on correction, and validated to in_review after revalidation. Submission can return an invalid outcome if an assignment or required source is no longer available. Pending drafts and reviews based on an older project version are stale. `refresh` creates a linked draft from a stale predecessor, carries the latest permitted source versions and clears excerpt offsets when the text has changed. `revisions` accepts a corrected payload from a `changes_requested` predecessor. A reviewed invalid predecessor can also be linked through manual creation. Each successor needs its own validation, submission and decision.
 
 The proposal type vocabulary includes `initial_project_plan`, `task_update`, `blocker_impact`, `dependency_change`, and `schedule_adjustment`. Schedule adjustment returns `UNSUPPORTED_SCHEDULE_ADJUSTMENT` during validation. Manual task creation and updates accept the existing explicit scheduling fields. A blocker-impact draft requires one proposed status change to blocked and a required source. The diff shows this change separately from its deterministic impact and scheduling uncertainty.
 
@@ -429,34 +429,42 @@ POST /plans/{proposal_id}/approve
 
 ### Request
 
-Send X-Expected-Project-Version: 4. No request body is required.
+Send `X-Expected-Project-Version` with the reviewed plan version. Omit the body or send an empty JSON object. The authenticated actor, persisted proposal and scoped project determine the changes and reviewer. Approval returns HTTP 200 and `X-Project-Version` with the applied version.
 
-### Successful response
+### Successful response from the synthetic walkthrough
 
 ```json
 {
   "data": {
-    "proposal_id": "88888888-8888-4888-8888-888888888888",
+    "proposal_id": "050ef253-9314-4da6-8915-94d37ff95a20",
     "state": "applied",
-    "previous_version": 4,
-    "project_version": 5,
-    "audit_event_id": "77777777-7777-4777-8777-777777777777"
-  }
+    "previous_version": 7,
+    "project_version": 8,
+    "audit_event_id": "0f603f62-373e-4621-99c6-8323edc63d71",
+    "review_decision": {
+      "id": "f64f349d-baf0-42b1-a6d9-fde1189bbd04",
+      "proposal_id": "050ef253-9314-4da6-8915-94d37ff95a20",
+      "decided_by": "2d42a831-25c9-4095-b641-9a285c7aeaa7",
+      "decision": "approved",
+      "reason": null,
+      "reviewed_project_version": 7,
+      "created_at": "2026-12-21T08:23:25.889074Z"
+    },
+    "resolved_task_ids": {}
+  },
+  "meta": { "project_version": 8 }
 }
 ```
 
 ### Approval rules
 
-- Only authorized managers can approve proposals.
-- Recheck authorization during the approval transaction.
-- Verify proposal state.
-- Validate expected and current project versions.
-- Revalidate proposed changes.
-- Apply changes, approval decision and audit event atomically.
-- Recheck required evidence and block approval if it is restricted or unavailable. Material changes require fresh review.
-- After authorization and evidence checks, return the original applied outcome for an identical retry before rejecting its historical version as stale.
-- Prevent duplicate application.
-- Never reveal a previously applied outcome to an unauthorized requester.
+- Managers and active workspace administrators can decide proposals. Browser writes use the established session and CSRF checks. The transaction locks the workspace, project and proposal in that order and rechecks current permissions.
+- The project version and reviewed base must agree. A stale base returns `STALE_PROPOSAL`. For a current review, an incorrect expected version returns `VERSION_CONFLICT`.
+- Approval applies `create_task`, `update_task`, `archive_task`, `add_dependency` and `remove_dependency`. It resolves temporary IDs into the UUIDs shown in `resolved_task_ids`. Combined graph and assignment revalidation occurs before official writes.
+- Task and dependency changes, one version increment, the decision, applied state and audit event commit together. An unchanged proposal returns 409 `NO_MEANINGFUL_PROPOSAL_CHANGES` and remains in review. A failed operation revalidation returns 409 `INVALID_PROPOSAL_OPERATIONS` with safe issue codes. The original comparison and payload remain historical.
+- Unavailable required evidence returns 409 `REQUIRED_EVIDENCE_UNAVAILABLE`. Changed pins or newer required sources with different text return 409 `PROPOSAL_EVIDENCE_CHANGED` and close the review as stale. Identical source text is immaterial. Reviews submitted before evidence snapshots were introduced require refresh and fresh review.
+- The decision and its linked audit event form the review receipt. A retry must match proposal, reviewer, decision and canonical input. Approval compares the original request version and rechecks access to the pinned evidence. A newer source version alone does not invalidate a completed receipt. Replay returns the same response and historical applied version, even after later plan writes. Clients can identify an identical outcome by the unchanged decision and audit IDs. Review actions use proposal-scoped receipts and require no `Idempotency-Key` header.
+- A request that differs from an existing terminal decision returns 409 `PROPOSAL_ALREADY_REVIEWED`. Pending stale or invalid transitions are recorded with an audit event under the review locks before official changes are staged.
 
 ### Stale proposal response
 
@@ -466,10 +474,10 @@ HTTP 409 Conflict.
 {
   "error": {
     "code": "STALE_PROPOSAL",
-    "message": "The project has changed since this proposal was generated.",
+    "message": "Conflict",
     "details": {
-      "proposal_base_version": 4,
-      "current_project_version": 5
+      "proposal_base_version": 8,
+      "current_project_version": 9
     }
   }
 }
@@ -489,13 +497,9 @@ POST /plans/{proposal_id}/reject
 }
 ```
 
-Record the authorized rejection decision without modifying the official project plan.
+Rejection and requests for changes both require a trimmed reason of 1–5,000 characters. A new decision requires an `in_review` proposal with a base that still matches the locked current version. These decisions use the server-side version and leave the plan unchanged. The response includes the original proposal with its terminal state, `review_decision`, `audit_event_id` and the current `meta.project_version`.
 
-Repeated equivalent rejection requests must not create conflicting or duplicate terminal decisions.
-
-Only managers may reject a proposal in review. Rejection and its audit event commit together. Rejection leaves the official plan version unchanged.
-
-Manager requests for changes use POST /plans/{proposal_id}/request-changes with a nonblank reason in the JSON body. Return the original proposal with state changes_requested. The revision endpoint accepts proposed_changes and source_version_ids and returns a new draft with predecessor_proposal_id. Refresh derives a new draft from the existing input and permitted current evidence. Submit uses the validated draft and freezes its payload and citations.
+Equivalent retries by the same authorized reviewer return the original decision and audit IDs. Rejection uses `rejected`. The route `POST /plans/{proposal_id}/request-changes` uses `changes_requested`. An eligible author or manager can send the corrected draft payload, including `operations` and `sources`, to `POST /plans/{proposal_id}/revisions`. The linked draft has a new ID and a fresh review lifecycle.
 
 ## 15. Dashboard and reporting endpoints
 
@@ -511,6 +515,8 @@ Manager requests for changes use POST /plans/{proposal_id}/request-changes with 
 Reports and AI answers must use appropriately authorized information.
 
 Project audit history is manager-only and remains available for archived projects. `GET /api/v1/projects/{project_id}/audit` includes manual project and task changes, membership-driven task unassignment, dependency changes, and proposal lifecycle events. Dependency events identify the edge and include its endpoints and creation timestamp in the applicable before or after state. Proposal events expose lifecycle state, base version, predecessor and issue count where applicable. The official project version remains the same before and after proposal-only events. Filter by `action`, `actor_id`, `from` and `to` with bounded cursor pagination. The API returns actor, workspace and project IDs, safe before-and-after values, both project versions, timestamp and correlation identifier.
+
+Review events include `proposal_id` and `decision_id`, and a `review_reason` when supplied. `proposal.applied` includes the affected entities, operation indexes, and safe official before-and-after values in `operations`. Applied audit history excludes source text.
 
 ## 16. Future integration endpoints
 

@@ -104,7 +104,7 @@ def _receipt(
     )
 
 
-def _audit(
+def audit_lifecycle(
     db: Session,
     change: WorkspaceChange,
     project: Project,
@@ -133,10 +133,11 @@ def _audit(
             "project_version_after": project.version,
         },
         project_id=project.id,
+        proposal_id=proposal.id,
     )
 
 
-def _result(db: Session, project: Project, proposal: Proposal) -> PlanResult[ProposalView]:
+def proposal_result(db: Session, project: Project, proposal: Proposal) -> PlanResult[ProposalView]:
     db.flush()
     summary = ProposalSummary.model_validate(proposal).model_copy(
         update={"state": _state(proposal, project)}
@@ -194,7 +195,7 @@ def create(
         project, manager = _lock_request(db, project_id, actor.actor_id, "create", key)
         replay_id = requests.replay(db, project.id, actor.actor_id, "create", key, digest)
         if replay_id is not None:
-            return _result(
+            return proposal_result(
                 db, project, _proposal(db, project, replay_id, actor.actor_id, manager, edit=False)
             )
         _require_active(project)
@@ -214,9 +215,9 @@ def create(
                 ):
                     raise APIError(409, "INVALID_PROPOSAL_STATE")
         proposal = _new_draft(db, project, actor.actor_id, content, predecessor_id)
-        _audit(db, actor, project, proposal, "created")
+        audit_lifecycle(db, actor, project, proposal, "created")
         _receipt(db, proposal, actor.actor_id, "create", key, digest)
-        return _result(db, project, proposal)
+        return proposal_result(db, project, proposal)
 
 
 def list_project(
@@ -243,7 +244,9 @@ def get(db: Session, proposal_id: UUID, actor: UUID) -> PlanResult[ProposalView]
     with db.begin():
         db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
         project, manager = _project(db, _project_id(db, proposal_id), actor, lock=False)
-        return _result(db, project, _proposal(db, project, proposal_id, actor, manager, edit=False))
+        return proposal_result(
+            db, project, _proposal(db, project, proposal_id, actor, manager, edit=False)
+        )
 
 
 def _require_editable(proposal: Proposal, project: Project) -> None:
@@ -275,8 +278,8 @@ def edit(
         proposal.state = ProposalState.DRAFT
         proposal.comparison = None
         proposal.validation_issues = []
-        _audit(db, actor, project, proposal, "edited", previous)
-        return _result(db, project, proposal)
+        audit_lifecycle(db, actor, project, proposal, "edited", previous)
+        return proposal_result(db, project, proposal)
 
 
 def _compare(
@@ -346,8 +349,8 @@ def validate(db: Session, proposal_id: UUID, actor: WorkspaceChange) -> PlanResu
         comparison, issues = _compare(db, project, proposal)
         _save_comparison(proposal, comparison, issues)
         proposal.state = ProposalState.INVALID if issues else ProposalState.VALIDATED
-        _audit(db, actor, project, proposal, proposal.state, previous)
-        return _result(db, project, proposal)
+        audit_lifecycle(db, actor, project, proposal, proposal.state, previous)
+        return proposal_result(db, project, proposal)
 
 
 def submit(
@@ -360,7 +363,7 @@ def submit(
         )
         proposal = _proposal(db, project, proposal_id, actor.actor_id, manager, edit=True)
         if requests.replay(db, project.id, actor.actor_id, "submit", key, digest) is not None:
-            return _result(db, project, proposal)
+            return proposal_result(db, project, proposal)
         _require_editable(proposal, project)
         if proposal.state != ProposalState.VALIDATED:
             raise APIError(409, "INVALID_PROPOSAL_STATE")
@@ -369,13 +372,14 @@ def submit(
         _save_comparison(proposal, comparison, issues)
         if issues:
             proposal.state = ProposalState.INVALID
-            _audit(db, actor, project, proposal, "invalid", previous)
+            audit_lifecycle(db, actor, project, proposal, "invalid", previous)
         else:
             proposal.state = ProposalState.IN_REVIEW
             proposal.entered_review_at = datetime.now(UTC)
-            _audit(db, actor, project, proposal, "submitted", previous)
+            proposal.reviewed_sources = evidence.review_snapshot(db, proposal)
+            audit_lifecycle(db, actor, project, proposal, "submitted", previous)
             _receipt(db, proposal, actor.actor_id, "submit", key, digest)
-        return _result(db, project, proposal)
+        return proposal_result(db, project, proposal)
 
 
 def successor(
@@ -394,7 +398,7 @@ def successor(
         original = _proposal(db, project, proposal_id, actor.actor_id, manager, edit=True)
         replay_id = requests.replay(db, project.id, actor.actor_id, operation, key, digest)
         if replay_id is not None:
-            return _result(
+            return proposal_result(
                 db, project, _proposal(db, project, replay_id, actor.actor_id, manager, edit=False)
             )
         _require_active(project)
@@ -407,12 +411,12 @@ def successor(
                 summary=original.summary,
                 schema_version=original.schema_version,
                 operations=operation_list.validate_python(original.proposed_changes),
-                sources=evidence.preserved_sources(db, original),
+                sources=evidence.refreshed_sources(db, original),
             )
             if original.state != ProposalState.STALE:
                 previous = original.state
                 original.state = ProposalState.STALE
-                _audit(db, actor, project, original, "stale", previous)
+                audit_lifecycle(db, actor, project, original, "stale", previous)
         else:
             if original.state != ProposalState.CHANGES_REQUESTED:
                 raise APIError(409, "INVALID_PROPOSAL_STATE")
@@ -421,6 +425,8 @@ def successor(
         db.flush()
         comparison, issues = _compare(db, project, proposal)
         _save_comparison(proposal, comparison, issues)
-        _audit(db, actor, project, proposal, "refreshed" if corrected is None else "revised")
+        audit_lifecycle(
+            db, actor, project, proposal, "refreshed" if corrected is None else "revised"
+        )
         _receipt(db, proposal, actor.actor_id, operation, key, digest)
-        return _result(db, project, proposal)
+        return proposal_result(db, project, proposal)

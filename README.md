@@ -8,9 +8,9 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Phase 2, Milestone 2.3 — Structured Proposal System.
+**Current stage:** Phase 2, Milestone 2.4 — Human-in-the-Loop Approval.
 
-The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned project and task management, dependency analysis, and structured proposals through human review submission.
+The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
 All features described below represent planned capabilities unless explicitly marked as implemented.
 
@@ -385,10 +385,30 @@ $validated = Invoke-RestMethod "$proposal/validate" -WebSession $demo -Headers $
 if ($validated.data.state -ne 'validated') { throw 'Review the proposal validation issues before submitting' }
 Invoke-RestMethod "$proposal/diff" -WebSession $demo | ConvertTo-Json -Depth 12
 $draftHeaders['Idempotency-Key'] = [guid]::NewGuid().ToString()
-Invoke-RestMethod "$proposal/submit" -WebSession $demo -Headers $draftHeaders -Method Post
+$reviewed = Invoke-RestMethod "$proposal/submit" -WebSession $demo -Headers $draftHeaders -Method Post
 ```
 
 The submitted draft retains its synthetic report, base project version and comparison. Checkout and Quality Assurance appear as downstream risks. Authentication keeps its official status. [Proposal API](docs/API_CONTRACT.md#12-proposal-management-endpoints)
+
+### Approve the reviewed blocker
+
+Use an authenticated manager session for the same workspace. Use `$demo` as `$managerSession` when the original session belongs to a manager.
+
+```powershell
+$managerCsrf = Invoke-RestMethod "$api/auth/csrf" -WebSession $managerSession
+$reviewHeaders = @{
+    Origin = $origin
+    'X-CSRF-Token' = $managerCsrf.csrf_token
+    'X-Expected-Project-Version' = [string]$reviewed.data.base_version
+}
+$approved = Invoke-RestMethod "$proposal/approve" -WebSession $managerSession -Headers $reviewHeaders -Method Post
+$retry = Invoke-RestMethod "$proposal/approve" -WebSession $managerSession -Headers $reviewHeaders -Method Post
+$approved.data
+$retry.data.audit_event_id -eq $approved.data.audit_event_id
+Invoke-RestMethod "$plan/tasks/$authenticationId" -WebSession $managerSession
+```
+
+In the synthetic walkthrough, Authentication became `blocked`, Checkout and Quality Assurance stayed `todo` and were flagged as potentially at risk, and Marketing stayed unaffected. Approval advanced the version from 7 to 8 and created one decision and one applied audit event. The retry returned the same outcome. For a current pending proposal, send `{"reason":"..."}` to `/reject` or `/request-changes` to close review without changing the official plan. [Approval and rejection contracts](docs/API_CONTRACT.md#13-approval-contract)
 
 ### Backend checks
 

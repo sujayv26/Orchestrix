@@ -121,13 +121,72 @@ def visible_sources(db: Session, proposal: Proposal) -> tuple[list[SourceView], 
     return sources, unavailable_required
 
 
-def preserved_sources(db: Session, proposal: Proposal) -> list[SourceInput]:
+def _source_pin(source: ProposalSource, version: DocumentVersion) -> dict[str, object]:
+    return {
+        "id": str(source.id),
+        "document_version_id": str(version.id),
+        "is_required": source.is_required,
+        "excerpt_start": source.excerpt_start,
+        "excerpt_end": source.excerpt_end,
+        "content_hash": sha256(version.content.encode()).hexdigest(),
+    }
+
+
+def review_snapshot(db: Session, proposal: Proposal) -> list[dict[str, object]]:
     return [
-        SourceInput(
-            document_version_id=source.document_version_id,
-            is_required=source.is_required,
-            excerpt_start=source.excerpt_start,
-            excerpt_end=source.excerpt_end,
-        )
-        for source, _, _ in repository.source_rows(db, proposal)
+        _source_pin(source, version) for source, version, _ in repository.source_rows(db, proposal)
     ]
+
+
+def review_issue(
+    db: Session, project: Project, proposal: Proposal, *, check_current: bool
+) -> str | None:
+    rows = repository.source_rows(db, proposal)
+    if any(
+        source.is_required
+        and (
+            document.archived_at is not None
+            or document.workspace_id != project.workspace_id
+            or (source.excerpt_end is not None and source.excerpt_end > len(version.content))
+        )
+        for source, version, document in rows
+    ):
+        return "REQUIRED_EVIDENCE_UNAVAILABLE"
+    if proposal.reviewed_sources != [_source_pin(source, version) for source, version, _ in rows]:
+        return "PROPOSAL_EVIDENCE_CHANGED"
+    if check_current:
+        current = repository.latest_versions(
+            db,
+            project.id,
+            {version.document_id for source, version, _ in rows if source.is_required},
+        )
+        if any(
+            source.is_required
+            and (
+                version.document_id not in current
+                or current[version.document_id].content != version.content
+            )
+            for source, version, _ in rows
+        ):
+            return "PROPOSAL_EVIDENCE_CHANGED"
+    return None
+
+
+def refreshed_sources(db: Session, proposal: Proposal) -> list[SourceInput]:
+    rows = repository.source_rows(db, proposal)
+    latest = repository.latest_versions(db, proposal.project_id, {doc.id for _, _, doc in rows})
+    anchors: dict[tuple[UUID, int | None, int | None], SourceInput] = {}
+    for source, version, document in rows:
+        current = latest[document.id]
+        same_content = current.content == version.content
+        start = source.excerpt_start if same_content else None
+        end = source.excerpt_end if same_content else None
+        anchor = (current.id, start, end)
+        previous = anchors.get(anchor)
+        anchors[anchor] = SourceInput(
+            document_version_id=current.id,
+            is_required=source.is_required or (previous is not None and previous.is_required),
+            excerpt_start=start,
+            excerpt_end=end,
+        )
+    return list(anchors.values())

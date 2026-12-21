@@ -4,14 +4,18 @@ import re
 from typing import Annotated
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Header, Query, Request
+from fastapi import APIRouter, Depends, Header, Query, Request, Response
 
 from app.api.auth_routes import Actor, DBSession
 from app.api.errors import APIError
+from app.api.plan_routes import ExpectedVersion
 from app.plans.schemas import PlanPage, PlanResult
-from app.proposals import service
+from app.proposals import approval, service
 from app.proposals.schemas import (
+    ApprovalOutcome,
+    ApprovalRequest,
     BlockerFixture,
+    DecisionType,
     DraftPatch,
     ManualDraft,
     ProposalContent,
@@ -19,6 +23,8 @@ from app.proposals.schemas import (
     ProposalQuery,
     ProposalSummary,
     ProposalView,
+    ReviewedProposalView,
+    ReviewReason,
 )
 from app.workspaces import WorkspaceChange
 
@@ -102,6 +108,36 @@ def submit_proposal(
     key: RequestKey,
 ) -> PlanResult[ProposalView]:
     return service.submit(db, proposal_id, actor, key)
+
+
+@router.post("/plans/{proposal_id}/approve")
+def approve_proposal(
+    proposal_id: UUID,
+    actor: ProposalActor,
+    db: DBSession,
+    response: Response,
+    data: ApprovalRequest | None = None,
+    expected: ExpectedVersion = None,
+) -> PlanResult[ApprovalOutcome]:
+    result = approval.approve(db, proposal_id, actor, expected or [])
+    response.headers["X-Project-Version"] = str(result.data.project_version)
+    return result
+
+
+@router.post("/plans/{proposal_id}/reject")
+def reject_proposal(
+    proposal_id: UUID, data: ReviewReason, actor: ProposalActor, db: DBSession
+) -> PlanResult[ReviewedProposalView]:
+    return approval.close_review(db, proposal_id, actor, DecisionType.REJECTED, data.reason)
+
+
+@router.post("/plans/{proposal_id}/request-changes")
+def request_proposal_changes(
+    proposal_id: UUID, data: ReviewReason, actor: ProposalActor, db: DBSession
+) -> PlanResult[ReviewedProposalView]:
+    return approval.close_review(
+        db, proposal_id, actor, DecisionType.CHANGES_REQUESTED, data.reason
+    )
 
 
 @router.post("/plans/{proposal_id}/revisions", status_code=201)

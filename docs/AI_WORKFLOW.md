@@ -510,6 +510,8 @@ flowchart TD
 
 The review interface shows original input, currently authorized citations, affected tasks, dependency paths, current versus proposed values, assumptions and the base plan version. The backend handles all decisions, idempotency and rollback. See ARCHITECTURE.md §§12–13 and API_CONTRACT.md §§12–14, 22. Provider failures preserve the source and return an authorized reference; a deliberate retry uses that original input with a fresh request key. Authorized manual actions stay available independently of the provider.
 
+Milestone 2.4 implements the human decision boundary in the API using synthetic and manual proposals. Approval reads the frozen operation payload, checks pinned evidence and current permissions, and applies the plan in one transaction. A planner's interfaces end at drafting and review submission. Manager decisions require a live authenticated human session and the workflow must never offer these routes as planner tools.
+
 ## 15. LangGraph adoption strategy
 
 Do not require LangGraph for the initial deterministic dependency engine or basic proposal workflow.

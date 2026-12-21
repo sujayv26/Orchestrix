@@ -144,6 +144,9 @@ class Proposal(EntityTimestamps, Base):
         JSONB, server_default=text("'[]'::jsonb")
     )
     comparison: Mapped[dict[str, object] | None] = mapped_column(JSONB(none_as_null=True))
+    reviewed_sources: Mapped[list[dict[str, object]] | None] = mapped_column(
+        JSONB(none_as_null=True)
+    )
 
 
 class ProposalSource(Base):
@@ -209,3 +212,37 @@ class ProposalRequest(Base):
     key: Mapped[str] = mapped_column(String(128), primary_key=True)
     fingerprint: Mapped[str] = mapped_column(String(64))
     proposal_id: Mapped[UUID]
+
+
+class ApprovalDecision(Base):
+    """One historical human decision for an immutable review."""
+
+    __tablename__ = "approval_decisions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["project_id", "proposal_id"],
+            ["proposals.project_id", "proposals.id"],
+            name="fk_approval_decisions_proposal",
+            ondelete="RESTRICT",
+        ),
+        UniqueConstraint("proposal_id", name="uq_approval_decisions_proposal"),
+        UniqueConstraint("project_id", "proposal_id", "id", name="uq_approval_decisions_scope"),
+        CheckConstraint(
+            "(decision = 'approved' AND reason IS NULL) OR "
+            "(decision IN ('rejected', 'changes_requested') AND "
+            "reason IS NOT NULL AND reason ~ '[^[:space:]]' AND char_length(reason) <= 5000)",
+            name="ck_approval_decisions_type_reason",
+        ),
+        CheckConstraint("reviewed_project_version > 0", name="ck_approval_decisions_version"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
+    project_id: Mapped[UUID]
+    proposal_id: Mapped[UUID]
+    decided_by: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", name="fk_approval_decisions_actor", ondelete="RESTRICT")
+    )
+    decision: Mapped[str] = mapped_column(String(30))
+    reason: Mapped[str | None] = mapped_column(Text)
+    reviewed_project_version: Mapped[int] = mapped_column(BigInteger)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

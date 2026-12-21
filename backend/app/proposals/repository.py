@@ -7,8 +7,15 @@ from sqlalchemy import ColumnElement, case, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.plans.repository import keyset_page
-from app.proposal_models import Document, DocumentVersion, Proposal, ProposalSource
+from app.proposal_models import (
+    ApprovalDecision,
+    Document,
+    DocumentVersion,
+    Proposal,
+    ProposalSource,
+)
 from app.proposals.schemas import ProposalQuery, ProposalState
+from app.workspace_models import WorkspaceAuditEvent
 
 PENDING_STATES = (
     ProposalState.DRAFT,
@@ -111,3 +118,38 @@ def source_rows(
         .tuples()
         .all()
     )
+
+
+def latest_versions(
+    db: Session, project_id: UUID, document_ids: set[UUID]
+) -> dict[UUID, DocumentVersion]:
+    if not document_ids:
+        return {}
+    rows = db.scalars(
+        select(DocumentVersion)
+        .where(
+            DocumentVersion.project_id == project_id, DocumentVersion.document_id.in_(document_ids)
+        )
+        .distinct(DocumentVersion.document_id)
+        .order_by(DocumentVersion.document_id, DocumentVersion.version.desc())
+    )
+    return {version.document_id: version for version in rows}
+
+
+def review_decision(db: Session, proposal: Proposal) -> ApprovalDecision | None:
+    return db.scalar(
+        select(ApprovalDecision).where(
+            ApprovalDecision.project_id == proposal.project_id,
+            ApprovalDecision.proposal_id == proposal.id,
+        )
+    )
+
+
+def review_audit(db: Session, decision: ApprovalDecision) -> WorkspaceAuditEvent:
+    return db.scalars(
+        select(WorkspaceAuditEvent).where(
+            WorkspaceAuditEvent.project_id == decision.project_id,
+            WorkspaceAuditEvent.proposal_id == decision.proposal_id,
+            WorkspaceAuditEvent.decision_id == decision.id,
+        )
+    ).one()

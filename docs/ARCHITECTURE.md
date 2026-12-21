@@ -358,7 +358,7 @@ A correction after review, revision of a changes-requested proposal or refresh o
 
 Milestone 2.3 supports draft creation, correction, validation, review submission and linked drafts. Each proposal write takes the workspace and project locks before the proposal row lock. Validation uses the locked plan version and simulates task changes, dependency removals, then dependency additions. The combined graph includes retained edges so an archived intermediary cannot hide a proposed cycle. Proposal writes update proposal data and lifecycle audit history. Review submission revalidates the current plan and pins the comparison and source links in the same transaction as the review entry timestamp.
 
-Detail, list and diff reads use a consistent snapshot. A pending proposal based on an older project version appears stale. Stale and reviewed proposals use their saved historical comparison. Refresh creates a draft with a same-project predecessor and the live base version, checks the carried operations and sources, and requires explicit validation and submission. Manager decisions and official application belong to Milestone 2.4.
+Detail, list and diff reads use a consistent snapshot. A pending proposal based on an older project version appears stale. Stale and reviewed proposals use their saved historical comparison. Refresh creates a draft with a same-project predecessor and the live base version, checks the carried operations and latest permitted sources, and requires explicit validation and submission. Managers can approve, reject or request changes from a current review. Rejecting or requesting changes commits a decision and audit event at the existing plan version.
 
 ## 13. Transaction and concurrency architecture
 
@@ -371,6 +371,10 @@ For an existing applied decision, check current authorization and evidence befor
 Use the same project lock for mutations to evidence versions or availability that could race final approval. Ordinary evidence writes leave the plan counter unchanged.
 
 Apply official project changes, increment the positive monotonic counter once, and persist the applied state, decision and audit event in one transaction. Roll back the complete attempt on failure. After rollback, an authorized separate operation may record invalid or stale state only when the current state still permits that transition. Rejection, requested changes, drafting and ordinary evidence writes do not increment the project version. See DATABASE_SCHEMA.md §9 and API_CONTRACT.md §22.
+
+The approval service reuses the task and dependency write functions inside the caller's project transaction. These functions stage changes and return their audit values. The service creates tasks and resolves temporary references before adding dependencies, and removes edges before adding replacements. It stores the applied ID mapping, ordered operation indexes and official before-and-after values in the single applied audit event. The approval decision and audit record act as the durable outcome for equivalent retries.
+
+Project-version staleness, changed evidence and invalid operations can persist a lifecycle state and its audit event under the same locks during preflight. Preflight performs these transitions before staging official writes. An unexpected failure during application leaves the review in its prior state.
 
 ## 14. Security architecture
 

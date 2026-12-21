@@ -6,7 +6,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.api.errors import APIError
-from app.models import TaskDependency
+from app.models import Project, TaskDependency
 from app.plans import dependency_repository, task_repository
 from app.plans.dependency_graph import would_create_cycle
 from app.plans.dependency_schemas import (
@@ -25,12 +25,43 @@ MAX_GRAPH_NODES = 2_000
 MAX_GRAPH_EDGES = 10_000
 
 
-def _audit_values(edge: TaskDependency) -> dict[str, object]:
+def dependency_values(edge: TaskDependency) -> dict[str, object]:
     return {
         "prerequisite_task_id": str(edge.prerequisite_task_id),
         "dependent_task_id": str(edge.dependent_task_id),
         "created_at": edge.created_at.isoformat(),
     }
+
+
+def stage_add_dependency(db: Session, project: Project, data: DependencyCreate) -> TaskDependency:
+    """Check and stage an edge inside an authorized, locked plan transaction."""
+    prerequisite, dependent = data.prerequisite_task_id, data.dependent_task_id
+    for task_id in {prerequisite, dependent}:
+        task = task_repository.find_task(db, project, task_id)
+        if task is None or task.archived_at is not None:
+            raise APIError(422, "INVALID_TASK_REFERENCE")
+    if prerequisite == dependent:
+        raise APIError(422, "SELF_DEPENDENCY")
+    if dependency_repository.edge_exists(db, project.id, prerequisite, dependent):
+        raise APIError(409, "DUPLICATE_DEPENDENCY")
+    # The project lock also serializes task archival and every dependency write.
+    edges = dependency_repository.edge_pairs(db, project.id)
+    if would_create_cycle(edges, prerequisite, dependent):
+        raise APIError(409, "CIRCULAR_DEPENDENCY")
+    edge = TaskDependency(
+        project_id=project.id, prerequisite_task_id=prerequisite, dependent_task_id=dependent
+    )
+    db.add(edge)
+    db.flush()
+    return edge
+
+
+def stage_remove_dependency(db: Session, project: Project, dependency_id: UUID) -> TaskDependency:
+    edge = dependency_repository.find_dependency(db, project.id, dependency_id)
+    if edge is None:
+        raise APIError(404, "RESOURCE_NOT_FOUND")
+    db.delete(edge)
+    return edge
 
 
 def create_dependency(
@@ -42,27 +73,9 @@ def create_dependency(
 ) -> PlanResult[DependencyView]:
     with db.begin():
         project = lock_editable_plan(db, project_id, actor.actor_id, precondition)
-        prerequisite, dependent = data.prerequisite_task_id, data.dependent_task_id
-        for task_id in {prerequisite, dependent}:
-            task = task_repository.find_task(db, project, task_id)
-            if task is None or task.archived_at is not None:
-                raise APIError(422, "INVALID_TASK_REFERENCE")
-        if prerequisite == dependent:
-            raise APIError(422, "SELF_DEPENDENCY")
-        if dependency_repository.edge_exists(db, project.id, prerequisite, dependent):
-            raise APIError(409, "DUPLICATE_DEPENDENCY")
-        # The project lock also serializes task archival and every dependency write.
-        edges = dependency_repository.edge_pairs(db, project.id)
-        if would_create_cycle(edges, prerequisite, dependent):
-            raise APIError(409, "CIRCULAR_DEPENDENCY")
-
-        edge = TaskDependency(
-            project_id=project.id, prerequisite_task_id=prerequisite, dependent_task_id=dependent
-        )
-        db.add(edge)
-        db.flush()
+        edge = stage_add_dependency(db, project, data)
         record_plan_change(
-            db, actor, project, "dependency.created", edge.id, None, _audit_values(edge)
+            db, actor, project, "dependency.created", edge.id, None, dependency_values(edge)
         )
         return PlanResult[DependencyView](
             data=DependencyView.model_validate(edge),
@@ -79,13 +92,10 @@ def remove_dependency(
 ) -> int:
     with db.begin():
         project = lock_editable_plan(db, project_id, actor.actor_id, precondition)
-        edge = dependency_repository.find_dependency(db, project.id, dependency_id)
-        if edge is None:
-            raise APIError(404, "RESOURCE_NOT_FOUND")
+        edge = stage_remove_dependency(db, project, dependency_id)
         record_plan_change(
-            db, actor, project, "dependency.removed", edge.id, _audit_values(edge), None
+            db, actor, project, "dependency.removed", edge.id, dependency_values(edge), None
         )
-        db.delete(edge)
         return project.version
 
 

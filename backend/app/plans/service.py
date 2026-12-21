@@ -31,7 +31,7 @@ MAX_PROJECT_VERSION = (1 << 63) - 1
 _VERSION = re.compile(r"[0-9]{1,19}")
 
 
-def _version(project: Project, precondition: Sequence[str]) -> None:
+def expected_project_version(precondition: Sequence[str]) -> int:
     if not precondition:
         raise APIError(422, "MISSING_PROJECT_VERSION")
     if len(precondition) != 1 or not _VERSION.fullmatch(precondition[0]):
@@ -39,6 +39,10 @@ def _version(project: Project, precondition: Sequence[str]) -> None:
     expected = int(precondition[0])
     if not 1 <= expected <= MAX_PROJECT_VERSION:
         raise APIError(422, "INVALID_PROJECT_VERSION")
+    return expected
+
+
+def check_project_version(project: Project, expected: int) -> None:
     if expected != project.version:
         raise APIError(
             409, "VERSION_CONFLICT", details={"current_project_version": project.version}
@@ -81,7 +85,7 @@ def lock_versioned_project(
         lock=True,
         include_archived=True,
     )
-    _version(project, precondition)
+    check_project_version(project, expected_project_version(precondition))
     return project
 
 
@@ -106,6 +110,14 @@ def _project_values(project: Project) -> dict[str, object]:
     }
 
 
+def increment_project_version(project: Project) -> int:
+    previous = project.version
+    if previous == MAX_PROJECT_VERSION:
+        raise APIError(409, "PROJECT_VERSION_LIMIT")
+    project.version += 1
+    return previous
+
+
 def record_plan_change(
     db: Session,
     actor: WorkspaceChange,
@@ -116,10 +128,7 @@ def record_plan_change(
     after: dict[str, object] | None,
 ) -> None:
     """Stage one version increment and its audit event inside the caller's transaction."""
-    previous = project.version
-    if previous == MAX_PROJECT_VERSION:
-        raise APIError(409, "PROJECT_VERSION_LIMIT")
-    project.version += 1
+    previous = increment_project_version(project)
     actor.audit(
         db,
         project.workspace_id,
