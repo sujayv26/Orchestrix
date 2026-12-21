@@ -156,8 +156,7 @@ Authorized manual project edits must follow the same version and concurrency rul
 | GET | /projects/{project_id}/dependencies | List stored dependencies with cursor pagination |
 | DELETE | /projects/{project_id}/dependencies/{dependency_id} | Remove dependency |
 | GET | /projects/{project_id}/graph | Retrieve active task nodes and directed edges |
-
-The task impact endpoint is planned for Milestone 2.2 (FR-08).
+| GET | /projects/{project_id}/tasks/{task_id}/impact | Analyze downstream dependencies |
 
 ### Example dependency creation request
 
@@ -178,7 +177,67 @@ Dependency lists return `data` and `meta` with `next_cursor` and `project_versio
 
 GET graph returns `data.nodes` with `id`, `title` and `status`, and `data.edges` with `id`, `source` (prerequisite) and `target` (dependent). Nodes and edges are separately ordered by stable UUID. Archived nodes and their incident edges are excluded. Cancelled and completed tasks remain visible with their execution statuses. The graph permits up to 2,000 active nodes and 10,000 active edges. A larger graph returns 409 `GRAPH_TOO_LARGE` so callers never receive a partial graph.
 
-Both GETs return `X-Project-Version` and `meta.project_version` from the same database snapshot as the result. Set `include_archived=true` to read an archived project. The graph applies its usual node filtering to that archived project's last plan.
+Dependency listing and graph retrieval return `X-Project-Version` and `meta.project_version` from the same database snapshot as the result. Set `include_archived=true` to read an archived project through these two endpoints. The graph applies its usual node filtering to that archived project's last plan.
+
+### Task impact analysis
+
+`GET /api/v1/projects/{project_id}/tasks/{task_id}/impact` is a read-only analysis of the authorized active graph. Managers, contributors and viewers may call it. The request uses the normal session cookie. The path identifiers must be UUIDs. Archived projects, archived starting tasks, absent resources and tasks outside the requested project return 404 `RESOURCE_NOT_FOUND`.
+
+A successful response returns `data.project_id`, `data.project_version`, `data.starting_task` with its ID, title and execution status, `data.downstream_count`, and `data.potentially_at_risk_count`. The `data.affected_tasks` array contains each reachable task once, in breadth-first discovery order. Each item contains `id`, `title`, `status`, `risk`, `dependency_distance` measured in edges, and `dependency_path` with the ID and title of each step, including the starting task and the affected task. Outgoing neighbor UUID order determines the representative path when multiple paths have the same shortest length. An isolated task returns zero counts and an empty array.
+
+The risk value is `potential` for tasks with `todo` or `in_progress` status. Tasks with `blocked`, `completed` or `cancelled` status are `structural_only` and retain their execution status. Dependencies remain traversable through those tasks while they are active. The response includes assumptions and `data.schedule_assessment.status` is `not_assessed`. This read uses no delay or slack inputs. The backend returns `meta.project_version` and `X-Project-Version` for the analyzed snapshot. It performs no official plan writes or mutation auditing.
+
+The impact endpoint shares the graph's 2,000-node and 10,000-edge limits. An oversized graph returns 409 `GRAPH_TOO_LARGE`. If all returned paths would contain more than 100,000 task-label entries in total, it returns 409 `IMPACT_TOO_LARGE` before generating the path payload. Invalid stored graph state returns 409 `INVALID_GRAPH_STATE`. These errors return the standard error envelope.
+
+The following response was verified on a synthetic project containing Authentication → Checkout → Quality Assurance and an independent Marketing task.
+
+```json
+{
+  "data": {
+    "project_id": "0f48d9a0-176e-42e7-81b4-ff533a5fffde",
+    "project_version": 1,
+    "starting_task": {
+      "id": "a1000000-0000-4000-8000-000000000001",
+      "title": "Authentication",
+      "status": "blocked"
+    },
+    "downstream_count": 2,
+    "potentially_at_risk_count": 2,
+    "affected_tasks": [
+      {
+        "id": "a1000000-0000-4000-8000-000000000002",
+        "title": "Checkout",
+        "status": "in_progress",
+        "risk": "potential",
+        "dependency_distance": 1,
+        "dependency_path": [
+          {"id": "a1000000-0000-4000-8000-000000000001", "title": "Authentication"},
+          {"id": "a1000000-0000-4000-8000-000000000002", "title": "Checkout"}
+        ]
+      },
+      {
+        "id": "a1000000-0000-4000-8000-000000000003",
+        "title": "Quality Assurance",
+        "status": "todo",
+        "risk": "potential",
+        "dependency_distance": 2,
+        "dependency_path": [
+          {"id": "a1000000-0000-4000-8000-000000000001", "title": "Authentication"},
+          {"id": "a1000000-0000-4000-8000-000000000002", "title": "Checkout"},
+          {"id": "a1000000-0000-4000-8000-000000000003", "title": "Quality Assurance"}
+        ]
+      }
+    ],
+    "schedule_assessment": {"status": "not_assessed"},
+    "assumptions": [
+      "Dependency paths describe reachability in the active graph.",
+      "Potential risk applies to downstream tasks with todo or in_progress status.",
+      "Schedule assessment requires explicit, comparable delay and slack durations."
+    ]
+  },
+  "meta": {"project_version": 1}
+}
+```
 
 ## 9. Document and evidence endpoints
 
@@ -513,6 +572,8 @@ Support consistent application-level error identifiers:
 - CIRCULAR_DEPENDENCY.
 - SELF_DEPENDENCY (422).
 - GRAPH_TOO_LARGE (409 for an active graph exceeding the retrieval limit).
+- IMPACT_TOO_LARGE (409 for explanation paths exceeding the response limit).
+- INVALID_GRAPH_STATE (409 for invalid dependency graph data).
 - MISSING_PROJECT_VERSION / INVALID_PROJECT_VERSION (422).
 - VERSION_CONFLICT (409 for an official write against the wrong version).
 - LAST_WORKSPACE_ADMIN (409).

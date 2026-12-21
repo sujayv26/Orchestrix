@@ -8,9 +8,9 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Phase 2, Milestone 2.1 — Dependency Management.
+**Current stage:** Phase 2, Milestone 2.2 — Dependency Analysis Engine.
 
-The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned project and task management, and task dependency management.
+The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned project and task management, task dependencies, and read-only downstream impact analysis.
 
 All features described below represent planned capabilities unless explicitly marked as implemented.
 
@@ -357,7 +357,19 @@ Invoke-RestMethod "$plan/dependencies" -WebSession $demo -Headers $headers -Meth
 Invoke-RestMethod "$plan/graph" -WebSession $demo
 ```
 
-An edge points from prerequisite to dependent. Managers and contributors can add and remove edges. Viewers can read the graph. Archiving a task keeps its stored dependencies for history and excludes that task and its edges from the active graph. Downstream impact analysis is planned for Milestone 2.2. [Dependency API](docs/API_CONTRACT.md#8-dependency-endpoints)
+An edge points from prerequisite to dependent. Managers and contributors can add and remove edges. Viewers can read the graph. Archiving a task keeps its stored dependencies for history and excludes that task and its edges from the active graph. [Dependency API](docs/API_CONTRACT.md#8-dependency-endpoints)
+
+### Analyze downstream tasks
+
+Continue with the same authenticated PowerShell session and project.
+
+```powershell
+$start = $prerequisite.data.id
+$impact = Invoke-RestMethod "$plan/tasks/$start/impact" -WebSession $demo
+$impact.data | ConvertTo-Json -Depth 8
+```
+
+The result lists each downstream task, its current status, and a shortest path explaining the dependency. Tasks with `todo` or `in_progress` status are marked as potentially at risk. Scheduling is reported as `not_assessed`. [Task impact API](docs/API_CONTRACT.md#task-impact-analysis)
 
 ### Backend checks
 

@@ -268,6 +268,8 @@ The analysis engine builds an adjacency list from the active snapshot. Iterative
 
 Kahn's algorithm tracks incoming edge counts and takes the lowest eligible UUID from a min-heap. It includes independent nodes and rejects a cycle if it cannot order all nodes. This takes O(E + V log V) time and O(V) auxiliary space given the adjacency list. Transactional write-time cycle validation still uses depth-first search.
 
+The impact endpoint uses the same authorized `REPEATABLE READ` snapshot as graph retrieval. Membership, project version, starting task, nodes and edges are read in that snapshot. The service runs Kahn's cycle check and BFS in memory after the snapshot is loaded. It returns structural reachability and marks downstream `todo` and `in_progress` work as potential risk. All paths together can grow quadratically on long chains, so the API checks the path-label count before reconstructing them. The graph and response limits apply to complete results.
+
 The slack helper uses explicit durations with matching units. It computes `max(0, delay - slack)`, preserves minutes, working days or calendar days, and reports insufficient information if either duration is missing. Calendar-based dates and propagation require approved calendar and scheduling inputs.
 
 ## 10. Project planning workflow

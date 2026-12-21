@@ -72,6 +72,8 @@ Project and task lookups derive workspace scope from the persisted project and c
 
 Dependency reads require active workspace membership. Managers, workspace administrators and contributors may create and remove edges on editable plans using the existing browser CSRF check. Each write rechecks membership under the workspace lock, then takes the project lock. Task references outside the authorized plan receive the same validation error as unavailable tasks. Dependency identifiers are matched within the requested project before removal. Dependency changes and their manager-visible audit events commit together.
 
+Impact analysis rechecks membership, project access and the active starting task in the same database snapshot used for its paths and project version. The response includes only active tasks in that authorized project. It applies graph and path output bounds before returning the analysis.
+
 ## 5. Workspace isolation
 
 Orchestrix uses a multi-tenant architecture.
