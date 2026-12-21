@@ -260,6 +260,10 @@ Represent each project as a directed acyclic graph.
 
 For initial development, use PostgreSQL to store dependency relationships and Python to perform graph algorithms.
 
+Milestone 2.1 stores prerequisite-to-dependent edges in `task_dependencies`. For a proposed edge from U to V, the service uses an iterative depth-first search starting at V. Reaching U would close a cycle. The visited set prevents repeated traversal of shared nodes. A project with V nodes and E edges takes up to O(V + E) work to validate, including building the adjacency list.
+
+The service acquires the workspace and project locks before verifying the version, validating tasks and reading the stored graph. It changes the edge, updates the project version and records audit history in one transaction. Archival preserves dependency rows. Active graph retrieval filters archived nodes and their incident edges and uses one PostgreSQL snapshot for the nodes, edges and version. Milestone 2.2 adds downstream impact analysis and explanation paths.
+
 ## 10. Project planning workflow
 
 ```mermaid

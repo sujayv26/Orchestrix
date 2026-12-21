@@ -14,8 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.database import create_migration_engine
-from app.models import Membership, Project, Task, User, Workspace
-from app.seed import seed_demo
+from app.models import Membership, Project, Task, TaskDependency, User, Workspace
 
 
 @dataclass(frozen=True)
@@ -60,6 +59,7 @@ def test_fresh_migration_and_round_trip(
         "memberships": {"ix_memberships_user_workspace"},
         "projects": {"ix_projects_workspace_status"},
         "tasks": {"ix_tasks_project_assignee", "ix_tasks_project_status"},
+        "task_dependencies": {"ix_task_dependencies_project_dependent"},
     }
     try:
         assert inspect(engine).get_table_names() == []
@@ -73,17 +73,27 @@ def test_fresh_migration_and_round_trip(
             "memberships",
             "projects",
             "tasks",
+            "task_dependencies",
         }
         for table, names in expected_indexes.items():
             indexes = inspect(engine).get_indexes(table)
             assert {index["name"] for index in indexes if not index["unique"]} == names
+        indexes = inspect(engine).get_indexes("task_dependencies")
+        assert {index["name"]: index["column_names"] for index in indexes} == {
+            "ix_task_dependencies_project_dependent": ["project_id", "dependent_task_id"],
+            "uq_task_dependencies_edge": [
+                "project_id",
+                "prerequisite_task_id",
+                "dependent_task_id",
+            ],
+        }
         command.check(empty_migration_config)
 
         command.downgrade(empty_migration_config, "base")
         assert inspect(engine).get_table_names() == ["alembic_version"]
         command.upgrade(empty_migration_config, "head")
         command.check(empty_migration_config)
-        assert inspect(engine).has_table("tasks")
+        assert inspect(engine).has_table("task_dependencies")
     finally:
         engine.dispose()
 
@@ -93,23 +103,68 @@ def test_upgrade_preserves_previous_foundation(
 ) -> None:
     engine = create_migration_engine(empty_database)
     try:
-        command.upgrade(empty_migration_config, "20261220_0001")
+        command.upgrade(empty_migration_config, "20261220_0003")
         with Session(engine) as db, db.begin():
-            seed_demo(db)
+            user = User(full_name="Legacy manager", email="legacy@schema.example")
+            db.add(user)
+            db.flush()
+            workspace = Workspace(name="Legacy workspace", created_by=user.id)
+            db.add(workspace)
+            db.flush()
+            db.add(
+                Membership(
+                    workspace_id=workspace.id,
+                    user_id=user.id,
+                    role="manager",
+                    is_workspace_admin=True,
+                )
+            )
+            project = Project(
+                workspace_id=workspace.id, name="Legacy plan", status="active", created_by=user.id
+            )
+            tasks = [
+                Task(
+                    title=title,
+                    project=project,
+                    status="todo",
+                    priority="medium",
+                    created_by=user.id,
+                )
+                for title in ("Existing prerequisite", "Existing dependent")
+            ]
+            db.add_all(tasks)
+            db.flush()
+            project_id = project.id
+            task_ids = [task.id for task in tasks]
+        command.upgrade(empty_migration_config, "head")
+        command.check(empty_migration_config)
+        with Session(engine) as db, db.begin():
+            assert set(db.scalars(select(Task.id))) == set(task_ids)
+            assert len(db.scalars(select(Membership)).all()) == 1
+            assert db.scalars(select(Project)).one().version == 1
+            assert all(user.password_hash is None for user in db.scalars(select(User)))
+            db.add(
+                TaskDependency(
+                    project_id=project_id,
+                    prerequisite_task_id=task_ids[0],
+                    dependent_task_id=task_ids[1],
+                )
+            )
+        command.downgrade(empty_migration_config, "20261220_0003")
+        assert not inspect(engine).has_table("task_dependencies")
+        assert inspect(engine).has_table("workspace_audit_events")
         command.upgrade(empty_migration_config, "head")
         command.check(empty_migration_config)
         with Session(engine) as db:
-            assert len(db.scalars(select(Task)).all()) == 4
-            assert len(db.scalars(select(Membership)).all()) == 4
-            assert db.scalars(select(Project)).one().version == 1
-            assert all(user.password_hash is None for user in db.scalars(select(User)))
+            assert set(db.scalars(select(Task.id))) == set(task_ids)
+            assert db.scalars(select(TaskDependency)).all() == []
         command.downgrade(empty_migration_config, "20261220_0001")
         assert not inspect(engine).has_table("auth_sessions")
         assert not inspect(engine).has_table("workspace_audit_events")
         command.upgrade(empty_migration_config, "head")
         command.check(empty_migration_config)
         with Session(engine) as db:
-            assert len(db.scalars(select(Task)).all()) == 4
+            assert set(db.scalars(select(Task.id))) == set(task_ids)
     finally:
         engine.dispose()
 
@@ -270,3 +325,42 @@ def test_invalid_tasks(
     with pytest.raises(IntegrityError) as error:
         db_session.execute(insert(Task).values(**values))
     assert_constraint(error.value, constraint)
+
+
+def test_dependency_integrity_and_savepoint_rollback(
+    db_session: Session, scope: ProjectScope
+) -> None:
+    other_project = Project(
+        workspace_id=scope.workspace.id,
+        name="Other plan",
+        status="active",
+        created_by=scope.user.id,
+    )
+    task_defaults = {"status": "todo", "priority": "medium", "created_by": scope.user.id}
+    prerequisite = Task(title="Prerequisite", project=scope.project, **task_defaults)
+    dependent = Task(title="Dependent", project=scope.project, **task_defaults)
+    other_task = Task(title="Other", project=other_project, **task_defaults)
+    db_session.add_all([prerequisite, dependent, other_task])
+    db_session.flush()
+    values = {
+        "project_id": scope.project.id,
+        "prerequisite_task_id": prerequisite.id,
+        "dependent_task_id": dependent.id,
+    }
+    edge = TaskDependency(**values)
+    db_session.add(edge)
+    db_session.flush()
+    assert isinstance(edge.id, UUID)
+    assert edge.created_at.utcoffset() is not None
+
+    for overrides, constraint in (
+        ({}, "uq_task_dependencies_edge"),
+        ({"dependent_task_id": prerequisite.id}, "ck_task_dependencies_distinct_tasks"),
+        ({"prerequisite_task_id": other_task.id}, "fk_task_dependencies_prerequisite"),
+        ({"dependent_task_id": other_task.id}, "fk_task_dependencies_dependent"),
+    ):
+        with pytest.raises(IntegrityError) as error, db_session.begin_nested():
+            db_session.execute(insert(TaskDependency).values(**(values | overrides)))
+        assert_constraint(error.value, constraint)
+
+    assert db_session.scalars(select(TaskDependency.id)).all() == [edge.id]

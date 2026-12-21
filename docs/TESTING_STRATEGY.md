@@ -633,6 +633,8 @@ The required suite discovers the Milestone 1.4 authentication, workspace authori
 
 Milestone 1.5 uses the same integration workflow. The tests queue two versioned edits, a task edit and project archive, and an assignment and membership revocation behind a real PostgreSQL lock. They assert that stale writes cannot commit, the plan version reflects only committed mutations, and a revoked assignee leaves no live assignment. Additional cases cover transaction rollback with audit, archived reads, CSRF, scope and cursor boundaries.
 
+Milestone 2.1 uses the same CI workflow and disposable PostgreSQL fixtures. The migration tests verify revision `20261221_0004` from a fresh database and from `20261220_0003`, with constraint failures, preserved prior rows, rollback, re-upgrade and schema parity. The graph tests cover direct and indirect cycles, long chains, diamonds and disconnected tasks. API integration tests cover reads and writes, roles, CSRF, version preconditions, reference concealment, archive behavior, graph size limits and audit. Lock-contention tests queue duplicate, opposing and distinct writes and test task archival and committed membership revocation. A losing opposing edge is retried at the latest version. Forced transaction failures verify edge, version and audit rollback together.
+
 ```mermaid
 flowchart TD
     Change["Complete a logical change"] --> Local["Run relevant local tests"]

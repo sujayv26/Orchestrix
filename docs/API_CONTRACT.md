@@ -153,10 +153,11 @@ Authorized manual project edits must follow the same version and concurrency rul
 | Method | Endpoint | Purpose |
 |---|---|---|
 | POST | /projects/{project_id}/dependencies | Create dependency |
-| GET | /projects/{project_id}/dependencies | Retrieve project dependencies |
+| GET | /projects/{project_id}/dependencies | List stored dependencies with cursor pagination |
 | DELETE | /projects/{project_id}/dependencies/{dependency_id} | Remove dependency |
-| GET | /projects/{project_id}/graph | Retrieve nodes and edges |
-| GET | /projects/{project_id}/tasks/{task_id}/impact | Retrieve downstream affected tasks |
+| GET | /projects/{project_id}/graph | Retrieve active task nodes and directed edges |
+
+The task impact endpoint is planned for Milestone 2.2 (FR-08).
 
 ### Example dependency creation request
 
@@ -169,16 +170,15 @@ Use the header X-Expected-Project-Version: 2.
 }
 ```
 
-Reject:
+The prerequisite is the source of the arrow. A relationship from Authentication to Checkout means Checkout depends on Authentication. POST returns 201 with `data.id`, `data.project_id`, both task identifiers and `data.created_at`. DELETE returns 204 with an empty body. Both mutations require browser CSRF and `X-Expected-Project-Version`, increment the plan version once and return it in `X-Project-Version`. POST also includes `meta.project_version`.
 
-- Self-dependencies.
-- Duplicate dependencies.
-- Cross-project relationships.
-- Circular dependencies.
-- Unauthorized modifications.
-- Stale expected project versions.
+Managers and contributors can make changes within their authorized projects. Viewers have read access. POST checks the current stored graph while holding the shared workspace and project write locks. Missing, archived, cross-project and out-of-scope task references all return 422 `INVALID_TASK_REFERENCE`. A self-edge between eligible tasks returns 422 `SELF_DEPENDENCY`. Duplicate edges and cycles return 409 `DUPLICATE_DEPENDENCY` and `CIRCULAR_DEPENDENCY`. An authorized current-version write to an archived project returns 409 `PROJECT_ARCHIVED`. Inaccessible projects and a dependency identifier absent from the route's project return 404 `RESOURCE_NOT_FOUND`.
 
-Create and remove dependencies under the same transaction boundary as other project writes. Repeat cycle validation against the current graph while holding the project write lock, even after a successful preliminary check.
+Dependency lists return `data` and `meta` with `next_cursor` and `project_version`. Use `limit` from 1 to 100 (default 50) and an opaque `cursor`. Order is creation time descending, then dependency ID descending. Archiving a task keeps its incident dependency records in the list. An authorized editor can explicitly remove those records while the project is editable.
+
+GET graph returns `data.nodes` with `id`, `title` and `status`, and `data.edges` with `id`, `source` (prerequisite) and `target` (dependent). Nodes and edges are separately ordered by stable UUID. Archived nodes and their incident edges are excluded. Cancelled and completed tasks remain visible with their execution statuses. The graph permits up to 2,000 active nodes and 10,000 active edges. A larger graph returns 409 `GRAPH_TOO_LARGE` so callers never receive a partial graph.
+
+Both GETs return `X-Project-Version` and `meta.project_version` from the same database snapshot as the result. Set `include_archived=true` to read an archived project. The graph applies its usual node filtering to that archived project's last plan.
 
 ## 9. Document and evidence endpoints
 
@@ -435,7 +435,7 @@ Manager requests for changes use POST /plans/{proposal_id}/request-changes with 
 
 Reports and AI answers must use appropriately authorized information.
 
-Project audit history is manager-only and remains available for archived projects. Milestone 1.5 serves manual project and task changes and membership-driven task unassignment under `GET /api/v1/projects/{project_id}/audit`. Filter by `action`, `actor_id`, `from` and `to` with bounded cursor pagination. It returns safe before-and-after values, the two version values, timestamp and correlation identifier. Proposal event filters belong to Phase 2. Operational security logs have no project audit route.
+Project audit history is manager-only and remains available for archived projects. `GET /api/v1/projects/{project_id}/audit` includes manual project and task changes, membership-driven task unassignment, and `dependency.created` and `dependency.removed`. Dependency events identify the edge and include its endpoints and creation timestamp in the applicable before or after state. Filter by `action`, `actor_id`, `from` and `to` with bounded cursor pagination. The API returns actor, workspace and project IDs, safe before-and-after values, both project versions, timestamp and correlation identifier. Proposal event filters are planned for a later milestone. Operational security logs have no project audit route.
 
 ## 16. Future integration endpoints
 
@@ -511,6 +511,8 @@ Support consistent application-level error identifiers:
 - INVALID_SOURCE_REFERENCE.
 - DUPLICATE_DEPENDENCY.
 - CIRCULAR_DEPENDENCY.
+- SELF_DEPENDENCY (422).
+- GRAPH_TOO_LARGE (409 for an active graph exceeding the retrieval limit).
 - MISSING_PROJECT_VERSION / INVALID_PROJECT_VERSION (422).
 - VERSION_CONFLICT (409 for an official write against the wrong version).
 - LAST_WORKSPACE_ADMIN (409).

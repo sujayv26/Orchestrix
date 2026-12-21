@@ -198,9 +198,9 @@ Constraints:
 - Both referenced tasks must belong to the same project.
 - Circular dependencies must be rejected through graph validation.
 
-Use composite foreign keys referencing tasks(project_id, id).
+PostgreSQL generates the UUID and timezone-aware creation timestamp. Restrictive foreign keys reference `projects(id)` and, for each endpoint, `tasks(project_id, id)`. The unique edge constraint doubles as the outgoing lookup index on `(project_id, prerequisite_task_id)`. A separate index supports incoming lookups on `(project_id, dependent_task_id)`.
 
-Cycle validation must be performed inside a concurrency-safe operation before dependency changes are committed.
+The database enforces identity, scope, uniqueness and distinct endpoints. The versioned service checks task eligibility and graph acyclicity inside the shared project mutation transaction. Task archival leaves these rows available for history. The active graph only includes edges whose endpoints are both non-archived.
 
 ### 4.7 documents
 
@@ -607,7 +607,7 @@ Create indexes based on query requirements, including:
 - projects(workspace_id, status).
 - tasks(project_id, status).
 - tasks(project_id, assigned_to).
-- task_dependencies(project_id, prerequisite_task_id).
+- task_dependencies(project_id, prerequisite_task_id) via the unique edge index.
 - task_dependencies(project_id, dependent_task_id).
 - documents(workspace_id, project_id).
 - document_versions(document_id, version).
@@ -671,6 +671,8 @@ Use restrictive foreign key deletion for referenced memberships, official record
 
 Revision `20261220_0001` creates users, workspaces, memberships, projects and tasks. Its downgrade drops those tables and their data. Run the downgrade/re-upgrade check only on the scratch database created by the integration suite.
 
+Revision `20261221_0004` upgrades `20261220_0003` by creating `task_dependencies` and its indexes. It leaves existing rows intact. Downgrading removes the dependency table and its edges. The migration suite exercises that downgrade only in a disposable database.
+
 ## 12. Initial seed data
 
 Run `python -m app.seed` after applying the migrations in the local or testing environment. One transaction inserts:
@@ -680,8 +682,9 @@ Run `python -m app.seed` after applying the migrations in the local or testing e
 - An Alpha administrator grant for its manager.
 - One e-commerce project in Alpha at version 1.
 - Authentication, Checkout, Quality Assurance and Marketing tasks.
+- Authentication → Checkout → Quality Assurance, with Marketing independent.
 
-The identities use synthetic emails reserved for testing and have no local credentials. Fixed UUIDs and conflict handling make repeated runs preserve existing rows and edits. Future milestones can extend the sample scenario with dependency edges, blockers and proposals.
+The identities use synthetic emails reserved for testing and have no local credentials. The dependency seed initializes only an empty graph on the version-1 fixture project after verifying the workspace, project and four active fixture tasks. It preserves every existing graph and skips plans with an advanced version, including those where an editor removed all edges. Fixture initialization leaves the initial version at 1. Normal dependency writes use the versioned API and audit workflow.
 
 ## 13. Database acceptance criteria
 

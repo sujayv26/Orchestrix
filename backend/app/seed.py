@@ -1,14 +1,22 @@
-"""Load synthetic Milestone 1.3 fixtures into a local or test database."""
+"""Load synthetic project and dependency fixtures into a local or test database."""
 
 from uuid import NAMESPACE_URL, UUID, uuid5
 
+from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.database import create_migration_engine
-from app.models import Membership, Project, Task, User, Workspace
+from app.models import Membership, Project, Task, TaskDependency, User, Workspace
+
+_DEMO_TASKS = (
+    ("authentication", "Authentication", "high"),
+    ("checkout", "Checkout", "high"),
+    ("qa", "Quality Assurance", "medium"),
+    ("marketing", "Marketing", "low"),
+)
 
 
 def _fixture_id(name: str) -> UUID:
@@ -16,7 +24,7 @@ def _fixture_id(name: str) -> UUID:
 
 
 def seed_demo(session: Session) -> None:
-    """Insert a fixed set of identities, workspaces and tasks in the caller's transaction."""
+    """Insert the synthetic initial plan in the caller's transaction."""
     manager = _fixture_id("user:manager")
     contributor = _fixture_id("user:contributor")
     viewer = _fixture_id("user:viewer")
@@ -46,6 +54,9 @@ def seed_demo(session: Session) -> None:
             {"id": beta, "name": "Workspace Beta", "created_by": contributor},
         ],
     )
+    workspace = session.scalars(
+        select(Workspace).where(Workspace.id == alpha).with_for_update()
+    ).one()
     session.execute(
         insert(Membership).on_conflict_do_nothing(
             index_elements=[Membership.workspace_id, Membership.user_id]
@@ -70,11 +81,21 @@ def seed_demo(session: Session) -> None:
             "created_by": manager,
         },
     )
+    plan = session.scalars(select(Project).where(Project.id == project).with_for_update()).one()
+    if (
+        workspace.archived_at is not None
+        or plan.workspace_id != alpha
+        or plan.archived_at is not None
+        or plan.version != 1
+    ):
+        return
+
+    task_ids = {key: _fixture_id(f"task:{key}") for key, _, _ in _DEMO_TASKS}
     session.execute(
         insert(Task).on_conflict_do_nothing(index_elements=[Task.id]),
         [
             {
-                "id": _fixture_id(f"task:{key}"),
+                "id": task_ids[key],
                 "workspace_id": alpha,
                 "project_id": project,
                 "title": title,
@@ -83,13 +104,37 @@ def seed_demo(session: Session) -> None:
                 "assigned_to": contributor,
                 "created_by": manager,
             }
-            for key, title, priority in (
-                ("authentication", "Authentication", "high"),
-                ("checkout", "Checkout", "high"),
-                ("qa", "Quality Assurance", "medium"),
-                ("marketing", "Marketing", "low"),
-            )
+            for key, title, priority in _DEMO_TASKS
         ],
+    )
+    # Only initialize an empty graph at the seed baseline, including legacy seed rows.
+    # Later edits and any preexisting edges are left as the project owner set them.
+    active_ids = set(
+        session.scalars(
+            select(Task.id).where(
+                Task.id.in_(task_ids.values()),
+                Task.project_id == project,
+                Task.workspace_id == alpha,
+                Task.archived_at.is_(None),
+            )
+        )
+    )
+    if (
+        active_ids != set(task_ids.values())
+        or session.scalar(
+            select(TaskDependency.id).where(TaskDependency.project_id == project).limit(1)
+        )
+        is not None
+    ):
+        return
+    session.add_all(
+        TaskDependency(
+            id=_fixture_id(f"dependency:{source}:{target}"),
+            project_id=project,
+            prerequisite_task_id=task_ids[source],
+            dependent_task_id=task_ids[target],
+        )
+        for source, target in (("authentication", "checkout"), ("checkout", "qa"))
     )
 
 

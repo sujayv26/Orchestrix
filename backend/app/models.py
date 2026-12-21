@@ -212,3 +212,41 @@ class Task(EntityTimestamps, Base):
     archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
     project: Mapped[Project] = relationship(back_populates="tasks")
+
+
+class TaskDependency(Base):
+    """A directed edge from a prerequisite to a dependent in one project."""
+
+    __tablename__ = "task_dependencies"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["project_id", "prerequisite_task_id"],
+            ["tasks.project_id", "tasks.id"],
+            name="fk_task_dependencies_prerequisite",
+            ondelete="RESTRICT",
+        ),
+        ForeignKeyConstraint(
+            ["project_id", "dependent_task_id"],
+            ["tasks.project_id", "tasks.id"],
+            name="fk_task_dependencies_dependent",
+            ondelete="RESTRICT",
+        ),
+        UniqueConstraint(
+            "project_id",
+            "prerequisite_task_id",
+            "dependent_task_id",
+            name="uq_task_dependencies_edge",
+        ),
+        CheckConstraint(
+            "prerequisite_task_id <> dependent_task_id", name="ck_task_dependencies_distinct_tasks"
+        ),
+        Index("ix_task_dependencies_project_dependent", "project_id", "dependent_task_id"),
+    )
+
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
+    project_id: Mapped[UUID] = mapped_column(
+        ForeignKey("projects.id", name="fk_task_dependencies_project", ondelete="RESTRICT")
+    )
+    prerequisite_task_id: Mapped[UUID]
+    dependent_task_id: Mapped[UUID]
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())

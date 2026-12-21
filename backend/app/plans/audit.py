@@ -23,6 +23,8 @@ _MANUAL_ACTIONS = (
     "task.updated",
     "task.archived",
     "task.assignment_cleared",
+    "dependency.created",
+    "dependency.removed",
 )
 _AUDIT_FIELDS = frozenset(
     {
@@ -37,6 +39,9 @@ _AUDIT_FIELDS = frozenset(
         "duration_minutes",
         "completed_at",
         "archived_at",
+        "prerequisite_task_id",
+        "dependent_task_id",
+        "created_at",
     }
 )
 

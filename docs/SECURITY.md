@@ -70,6 +70,8 @@ Restricted operational logs record authorization failures, session actions and a
 
 Project and task lookups derive workspace scope from the persisted project and check active membership before exposing data. Task IDs are matched within that project. Version errors disclose the current project version only after authorization. The shared workspace-first lock order also makes assignment validation and membership revocation observe one committed order. [OWASP authorization guidance](https://cheatsheetseries.owasp.org/cheatsheets/Authorization_Cheat_Sheet.html) · [PostgreSQL explicit locking](https://www.postgresql.org/docs/17/explicit-locking.html)
 
+Dependency reads require active workspace membership. Managers, workspace administrators and contributors may create and remove edges on editable plans using the existing browser CSRF check. Each write rechecks membership under the workspace lock, then takes the project lock. Task references outside the authorized plan receive the same validation error as unavailable tasks. Dependency identifiers are matched within the requested project before removal. Dependency changes and their manager-visible audit events commit together.
+
 ## 5. Workspace isolation
 
 Orchestrix uses a multi-tenant architecture.
