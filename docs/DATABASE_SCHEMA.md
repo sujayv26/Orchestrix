@@ -288,6 +288,7 @@ Stores structured proposed project changes.
 | title | VARCHAR(250) | Not null |
 | summary | TEXT | Not null |
 | proposed_changes | JSONB | Not null |
+| schema_version | INTEGER | NOT NULL, positive payload schema version |
 | base_version | BIGINT | NOT NULL, positive |
 | predecessor_proposal_id | UUID | Nullable, same-project predecessor for a revision or refresh |
 | state | VARCHAR(30) | NOT NULL, Valid proposal state |
@@ -297,6 +298,8 @@ Stores structured proposed project changes.
 | entered_review_at | TIMESTAMPTZ | Nullable only before first review |
 | applied_at | TIMESTAMPTZ | Nullable |
 | applied_version | BIGINT | Nullable |
+| validation_issues | JSONB | NOT NULL, validation outcome |
+| comparison | JSONB | Nullable, last validated diff and frozen review snapshot |
 
 Proposal types:
 
@@ -338,6 +341,8 @@ Associates proposals with supporting evidence.
 | created_at | TIMESTAMPTZ | Not null |
 
 Use composite foreign keys from (project_id, proposal_id) and (project_id, document_version_id) to the corresponding scoped unique keys. When chunk_id is present, (document_version_id, chunk_id) must reference the same version. Check that excerpt offsets are both present or both absent and that present ranges are ordered and nonnegative. Services verify bounds, actual excerpt content, current authorization and evidence materiality.
+
+Milestone 2.3 keeps `chunk_id` null and uses whole versions or Unicode excerpts. The `proposal_requests` table stores completed mutation receipts keyed by project, actor, operation and idempotency key. Its output proposal foreign key includes the project. A canonical request fingerprint detects an incompatible key reuse.
 
 ### 4.12 approval_decisions
 
@@ -672,6 +677,8 @@ Use restrictive foreign key deletion for referenced memberships, official record
 Revision `20261220_0001` creates users, workspaces, memberships, projects and tasks. Its downgrade drops those tables and their data. Run the downgrade/re-upgrade check only on the scratch database created by the integration suite.
 
 Revision `20261221_0004` upgrades `20261220_0003` by creating `task_dependencies` and its indexes. It leaves existing rows intact. Downgrading removes the dependency table and its edges. The migration suite exercises that downgrade only in a disposable database.
+
+Revision `20261221_0005` upgrades `20261221_0004` with proposals, documents, immutable source versions, scoped citations and proposal request receipts. It preserves official project, task and dependency rows. Downgrade removes the five new tables in dependency order and is tested only on disposable PostgreSQL.
 
 ## 12. Initial seed data
 

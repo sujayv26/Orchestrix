@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 2 — Dependency engine and approvals.
-- Current milestone: Milestone 2.2 — Dependency analysis engine.
-- Application implementation: Phase 1 and Milestone 2.1 are complete. Milestone 2.2 is implemented and locally verified, pending pull request review.
+- Current milestone: Milestone 2.3 — Structured proposal system.
+- Application implementation: Phase 1 and Milestones 2.1 and 2.2 are complete. Milestone 2.3 is authorized and in progress.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -215,11 +215,15 @@ Impact reads return the active graph's version and preserve official project sta
 
 The benchmark separately measured engine, snapshot and in-process API time for five synthetic graphs. The 2,000-node, 9,985-edge case returned a complete result at median 11.447 ms in the engine and 488.352 ms for the request. The long chain returned the documented path-size error. [Benchmark conditions and results](TESTING_STRATEGY.md#81-dependency-analysis-benchmark)
 
+The owner approved Milestone 2.2. [PR #6](https://github.com/sujayv26/Orchestrix/pull/6) passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50715165487) with 109 tests at 97% line coverage. Merge commit `b8c728950aaf14eb8702ab662ada5e361ec0b4d2` preserved both feature commits and was verified on remote and local `main`.
+
 ### Milestone 2.3: Proposal system
 
-- [ ] Implement proposal models and schemas.
-- [ ] Implement versioned proposal payloads.
+- [x] Implement proposal, source version and receipt models.
+- [x] Define versioned proposal payloads.
 - [ ] Implement proposal state transitions.
+
+The persistence increment adds Alembic revision `20261221_0005`. All 25 PostgreSQL schema tests passed, including fresh upgrade, parity, predecessor and evidence scope constraints, downgrade and re-upgrade with prior dependency data preserved. Ruff lint and formatting, strict mypy and locked package checks passed.
 
 - [ ] Implement draft submission, changes requested and linked revisions with immutable reviewed payloads.
 - [ ] Implement manual or fixed test proposals.
@@ -508,9 +512,9 @@ Record resolution and supporting evidence before closing blockers.
 
 - Repository initialization: Initialized locally in Orchestrix.build.
 - Authorized remote: https://github.com/sujayv26/Orchestrix.git.
-- Current development branch: feat/dependency-analysis.
+- Current development branch: feat/proposal-system.
 - Initial commit and push: Verified on origin/main at `38360162daa642d9516819fcbef97386cc3bf6b7`.
-- Pull requests: Phase 1 PRs #1 through #4 and Milestone 2.1 PR #5 are merged.
+- Pull requests: Phase 1 PRs #1 through #4 and Phase 2 PRs #5 and #6 are merged.
 - Release tags: None verified.
 
 Inspect repository state before modifying these values.
@@ -562,7 +566,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the Milestone 2.2 pull request and its CI on `feat/dependency-analysis`. Milestone 2.3 requires separate owner approval.
+Complete and verify Milestone 2.3 on `feat/proposal-system`. Milestone 2.4 requires separate owner approval.
 
 ## 20. Completion and authorization rules
 

@@ -405,6 +405,14 @@ Use state for lifecycle values draft, validated, in_review, applied, invalid, re
 
 Return 201 for a new draft or successor, and 200 for successful state transitions. Require Idempotency-Key on draft creation, revision, refresh and submit. An authorized replay returns the existing outcome; incompatible repeated terminal decisions return 409 PROPOSAL_ALREADY_REVIEWED. Use 409 INVALID_PROPOSAL_STATE for other illegal transitions and 409 STALE_PROPOSAL for a pending stale revision. These operations leave the official project plan version unchanged except for approval.
 
+### Milestone 2.3 request and review policy
+
+The milestone serves the routes above through review submission and linked draft creation. Managers can inspect and manage proposals in their projects. Contributors can manage their own proposals and read other proposals that have entered review in the project. Proposal access is limited to managers and contributors. Draft creation accepts `proposal_type`, `title`, `summary`, `schema_version: 1`, `operations` and optional `sources`. Use `predecessor_proposal_id` only to correct an invalid revision that has already entered review. Alternatively submit `{"fixture":"authentication_blocker","task_id":"<uuid>"}` to create a synthetic blocker draft and its pinned source together.
+
+Operations use the `operation` discriminator. `create_task` takes `temporary_id` and a `task` payload. `update_task` takes `task_id` and `changes`. `archive_task` takes `task_id`. `add_dependency` takes `prerequisite_task_id` and `dependent_task_id` as UUIDs or reserved `temp:<name>` identifiers. `remove_dependency` takes a stored `dependency_id`. Patches can replace fields of the editable draft, including the operation and source lists. A revision takes the full corrected manual payload. Refresh uses the predecessor's preserved payload and sources. Synthetic blocker creation accepts no client-generated risk or impact values.
+
+Source input uses `document_version_id`, optional `is_required`, and optional paired `excerpt_start` and `excerpt_end` offsets. Validation returns the proposal with `state: invalid` and structured issue codes for a semantic validation failure. Malformed operations and invalid evidence links are request errors. The server captures the project version and derives stale state from it. A stale diff exposes only its saved historical comparison, if one exists, and labels it as historical. A valid submission freezes the comparison, payload and source links. Idempotency replays return the same proposal resource with current authorized visibility.
+
 ## 13. Approval contract
 
 ### Endpoint

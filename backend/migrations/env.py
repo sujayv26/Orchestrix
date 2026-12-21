@@ -4,6 +4,7 @@ from alembic import context
 from alembic.util import CommandError
 from sqlalchemy.exc import SQLAlchemyError
 
+import app.proposal_models  # noqa: F401
 from app.core.config import Settings
 from app.core.database import create_migration_engine
 from app.workspace_models import WorkspaceAuditEvent

@@ -114,9 +114,9 @@ Identify conflicts, explain their consequences and request clarification when im
 
 ## 7. Current development restriction
 
-The project owner approved completion of Phase 1 and Milestone 2.1. Phase 2, Milestone 2.2 — Dependency Analysis Engine is the authorized development milestone.
+The project owner approved completion of Phase 1 and Milestones 2.1 and 2.2. Phase 2, Milestone 2.3 — Structured Proposal System is the authorized development milestone.
 
-Work on `feat/dependency-analysis` under the standing feature-branch authorization. Scope covers deterministic graph traversal, dependency paths, topological ordering, read-only impact analysis, comparable slack calculations, tests, benchmarks and milestone documentation. Milestone 2.3 requires separate owner approval.
+Work on `feat/proposal-system` under the standing feature-branch authorization. Scope covers structured drafts, validation, comparison, versioned fixture evidence, review submission, linked revisions, tests and milestone documentation. Milestone 2.4 requires separate owner approval.
 
 ## 8. Development phase control
 
