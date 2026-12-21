@@ -1,5 +1,10 @@
 const statusPanel = document.querySelector("#action-status");
 let pending = false;
+const planningPanel = document.querySelector("#planning");
+const planningResult = document.querySelector("#planning-result");
+const retryForm = document.querySelector('form[data-action="retry-planning"]');
+const planningCandidate = document.querySelector("#planning-candidate");
+const isId = (value) => typeof value === "string" && /^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(value);
 
 const messages = {
   INVALID_CREDENTIALS: "The email address or password is incorrect.",
@@ -18,6 +23,11 @@ const messages = {
   INVALID_SOURCE_REFERENCE: "One or more cited source versions are unavailable.",
   REQUEST_IN_PROGRESS: "An equivalent request is still in progress.",
   PROJECT_ARCHIVED: "The project is archived.",
+  AI_PROVIDER_UNAVAILABLE: "The planner is unavailable. Retry the saved input or continue with manual planning.",
+  INVALID_AI_OUTPUT: "The planner returned invalid output. You can retry the saved input.",
+  CIRCULAR_DEPENDENCY: "The proposed dependencies form a cycle. Correct the brief before trying again.",
+  INVALID_TASK_REFERENCE: "The task reference is unavailable in this project.",
+  UNGROUNDED_OPERATION: "The proposed change could not be verified against the brief.",
 };
 
 function announce(message, tone, reload = false) {
@@ -86,6 +96,22 @@ function showFailure(result, error, action) {
 
 function bodyFor(form, action) {
   const entries = new FormData(form);
+  if (action === "planning") {
+    const kind = entries.get("kind") === "updates" ? "updates" : "plans";
+    form.dataset.planningKind = kind;
+    return { project_id: planningPanel.dataset.project, [kind === "updates" ? "note" : "brief"]: entries.get("text") };
+  }
+  if (action === "retry-planning") {
+    const taskId = entries.get("task_id");
+    return isId(taskId)
+      ? { source_version_id: form.dataset.source, task_id: taskId }
+      : { source_version_id: form.dataset.source };
+  }
+  if (action === "edit-draft") {
+    const operations = JSON.parse(entries.get("operations"));
+    if (!Array.isArray(operations)) throw new TypeError();
+    return { operations };
+  }
   if (action === "revisions") {
     const payload = JSON.parse(entries.get("payload"));
     if (!payload || Array.isArray(payload) || typeof payload !== "object") throw new TypeError();
@@ -95,6 +121,82 @@ function bodyFor(form, action) {
     return Object.fromEntries(entries);
   }
   return undefined;
+}
+
+function renderPlanning(form, data, sourceId, retry) {
+  planningResult.replaceChildren();
+  retryForm.hidden = true;
+  if (!isId(sourceId)) {
+    planningResult.hidden = true;
+    return;
+  }
+  const paragraph = document.createElement("p");
+  const original = document.createElement("a");
+  original.href = "/api/v1/projects/" + planningPanel.dataset.project + "/planning-sources/" + sourceId;
+  original.textContent = "Open saved input";
+  paragraph.append(original);
+  if (isId(data?.proposal_id)) {
+    const review = document.createElement("a");
+    review.href = "/app/proposals/" + data.proposal_id;
+    review.textContent = "Review proposal draft";
+    paragraph.append(" · ", review);
+  }
+  if (data?.blocked_task) {
+    const heading = document.createElement("h3");
+    heading.textContent = data.blocked_task.title;
+    planningResult.append(heading);
+    if (data.reason) {
+      const reason = document.createElement("p");
+      reason.textContent = data.reason;
+      planningResult.append(reason);
+    }
+    const delay = data.blocked_task.reported_delay;
+    if (delay) {
+      const duration = document.createElement("p");
+      duration.textContent = "Reported delay · " + delay.value + " " + delay.unit.replaceAll("_", " ");
+      planningResult.append(duration);
+    }
+    const list = document.createElement("ul");
+    for (const task of data.affected_tasks) {
+      const item = document.createElement("li");
+      const path = task.dependency_path.map((step) => step.title).join(" → ");
+      item.textContent = (task.risk === "potential" ? "Potential impact · " : "Dependency path · ") + path;
+      list.append(item);
+    }
+    if (list.children.length) planningResult.append(list);
+    if (data.schedule_assessment === "not_assessed") {
+      const assessment = document.createElement("p");
+      assessment.textContent = "Schedule impact has not been assessed.";
+      planningResult.append(assessment);
+    }
+  }
+  if (data?.missing_information?.length) {
+    const missing = document.createElement("ul");
+    missing.setAttribute("aria-label", "Missing information");
+    for (const message of data.missing_information) {
+      const item = document.createElement("li");
+      item.textContent = message;
+      missing.append(item);
+    }
+    planningResult.append(missing);
+  }
+  planningResult.append(paragraph);
+  planningResult.hidden = false;
+  if (!retry) return;
+  retryForm.dataset.source = sourceId;
+  retryForm.dataset.planningKind = form.dataset.planningKind;
+  planningCandidate.replaceChildren();
+  for (const candidate of data?.candidates ?? []) {
+    if (!isId(candidate.id)) continue;
+    const option = document.createElement("option");
+    option.value = candidate.id;
+    option.textContent = candidate.title + " · " + candidate.id;
+    planningCandidate.append(option);
+  }
+  const hasCandidates = planningCandidate.options.length > 0;
+  planningCandidate.hidden = !hasCandidates;
+  document.querySelector("#planning-candidate-label").hidden = !hasCandidates;
+  retryForm.hidden = false;
 }
 
 function showSuccess(action, data, result) {
@@ -107,6 +209,9 @@ function showSuccess(action, data, result) {
       window.location.assign("/app/proposals/" + data.id);
       return;
     }
+  } else if (action === "edit-draft" && data?.state === "draft") {
+    window.location.reload();
+    return;
   } else if (action === "validate" && data?.state === "validated") {
     setProposalState("validated");
     const submitForm = document.querySelector('form[data-action="submit"]');
@@ -168,10 +273,16 @@ document.addEventListener("submit", async (event) => {
   try {
     body = bodyFor(form, action);
   } catch {
-    announce("Enter a valid JSON object for the revision.", "error");
+    announce(action === "edit-draft" ? "Enter a valid JSON array of operations." : "Enter a valid JSON object for the revision.", "error");
     return;
   }
 
+  const planning = action === "planning" || action === "retry-planning";
+  const serialized = body === undefined ? undefined : JSON.stringify(body);
+  if (planning && (!form.dataset.key || form.dataset.lastBody !== serialized)) {
+    form.dataset.key = crypto.randomUUID();
+    form.dataset.lastBody = serialized;
+  }
   pending = true;
   const buttons = [...document.querySelectorAll("form[data-action] button[type=submit]:enabled")];
   for (const button of buttons) button.disabled = true;
@@ -188,18 +299,33 @@ document.addEventListener("submit", async (event) => {
     if (body !== undefined) headers["Content-Type"] = "application/json";
     if (form.dataset.key) headers["Idempotency-Key"] = form.dataset.key;
     if (form.dataset.version) headers["X-Expected-Project-Version"] = form.dataset.version;
-    const result = await fetch(form.getAttribute("action"), {
-      method: "POST",
+    const endpoint = planning
+      ? "/api/v1/" + form.dataset.planningKind + (action === "retry-planning" ? "/retry" : "")
+      : form.getAttribute("action");
+    const result = await fetch(endpoint, {
+      method: action === "edit-draft" ? "PATCH" : "POST",
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: serialized,
       credentials: "same-origin",
       redirect: "error",
     });
     const payload = result.status === 204 ? {} : await result.json();
-    if (result.ok) {
+    if (planning && result.ok) {
+      const data = payload.data;
+      const clarify = data.status === "clarification_required";
+      const canChoose = data.candidates.length > 0;
+      if (action === "retry-planning") delete form.dataset.key;
+      renderPlanning(form, data, data.source_version_id, clarify && canChoose);
+      announce(clarify ? data.message : data.proposal_id ? "Draft created for review." : "Blocker analysis ready.",
+        clarify ? "error" : "success");
+    } else if (result.ok) {
       showSuccess(action, payload.data, result);
     } else {
       showFailure(result, payload.error, action);
+      if (planning && isId(payload.error?.details?.source_version_id)) {
+        if (action === "retry-planning") delete form.dataset.key;
+        renderPlanning(form, null, payload.error.details.source_version_id, result.status === 503 || payload.error.code === "VERSION_CONFLICT");
+      }
     }
   } catch {
     announce("The request could not be confirmed. Check the current state before trying again.", "error", true);

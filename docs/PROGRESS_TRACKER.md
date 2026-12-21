@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.2 — AI Planning Engine (IN PROGRESS).
-- Application implementation: Phases 1 and 2 and Milestone 3.1 are complete. Live OpenAI verification is pending separate owner approval.
+- Current milestone: Milestone 3.2 — AI Planning Engine (REVIEW REQUIRED).
+- Application implementation: Phases 1 and 2 and Milestone 3.1 are complete. Milestone 3.2 is implemented and verified locally with the mock provider. Live OpenAI verification is pending separate owner approval.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -291,13 +291,21 @@ The full locked Linux suite passed 211 tests at 96% application line coverage on
 
 ### Milestone 3.2: AI planner
 
-- [ ] Implement natural language project planning.
-- [ ] Implement blocker interpretation.
-- [ ] Implement task reference resolution.
-- [ ] Implement ambiguity clarification.
-- [ ] Validate AI-generated entities and dependencies.
-- [ ] Generate structured evidence-backed proposals.
-- [ ] Preserve human approval boundaries.
+- [x] Implement natural language project planning.
+- [x] Implement blocker interpretation.
+- [x] Implement task reference resolution.
+- [x] Implement ambiguity clarification.
+- [x] Validate AI-generated entities and dependencies.
+- [x] Generate structured drafts with the saved original and permitted evidence references.
+- [x] Preserve human approval boundaries.
+
+The planner preserves the exact brief or report before calling the mock. It builds a bounded, authorized project snapshot, resolves task references, calculates downstream paths and rechecks authorization and plan version before saving a draft. Retries use the saved input and a durable receipt. The existing manager review workflow controls official application.
+
+The locked Linux regression suite passed 240 tests with 95% application line coverage on disposable PostgreSQL 17.12. Ruff lint and formatting, strict mypy, dependency compatibility, JavaScript syntax, and the mock provider smoke command passed. Alembic reached the single head `20261221_0007` with no metadata drift. Tests verified existing data preservation, a reversible empty receipt table and downgrade refusal after a receipt exists.
+
+The live Chromium walkthrough verified a mobile contributor preparing a draft, correcting an invalid edit and submitting it at plan version 7. The manager applied the proposal, advancing the version to 8 and recording one applied audit event. Brief edits stayed in the draft, and clarification reused its saved blocker report. Live Uvicorn liveness and readiness returned HTTP 200.
+
+The offline fixture recognizes explicit task lists and common blocker wording. Broader model evaluation and keyword retrieval belong to later work. The milestone is ready for owner review of the pull request and its mandatory Backend CI run. [Offline planning demo](../README.md#offline-planning-demo)
 
 ### Milestone 3.3: Evidence management
 
@@ -438,14 +446,14 @@ Completion gate: Validated application release with reproducible setup, security
 | FR-03 | Project management | NOT STARTED | NOT RUN |
 | FR-04 | Task management | NOT STARTED | NOT RUN |
 | FR-05 | Dependency management | Backend complete, visualization planned | PostgreSQL and API checks passed |
-| FR-06 | AI-assisted project planning | NOT STARTED | NOT RUN |
-| FR-07 | Blocker reporting | NOT STARTED | NOT RUN |
+| FR-06 | AI-assisted project planning | Mock-backed brief interpretation and authorized drafts implemented | Unit, PostgreSQL and Chromium checks passed |
+| FR-07 | Blocker reporting | Mock-backed interpretation, task resolution and clarification implemented | Unit, PostgreSQL and Chromium checks passed |
 | FR-08 | Dependency impact analysis | Read-only engine and endpoint complete | PostgreSQL, API and algorithm checks passed |
 | FR-09 | Evidence and document management | Synthetic versioned evidence and citations complete for 2.3 | Scope, excerpt and history tests passed |
 | FR-10 | Proposal and approval management | Manager decisions and transactional application implemented | PostgreSQL lifecycle, authorization and concurrency checks passed |
 | FR-11 | Audit logging | Manager-only approval and plan audit API implemented | Atomicity, uniqueness and audit values verified |
 | FR-12 | Project dashboard | Basic authorized browser overview implemented | PostgreSQL interface tests passed |
-| FR-13 | AI failure handling | NOT STARTED | NOT RUN |
+| FR-13 | AI failure handling | Saved-input retry and authorized manual fallback implemented | PostgreSQL provider failure and validation checks passed |
 
 Requirement identifiers and descriptions match the current PRD.
 
@@ -466,7 +474,7 @@ Update this table when approved functional requirements change.
 | AI evaluation | NOT RUN |
 | RAG evaluation | NOT RUN |
 | Frontend tests | NOT RUN |
-| End-to-end tests | PASSED for the live Uvicorn and Chromium review walkthrough |
+| End-to-end tests | PASSED for the live Uvicorn and Chromium mock planning and review walkthrough |
 | Performance tests | NOT RUN |
 | Deployment smoke tests | NOT RUN |
 | Backup and restoration checks | NOT RUN |
@@ -477,7 +485,7 @@ Do not change NOT RUN to PASSED without observing actual test execution.
 
 | Metric | Actual result |
 |---|---|
-| Backend test coverage | 96% application line coverage across 211 passing tests |
+| Backend test coverage | 95% application line coverage across 240 passing tests |
 | Dependency accuracy | Not measured |
 | Retrieval Recall@5 | Not measured |
 | AI grounding rate | Not measured |
@@ -540,9 +548,9 @@ Record resolution and supporting evidence before closing blockers.
 
 - Repository initialization: Initialized locally in Orchestrix.build.
 - Authorized remote: https://github.com/sujayv26/Orchestrix.git.
-- Current development branch: feat/llm-integration.
+- Current development branch: `feat/ai-planning-engine`.
 - Initial commit and push: Verified on origin/main at `38360162daa642d9516819fcbef97386cc3bf6b7`.
-- Pull requests: Phase 1 PRs #1 through #4 and Phase 2 PRs #5 through #9 are merged.
+- Pull requests: Phase 1 PRs #1 through #4, Phase 2 PRs #5 through #9 and Milestone 3.1 PR #10 are merged.
 - Release tags: None verified.
 
 Inspect repository state before modifying these values.
@@ -574,6 +582,16 @@ Maintain chronological records using the following template:
 
 Add entries for meaningful completed development tasks, not every individual file edit.
 
+### Milestone 3.2 — Mock planning engine and review integration
+
+- Date: 2026-12-21.
+- Status: Implementation and local verification complete. Owner review required.
+- Requirements addressed: FR-06, FR-07 and FR-13 connect to the existing deterministic graph, review and audit services.
+- Main files: `backend/app/planning/`, `backend/app/api/planning_routes.py`, `backend/app/review_ui/`, revision `20261221_0007` and the planning and schema tests.
+- Validation: Locked dependencies, Ruff, mypy, Alembic, 240 pytest cases, mock-provider smoke and the live Chrome workflow. [Test procedure](TESTING_STRATEGY.md#12-ai-functionality-testing)
+- Git branch: `feat/ai-planning-engine`. The context increment passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50774441262). The planner backend increment `4a1679b` was pushed and verified on the remote branch.
+- Next task: Owner review of Milestone 3.2.
+
 ## 18. Progress update policy
 
 After completing a meaningful task:
@@ -594,7 +612,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Implement and verify the authorized AI Planning Engine on `feat/ai-planning-engine`. The Milestone 3.2 merge and Milestone 3.3 require separate owner approval.
+Review the Milestone 3.2 pull request and its Backend CI result. The merge and the start of Milestone 3.3 require separate owner approval.
 
 ## 20. Completion and authorization rules
 

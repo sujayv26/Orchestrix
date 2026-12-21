@@ -8,6 +8,10 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ### Added
 
+- Added mock-backed project briefs and blocker reports with authorized planning context, deterministic downstream impact, preserved inputs and validated proposal drafts.
+- Added durable idempotency and retry receipts in Alembic revision `20261221_0007`.
+- Added browser planning and editable draft operations to the existing review interface.
+
 - Initial project documentation structure.
 - Product vision and objectives.
 - Product requirements and acceptance criteria.
@@ -70,7 +74,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ## Project release status
 
-- Current stage: Phase 3, Milestone 3.1 — LLM Provider Integration.
+- Current stage: Phase 3, Milestone 3.2 — AI Planning Engine.
 - Application implementation: Backend and database foundations, workspace authorization, project planning and dependency analysis, transactional human approvals, and a basic authenticated browser review interface.
 - Published application releases: None.
 - Deployment status: Not deployed.

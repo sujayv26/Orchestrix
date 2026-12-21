@@ -12,6 +12,28 @@
       <div><dt>Cancelled</dt><dd>{{ counts.cancelled }}</dd></div>
     </dl>
   {% endif %}
+  {% if role != 'viewer' and not project.archived_at %}
+    <section class="panel" id="planning" data-project="{{ project.id }}">
+      <h2>AI planning</h2>
+      <p class="muted">Offline demo. Try “Create tasks: Catalogue, Checkout and QA” or report a blocker using the task’s exact title.</p>
+      <form class="stack" method="post" action="/api/v1/plans" data-action="planning">
+        <label for="planning-kind">Request type</label>
+        <select id="planning-kind" name="kind">
+          <option value="plans">Project brief</option>
+          <option value="updates">Blocker report</option>
+        </select>
+        <label for="planning-input">Brief or blocker report</label>
+        <textarea id="planning-input" name="text" rows="4" maxlength="16000" required></textarea>
+        <button class="primary" type="submit">Generate draft</button>
+      </form>
+      <div id="planning-result" hidden></div>
+      <form class="stack" method="post" action="/api/v1/plans/retry" data-action="retry-planning" hidden>
+        <label id="planning-candidate-label" for="planning-candidate" hidden>Affected task</label>
+        <select id="planning-candidate" name="task_id" hidden></select>
+        <button class="secondary" type="submit">Retry saved input</button>
+      </form>
+    </section>
+  {% endif %}
   <section class="panel">
     <div class="section-heading">
       <div><h2>Official tasks</h2><p class="muted">Task list at plan version {{ task_version }}</p></div>

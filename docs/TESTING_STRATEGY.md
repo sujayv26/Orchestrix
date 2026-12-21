@@ -374,6 +374,12 @@ Milestone 3.1 tests the default mock and service-level limits in `tests/test_llm
 
 The default smoke command runs locally with the mock and verifies the typed contract. An OpenAI smoke run requires explicit owner approval and is reported separately. [Model provider check](../README.md#model-provider-check)
 
+Milestone 3.2 uses `test_planning_context.py`, `test_planning_interpretation.py` and `integration/test_planning.py`. Unit tests cover exact and ambiguous task matches, explicit delay units, grounding, all five operation types and strict model output. Disposable PostgreSQL tests exercise contributor-to-manager review, version and audit behavior, cycle rejection, edits during execution, receipt replay and expiry, provider timeouts and refusals, revoked access, CSRF, restricted evidence, archival and manual fallback. The schema tests verify upgrade from `20261221_0006`, metadata parity, downgrade and re-upgrade on an empty receipt table, and downgrade refusal after a receipt is recorded.
+
+Run the complete suite from `backend` against the dedicated PostgreSQL test service with `uv run --locked python -m pytest --require-postgres --cov=app --cov-report=term-missing`. Live-model testing remains pending separate approval.
+
+The live Uvicorn and Chromium walkthrough passed against disposable PostgreSQL with the mock provider. At 390 pixels, a contributor preserved a blocker report, inspected the delay and downstream paths, and corrected a draft edit rejected by the blocker validator. Submission left the official version at 7. Manager approval advanced it to 8 and produced one applied audit event. Chrome also verified that a brief created three draft-only tasks, that a valid edit persisted, and that clarification reused a saved blocker report. [Offline planning demo](../README.md#offline-planning-demo)
+
 Run separate evaluation experiments against the selected real model.
 
 AI provider failure must not result in uncontrolled project mutations.
