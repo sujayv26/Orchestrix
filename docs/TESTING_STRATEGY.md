@@ -653,6 +653,8 @@ Milestone 2.1 uses the same CI workflow and disposable PostgreSQL fixtures. The 
 
 Milestone 2.2 unit tests verify BFS and shortest path reconstruction, stable UUID ordering, a 5,000-node chain, disconnected components, defensive cycle detection, Kahn ordering, risk classification and comparable slack. The disposable PostgreSQL tests verify role access, invalid and archived resource handling, consistent response counts, complete-path limits, safe graph and database errors, and absence of official mutations. The snapshot concurrency test pauses after loading active nodes, commits task archival in another request, then confirms that the first read still returns the prior version and complete paths. A subsequent read sees the new version and filtered graph.
 
+Milestone 2.3 tests typed operations, combined task and dependency simulation, evidence scope, reviewed immutability, historical comparison and linked drafts. Disposable PostgreSQL tests queue draft edit versus submission, official task edit versus validation, and duplicate idempotent creation. The fixture walkthrough verifies that the proposed blocked status remains hypothetical, Checkout and Quality Assurance have explanation paths, and official task state and version are unchanged after submission.
+
 ```mermaid
 flowchart TD
     Change["Complete a logical change"] --> Local["Run relevant local tests"]

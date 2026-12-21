@@ -25,6 +25,14 @@ _MANUAL_ACTIONS = (
     "task.assignment_cleared",
     "dependency.created",
     "dependency.removed",
+    "proposal.created",
+    "proposal.edited",
+    "proposal.validated",
+    "proposal.invalid",
+    "proposal.submitted",
+    "proposal.stale",
+    "proposal.refreshed",
+    "proposal.revised",
 )
 _AUDIT_FIELDS = frozenset(
     {
@@ -42,6 +50,10 @@ _AUDIT_FIELDS = frozenset(
         "prerequisite_task_id",
         "dependent_task_id",
         "created_at",
+        "state",
+        "base_version",
+        "predecessor_proposal_id",
+        "validation_issue_count",
     }
 )
 

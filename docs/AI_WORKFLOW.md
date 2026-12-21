@@ -462,6 +462,8 @@ Server-generated identifiers, versions and authorization information must come f
 
 Validate proposed operations against an explicit allowlist and versioned schema.
 
+Milestone 2.3 uses the versioned operation schema for manual drafts and a deterministic synthetic blocker fixture. The fixture proposes a status update for Authentication and stores a pinned synthetic blocker report. Checkout and Quality Assurance appear in the separate impact calculation, with scheduling reported as `not_assessed`. Official status and date changes require a future authorized application transaction.
+
 ## 13. Prompt engineering strategy
 
 Maintain separate prompt templates for:

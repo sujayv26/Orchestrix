@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.core.database import create_migration_engine
 from app.models import Membership, Project, Task, TaskDependency, User, Workspace
+from app.proposal_models import Document, DocumentVersion, Proposal, ProposalSource
 
 
 @dataclass(frozen=True)
@@ -60,6 +61,11 @@ def test_fresh_migration_and_round_trip(
         "projects": {"ix_projects_workspace_status"},
         "tasks": {"ix_tasks_project_assignee", "ix_tasks_project_status"},
         "task_dependencies": {"ix_task_dependencies_project_dependent"},
+        "proposals": {"ix_proposals_project_state", "ix_proposals_project_created"},
+        "proposal_sources": {
+            "ix_proposal_sources_project_proposal",
+            "ix_proposal_sources_project_version",
+        },
     }
     try:
         assert inspect(engine).get_table_names() == []
@@ -74,6 +80,11 @@ def test_fresh_migration_and_round_trip(
             "projects",
             "tasks",
             "task_dependencies",
+            "documents",
+            "document_versions",
+            "proposals",
+            "proposal_sources",
+            "proposal_requests",
         }
         for table, names in expected_indexes.items():
             indexes = inspect(engine).get_indexes(table)
@@ -150,6 +161,15 @@ def test_upgrade_preserves_previous_foundation(
                     dependent_task_id=task_ids[1],
                 )
             )
+        command.downgrade(empty_migration_config, "20261221_0004")
+        assert not inspect(engine).has_table("proposals")
+        assert not inspect(engine).has_table("document_versions")
+        with Session(engine) as db:
+            assert len(db.scalars(select(TaskDependency.id)).all()) == 1
+        command.upgrade(empty_migration_config, "head")
+        command.check(empty_migration_config)
+        with Session(engine) as db:
+            assert len(db.scalars(select(TaskDependency.id)).all()) == 1
         command.downgrade(empty_migration_config, "20261220_0003")
         assert not inspect(engine).has_table("task_dependencies")
         assert inspect(engine).has_table("workspace_audit_events")
@@ -364,3 +384,78 @@ def test_dependency_integrity_and_savepoint_rollback(
         assert_constraint(error.value, constraint)
 
     assert db_session.scalars(select(TaskDependency.id)).all() == [edge.id]
+
+
+def test_proposal_and_evidence_constraints(db_session: Session, scope: ProjectScope) -> None:
+    user_id = scope.user.id
+    scoped = scope.project.id
+    other = Project(
+        workspace_id=scope.workspace.id, name="Another plan", status="active", created_by=user_id
+    )
+    db_session.add(other)
+    db_session.flush()
+    values = {
+        "project_id": scoped,
+        "proposal_type": "task_update",
+        "title": "Test draft",
+        "summary": "Example",
+        "schema_version": 1,
+        "base_version": 1,
+        "proposed_changes": [],
+        "state": "draft",
+        "created_by": user_id,
+    }
+    proposal = Proposal(**values)
+    document = Document(
+        workspace_id=scope.workspace.id,
+        project_id=scoped,
+        title="Test note",
+        source_type="manual_note",
+        created_by=user_id,
+    )
+    db_session.add_all([proposal, document])
+    db_session.flush()
+    version = DocumentVersion(
+        document_id=document.id,
+        project_id=scoped,
+        version=1,
+        content="Example",
+        content_hash="example",
+        created_by=user_id,
+    )
+    db_session.add(version)
+    db_session.flush()
+    values_with_source = {
+        "project_id": scoped,
+        "proposal_id": proposal.id,
+        "document_version_id": version.id,
+    }
+    db_session.execute(insert(ProposalSource).values(**values_with_source))
+    for overrides, constraint in (
+        ({"project_id": uuid4()}, "fk_proposals_project"),
+        ({"proposal_type": "unknown"}, "ck_proposals_type"),
+        ({"state": "unknown"}, "ck_proposals_state"),
+        ({"base_version": 0}, "ck_proposals_base_version"),
+        ({"schema_version": 0}, "ck_proposals_schema_version"),
+        ({"proposed_changes": {"operation": "task"}}, "ck_proposals_operations_array"),
+        ({"state": "in_review"}, "ck_proposals_review_entry"),
+        ({"applied_at": datetime.now(UTC)}, "ck_proposals_applied_state"),
+        (
+            {"project_id": other.id, "predecessor_proposal_id": proposal.id},
+            "fk_proposals_predecessor",
+        ),
+    ):
+        with pytest.raises(IntegrityError) as error, db_session.begin_nested():
+            db_session.execute(insert(Proposal).values(**(values | overrides)))
+        assert_constraint(error.value, constraint)
+    other_proposal = Proposal(**(values | {"project_id": other.id}))
+    db_session.add(other_proposal)
+    db_session.flush()
+    for overrides, constraint in (
+        ({"project_id": other.id, "proposal_id": other_proposal.id}, "fk_proposal_sources_version"),
+        ({"proposal_id": other_proposal.id}, "fk_proposal_sources_proposal"),
+        ({"excerpt_end": 7}, "ck_proposal_sources_excerpt"),
+    ):
+        with pytest.raises(IntegrityError) as error, db_session.begin_nested():
+            db_session.execute(insert(ProposalSource).values(**(values_with_source | overrides)))
+        assert_constraint(error.value, constraint)

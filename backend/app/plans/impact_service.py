@@ -7,7 +7,7 @@ from sqlalchemy.orm import Session
 from app.api.errors import APIError
 from app.plans import dependency_service
 from app.plans.dependency_graph import DependencyGraph, InvalidDependencyGraph
-from app.plans.dependency_schemas import TaskLabel
+from app.plans.dependency_schemas import ProjectGraph, TaskLabel
 from app.plans.impact_schemas import AffectedTask, ScheduleAssessment, TaskImpact, TaskRisk
 from app.plans.schemas import PlanResult
 from app.plans.task_schemas import TaskStatus
@@ -30,6 +30,13 @@ def analyze_task_impact(
     snapshot = dependency_service.get_graph(
         db, project_id, actor_id, include_archived=False, required_task_id=task_id
     )
+    return describe_impact(project_id, task_id, snapshot)
+
+
+def describe_impact(
+    project_id: UUID, task_id: UUID, snapshot: PlanResult[ProjectGraph]
+) -> PlanResult[TaskImpact]:
+    """Analyze an already authorized snapshot without database queries."""
     nodes = {node.id: node for node in snapshot.data.nodes}
     try:
         graph = DependencyGraph(nodes, ((edge.source, edge.target) for edge in snapshot.data.edges))
