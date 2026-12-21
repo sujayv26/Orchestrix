@@ -50,6 +50,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 - Added browser approval confirmation, rejection, requested changes, linked revision and stale refresh through the existing REST APIs.
 - Added optional synthetic demo sign-in accounts and available evidence provenance for proposal review.
 - Added the typed model provider contract, deterministic offline mock, versioned synthetic prompt, structured output validation and bounded usage.
+- Added an optional OpenAI Responses adapter with exact input-token preflight, explicit live activation, normalized errors and fully mocked SDK tests.
 
 ### Changed
 
@@ -65,6 +66,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 - Security requirements documented.
 - Approval tests verify live role and workspace scope, CSRF, membership changes during lock waits, and evidence access on approval and replay.
+- Model calls use a per-session call and token allowance and redact request data, responses, credentials and provider errors from operational telemetry.
 
 ## Project release status
 

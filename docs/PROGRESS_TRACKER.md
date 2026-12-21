@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.1 — LLM Provider Integration (IN PROGRESS).
-- Application implementation: Phases 1 and 2 are complete. Milestone 3.1 is in development on its feature branch.
+- Current milestone: Milestone 3.1 — LLM Provider Integration (REVIEW REQUIRED).
+- Application implementation: Phases 1 and 2 are complete. Milestone 3.1 is implemented and locally verified on its feature branch.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -275,14 +275,17 @@ The owner approved Milestone 2.5 and Phase 2. [PR #9](https://github.com/sujayv2
 
 ### Milestone 3.1: LLM provider integration
 
-- [ ] Obtain separate approval for a live provider, model and usage budget.
 - [x] Establish provider abstraction and deterministic mock.
 - [x] Configure and validate the synthetic structured output schema.
 - [x] Establish versioned prompt templates with separate untrusted inputs.
 - [x] Implement controlled timeouts, retries, usage limits and safe telemetry.
-- [ ] Implement and verify the OpenAI adapter with mocked responses.
+- [x] Implement and verify the OpenAI adapter with mocked responses.
 
-The first increment separates LLM settings from application startup, enforces call and token limits per provider session, and validates structured output before returning it. The mock provider uses synthetic token counters and has no network or project write capabilities. The Linux foundation checks passed 41 focused tests, Ruff lint and formatting, strict mypy, locked dependency compatibility and the offline provider smoke command. The OpenAI adapter and hosted provider verification are tracked separately.
+The first increment separates LLM settings from application startup, enforces call and token limits per provider session, and validates structured output before returning it. The mock provider uses synthetic token counters and has no network or project write capabilities. The Linux foundation checks passed 41 focused tests, Ruff lint and formatting, strict mypy, locked dependency compatibility and the offline provider smoke command. The first increment passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50770155541).
+
+The OpenAI adapter is implemented using the locked official SDK. It uses strict Responses output, exact input preflight, safe error classifications and an explicit live gate. A live request remains pending separate owner approval of the provider, exact model and usage budget. The current synthetic smoke path has no AI planner, project mutation, or evidence retrieval capabilities.
+
+The full locked Linux suite passed 211 tests at 96% application line coverage on disposable PostgreSQL 17.12. The tests include mocked OpenAI HTTP transport and a PostgreSQL case that rejects model-derived mutation fields and then verifies an authorized manual edit. Ruff lint and formatting, strict mypy, locked dependency checks, Alembic schema parity, and the synthetic mock smoke command passed. The schema head is `20261221_0006`. No live model requests were sent.
 
 ### Milestone 3.2: AI planner
 
@@ -456,6 +459,8 @@ Update this table when approved functional requirements change.
 | Graph algorithm tests | PASSED in the full backend suite |
 | Approval concurrency tests | PASSED locally on disposable PostgreSQL |
 | Security tests | PASSED for approval authorization, isolation, replay and CSRF |
+| LLM provider tests | PASSED with the deterministic mock and mocked OpenAI transport |
+| Live LLM verification | PENDING provider, model and budget approval |
 | AI evaluation | NOT RUN |
 | RAG evaluation | NOT RUN |
 | Frontend tests | NOT RUN |
@@ -470,7 +475,7 @@ Do not change NOT RUN to PASSED without observing actual test execution.
 
 | Metric | Actual result |
 |---|---|
-| Backend test coverage | 97% application line coverage across 168 passing tests |
+| Backend test coverage | 96% application line coverage across 211 passing tests |
 | Dependency accuracy | Not measured |
 | Retrieval Recall@5 | Not measured |
 | AI grounding rate | Not measured |

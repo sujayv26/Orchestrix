@@ -85,6 +85,8 @@ The LLM and embedding providers will be finalized during the relevant developmen
 
 Maintain a provider abstraction to avoid unnecessary dependence on a single model provider.
 
+Milestone 3.1 locks the official OpenAI Python SDK at `3.74.1` for Python 3.11. The SDK implements the optional Responses adapter and supplies HTTPX2 `2.18.1`. The test group declares HTTPX2 explicitly so tests can intercept SDK requests at its transport boundary. The existing HTTPX dependency still serves the FastAPI integration tests. Pydantic validates the application response type. The deterministic mock remains the default while the paid provider, model and usage budget await approval. [OpenAI SDK 3.74.1](https://github.com/openai/openai-python/releases/tag/v3.74.1) · [HTTPX2 transport guide](https://github.com/openai/openai-python/blob/main/httpx2.md)
+
 Start with a single planner service. Introduce LangGraph and specialized agents only when workflow complexity justifies them.
 
 ## 6. Graph and scheduling technologies

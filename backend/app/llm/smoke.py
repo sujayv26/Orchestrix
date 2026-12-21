@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+from argparse import ArgumentParser
 
 from pydantic import ValidationError
 
@@ -12,7 +13,7 @@ from app.llm.prompts import PROVIDER_CHECK_V1, ProviderCheckOutput
 from app.llm.providers import open_llm
 
 
-async def run() -> None:
+async def run(*, allow_live: bool) -> None:
     settings = LLMSettings()
     request = CompletionRequest(
         template=PROVIDER_CHECK_V1,
@@ -20,7 +21,7 @@ async def run() -> None:
         project_context="Synthetic test data only.",
     )
     with application_logging("INFO"):
-        async with open_llm(settings) as llm:
+        async with open_llm(settings, allow_live=allow_live) as llm:
             result = await llm.generate(request, ProviderCheckOutput)
     print(
         json.dumps(
@@ -36,8 +37,13 @@ async def run() -> None:
 
 
 def main() -> None:
+    parser = ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--live", action="store_true", help="Run the approved synthetic OpenAI check"
+    )
+    options = parser.parse_args()
     try:
-        asyncio.run(run())
+        asyncio.run(run(allow_live=options.live))
     except ProviderFailure as failure:
         raise SystemExit(f"Provider check failed ({failure.code.value}).") from None
     except ValidationError:

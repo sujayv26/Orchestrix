@@ -123,6 +123,12 @@ Do not hardcode credentials or select a final paid provider without approval.
 
 Milestone 3.1 introduces the typed provider contract, a deterministic mock, and the versioned `provider_check` prompt. The service sends separate user input and project context fields as untrusted data, validates the result with the application-supplied Pydantic schema, and records bounded, redacted telemetry. These components run independently of existing proposal services and database transactions.
 
+The optional OpenAI adapter uses the official asynchronous SDK and the Responses API with a strict JSON Schema derived from the response model. It sends the same instructions, data, and schema to input-token counting and generation, disables SDK retries, requests `store=false`, and supplies zero tools. The service separately validates the returned JSON with Pydantic. Any refusal, incomplete response, unexpected output item, invalid schema result, or provider error returns a normalized classification. [Structured Outputs](https://developers.openai.com/api/docs/guides/structured-outputs) · [Responses API](https://developers.openai.com/api/reference/python/resources/responses/methods/create)
+
+Each provider call has a timeout. The service limits retries for timeouts, rate limits and temporary unavailability. It counts each preflight or generation request toward the run's call allowance, reserves tokens before generation, and settles against reported usage when available. Unknown usage retains the reservation. This allowance is in memory for one service session, with no cross-worker aggregation. The configured provider is the only provider used in a run. [OpenAI input token count reference](https://developers.openai.com/api/reference/python/resources/responses/subresources/input_tokens/methods/count)
+
+The offline provider is the default. No browser route, planner, proposal generator, task writer or evidence lookup calls this foundation. The only current invocation is the synthetic smoke command. Live use requires approval of the provider, exact model, and budget, then explicit configuration and a live command. [Local and live check instructions](../README.md#model-provider-check)
+
 ## 6. Agent and service responsibilities
 
 ### 6.1 Planning agent

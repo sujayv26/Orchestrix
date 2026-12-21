@@ -50,8 +50,24 @@ class MockProvider:
 
 
 @asynccontextmanager
-async def open_llm(settings: LLMSettings) -> AsyncIterator[LLMService]:
+async def open_llm(settings: LLMSettings, *, allow_live: bool = False) -> AsyncIterator[LLMService]:
     """Create the provider for one bounded run without defaulting to a live client."""
-    if settings.provider != "mock":
+    if settings.provider == "mock" and not allow_live:
+        yield LLMService(MockProvider(settings.model or "mock-v1"), settings)
+        return
+    if (
+        settings.provider != "openai"
+        or settings.environment == "testing"
+        or not allow_live
+        or not settings.live_enabled
+        or settings.api_key is None
+        or settings.model is None
+        or settings.max_calls is None
+        or settings.token_budget is None
+    ):
         raise ProviderFailure(FailureCode.DISABLED)
-    yield LLMService(MockProvider(settings.model or "mock-v1"), settings)
+
+    from app.llm.openai_provider import OpenAIProvider, create_openai_client
+
+    async with create_openai_client(settings.api_key, settings.timeout_seconds) as client:
+        yield LLMService(OpenAIProvider(client, settings.model), settings)
