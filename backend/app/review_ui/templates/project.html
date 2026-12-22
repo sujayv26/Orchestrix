@@ -14,6 +14,7 @@
   <nav class="tabs" aria-label="Project pages">
     <a href="/app/projects/{{ project.id }}{% if project.archived_at %}?include_archived=true{% endif %}" {% if tab == 'overview' %}aria-current="page"{% endif %}>Overview</a>
     {% if not project.archived_at %}<a href="/app/projects/{{ project.id }}/dependencies" {% if tab == 'dependencies' %}aria-current="page"{% endif %}>Dependencies</a>{% endif %}
+    <a href="/app/projects/{{ project.id }}/documents" {% if tab == 'documents' %}aria-current="page"{% endif %}>Evidence</a>
     {% if role != 'viewer' %}<a href="/app/projects/{{ project.id }}/proposals" {% if tab == 'proposals' %}aria-current="page"{% endif %}>Proposals</a>{% endif %}
     {% if role == 'manager' %}<a href="/app/projects/{{ project.id }}/audit" {% if tab == 'audit' %}aria-current="page"{% endif %}>Audit history</a>{% endif %}
   </nav>

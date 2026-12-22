@@ -392,6 +392,10 @@ AI provider failure must not result in uncontrolled project mutations.
 
 ## 13. RAG testing
 
+Milestone 3.3 verification uses `tests/test_evidence_search.py`, `tests/integration/test_evidence.py`, `tests/integration/test_evidence_planning.py`, and the schema and browser-interface suites. Cases cover note validation, Unicode excerpts, duplicate and concurrent edits, deterministic ordering, same-workspace project boundaries, workspace isolation, malformed and oversized input, insufficient evidence, forged citations, untrusted note instructions, and material or unavailable review sources. Migration tests exercise fresh setup, upgrade from `20261221_0007` with existing version history, downgrade and re-upgrade, and `alembic check`.
+
+The locked Linux regression run passed 252 tests with 95% application line coverage on disposable PostgreSQL 17. Ruff lint and formatting, strict mypy, dependency checks, Alembic parity, and JavaScript syntax also passed. The live Chrome workflow verified contributor ingestion, search with exact offsets, pinned draft submission, a changed note blocking approval and creation of a linked refresh while the official plan stayed at version 1. [Keyword evidence demo](../README.md#keyword-evidence-demo)
+
 Verify:
 
 - Document ingestion.

@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.3 — Evidence Management and Keyword Retrieval (IN PROGRESS).
-- Application implementation: Phases 1 and 2 and Milestones 3.1 and 3.2 are complete. Live OpenAI verification is pending separate owner approval.
+- Current milestone: Milestone 3.3 — Evidence Management and Keyword Retrieval (REVIEW REQUIRED).
+- Application implementation: Phases 1 and 2 and Milestones 3.1 and 3.2 are complete. Milestone 3.3 is implemented and verified locally. Live OpenAI verification is pending separate owner approval.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -319,6 +319,8 @@ The note API supports paste-only project notes, immutable versions, duplicate re
 
 The offline planner now supplies bounded evidence to the mock, resolves citations from authorized results and rechecks their lifecycle when saving a draft. The focused planning and approval suite passed 57 tests, including stale and archived sources, forged references, prompt injection in source text, and a source update during generation.
 
+The existing browser interface now supports adding, searching, inspecting, updating and archiving notes. In Chrome a contributor ingested and retrieved a note with exact offsets, submitted a mock draft citing version 1, and saved version 2. A manager's approval attempt left the official plan at version 1, marked the review stale and enabled a linked draft pinned to version 2. The complete local PostgreSQL suite passed 252 tests with 95% application line coverage. Ruff, strict mypy, locked dependencies, Alembic parity, JavaScript syntax and live liveness/readiness checks passed. [Keyword evidence demo](../README.md#keyword-evidence-demo)
+
 ### Optional extension: Semantic retrieval
 
 - [ ] Select approved embedding model.
@@ -616,7 +618,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Complete and verify Milestone 3.3 on `feat/evidence-retrieval`, then submit it for owner review.
+Review the Milestone 3.3 pull request from `feat/evidence-retrieval` and its Backend CI results. Merging the pull request and starting a subsequent milestone require owner approval.
 
 ## 20. Completion and authorization rules
 

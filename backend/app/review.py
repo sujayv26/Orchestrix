@@ -16,11 +16,13 @@ from starlette.exceptions import HTTPException
 from starlette.responses import RedirectResponse, Response
 
 from app.api.auth_routes import Actor, DBSession
+from app.api.errors import APIError
 from app.auth import SafeUser
+from app.evidence import service as evidence
 from app.plans import dependency_service, impact_service, task_service
 from app.plans import service as plans
 from app.plans.audit import AuditQuery, list_audit
-from app.plans.schemas import ProjectQuery, ProjectView
+from app.plans.schemas import ListQuery, ProjectQuery, ProjectView
 from app.plans.task_schemas import TaskQuery
 from app.proposals import service as proposals
 from app.proposals.schemas import ProposalQuery, ProposalState
@@ -187,6 +189,67 @@ def overview_page(
         next_url=_next(request, page.meta.next_cursor),
         fixture=fixture,
         fixture_key=uuid4(),
+    )
+
+
+@router.get("/projects/{project_id}/documents")
+def documents_page(
+    request: Request,
+    project_id: UUID,
+    actor: Actor,
+    db: DBSession,
+    query: Annotated[ListQuery, Query()],
+) -> Response:
+    context = _project_context(db, project_id, actor, include_archived=True)
+    page = evidence.list_notes(db, project_id, actor.id, query)
+    return _page(
+        request,
+        "documents.html",
+        **context,
+        tab="documents",
+        notes=page.data,
+        next_url=_next(request, page.meta.next_cursor),
+    )
+
+
+@router.get("/projects/{project_id}/documents/{document_id}")
+def document_page(
+    request: Request,
+    project_id: UUID,
+    document_id: UUID,
+    actor: Actor,
+    db: DBSession,
+    version: UUID | None = None,
+    cursor: Annotated[str | None, Query(min_length=1, max_length=2048)] = None,
+    start: Annotated[int | None, Query(ge=0)] = None,
+    end: Annotated[int | None, Query(gt=0)] = None,
+) -> Response:
+    context = _project_context(db, project_id, actor, include_archived=True)
+    document = evidence.get_note(db, project_id, document_id, actor.id)
+    page = evidence.list_versions(db, project_id, document_id, actor.id, ListQuery(cursor=cursor))
+    selected = evidence.get_version(
+        db, project_id, document_id, version or document.current.id, actor.id
+    )
+    highlight = None
+    if start is not None or end is not None:
+        if (
+            version is None
+            or start is None
+            or end is None
+            or not start < end <= len(selected.content)
+        ):
+            raise APIError(422, "INVALID_SOURCE_REFERENCE")
+        highlight = (selected.content[:start], selected.content[start:end], selected.content[end:])
+    return _page(
+        request,
+        "document.html",
+        **context,
+        tab="documents",
+        note=document,
+        selected=selected,
+        versions=page.data,
+        next_url=_next(request, page.meta.next_cursor),
+        highlight=highlight,
     )
 
 

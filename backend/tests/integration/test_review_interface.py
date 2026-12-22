@@ -84,6 +84,62 @@ async def test_interface_access_and_workspace_revocation(plan_database: Settings
         assert "Workspace Alpha" not in (await viewer.get("/app/workspaces")).text
 
 
+async def test_evidence_pages_render_role_controls_and_escape_exact_pinned_text(
+    plan_database: Settings,
+) -> None:
+    async with browser(plan_database) as manager, browser(plan_database) as viewer:
+        await register_and_login(manager)
+        viewer_id = UUID((await register_and_login(viewer))["id"])
+        plan = await make_plan(manager)
+        await add_member(manager, plan.workspace, viewer_id, "viewer")
+        documents = f"{plan.path}/documents"
+        cited = "<strong>Authentication</strong> needs testing."
+        created = await write(
+            manager, "POST", documents, {"title": "Integration notes", "content": f"📝\n{cited}"}
+        )
+        assert created.status_code == 201
+        note = created.json()["data"]
+        note_path = f"{documents}/{note['id']}"
+        version_id = note["current"]["id"]
+        overview = await viewer.get(f"/app{documents}")
+        assert overview.status_code == 200 and "Integration notes" in overview.text
+        assert "Search evidence" in overview.text and "Add project note" not in overview.text
+        shown = await viewer.get(
+            f"/app{note_path}", params={"version": version_id, "start": 2, "end": 2 + len(cited)}
+        )
+        assert shown.status_code == 200 and shown.headers["Cache-Control"] == "no-store"
+        assert (
+            '<mark id="excerpt">&lt;strong&gt;Authentication&lt;/strong&gt; needs testing.</mark>'
+            in shown.text
+        )
+        assert "Cited characters 2–" in shown.text
+        assert "Save new version" not in shown.text and "Archive note" not in shown.text
+        assert (
+            await viewer.get(
+                f"/app{note_path}", params={"version": version_id, "start": 2, "end": 999}
+            )
+        ).status_code == 422
+        editable = await manager.get(f"/app{note_path}")
+        assert "Save new version" in editable.text and "Archive note" in editable.text
+        generated = await mutate(
+            manager,
+            "POST",
+            "/updates",
+            {"project_id": plan.project, "note": "Authentication is blocked."},
+            key="cited-note",
+        )
+        assert generated.status_code == 201
+        proposal = await manager.get(f"/app/proposals/{generated.json()['data']['proposal_id']}")
+        assert (
+            "Open pinned version" in proposal.text
+            and f"?version={version_id}&amp;start=" in proposal.text
+        )
+        assert (await write(manager, "DELETE", note_path)).status_code == 204
+        assert (
+            await viewer.get(f"/app{note_path}", params={"version": version_id})
+        ).status_code == 404
+
+
 async def test_expired_and_logged_out_sessions_return_to_sign_in(
     plan_database: Settings, plan_engine: Engine
 ) -> None:

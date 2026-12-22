@@ -21,6 +21,9 @@ const messages = {
   INVALID_PROPOSAL_OPERATIONS: "The proposed operations are no longer valid on the current plan.",
   NO_MEANINGFUL_PROPOSAL_CHANGES: "This proposal would leave the official plan unchanged.",
   INVALID_SOURCE_REFERENCE: "One or more cited source versions are unavailable.",
+  DOCUMENT_VERSION_CONFLICT: "A newer note version exists. Keep a copy of your edits, then reload the note.",
+  DOCUMENT_PAYLOAD_TOO_LARGE: "Enter a shorter note and try again.",
+  PLANNING_EVIDENCE_CHANGED: "The source notes changed during generation. Retry the saved input.",
   REQUEST_IN_PROGRESS: "An equivalent request is still in progress.",
   PROJECT_ARCHIVED: "The project is archived.",
   AI_PROVIDER_UNAVAILABLE: "The planner is unavailable. Retry the saved input or continue with manual planning.",
@@ -120,7 +123,38 @@ function bodyFor(form, action) {
   if (["login", "fixture", "reject", "request-changes"].includes(action)) {
     return Object.fromEntries(entries);
   }
+  if (action === "search-notes") return { q: entries.get("q") };
+  if (action === "create-note") return { title: entries.get("title"), content: entries.get("content") };
+  if (action === "update-note") {
+    return { content: entries.get("content"), expected_version: Number(form.dataset.noteVersion) };
+  }
   return undefined;
+}
+
+function evidenceList(matches, path, showExcerpt) {
+  const list = document.createElement("ul");
+  list.className = "record-list";
+  for (const match of matches) {
+    if (!isId(match.document_id) || !isId(match.document_version_id)) continue;
+    const item = document.createElement("li");
+    const link = document.createElement("a");
+    const params = new URLSearchParams({ version: match.document_version_id });
+    const hasRange = Number.isSafeInteger(match.excerpt_start) && Number.isSafeInteger(match.excerpt_end);
+    if (hasRange) {
+      params.set("start", match.excerpt_start);
+      params.set("end", match.excerpt_end);
+    }
+    link.href = path + "/" + match.document_id + "?" + params + (hasRange ? "#excerpt" : "");
+    link.textContent = match.document_title + " · Version " + match.version;
+    item.append(link);
+    if (showExcerpt && match.excerpt) {
+      const quote = document.createElement("blockquote");
+      quote.textContent = match.excerpt;
+      item.append(quote);
+    }
+    list.append(item);
+  }
+  return list;
 }
 
 function renderPlanning(form, data, sourceId, retry) {
@@ -180,6 +214,12 @@ function renderPlanning(form, data, sourceId, retry) {
     }
     planningResult.append(missing);
   }
+  if (data?.evidence?.length) {
+    const heading = document.createElement("h3");
+    heading.textContent = "Retrieved evidence";
+    const path = "/app/projects/" + planningPanel.dataset.project + "/documents";
+    planningResult.append(heading, evidenceList(data.evidence, path, false));
+  }
   planningResult.append(paragraph);
   planningResult.hidden = false;
   if (!retry) return;
@@ -199,9 +239,24 @@ function renderPlanning(form, data, sourceId, retry) {
   retryForm.hidden = false;
 }
 
-function showSuccess(action, data, result) {
+function showSuccess(action, data, result, form) {
   if (action === "login" || action === "logout") {
     window.location.assign(action === "login" ? "/app/workspaces" : "/app/login");
+    return;
+  }
+  if (action === "create-note" && isId(data?.id)) {
+    window.location.assign(form.dataset.documentList + "/" + data.id);
+    return;
+  }
+  if (action === "update-note" || action === "archive-note") {
+    window.location.assign(action === "update-note" ? form.dataset.documentUrl : form.dataset.documentList);
+    return;
+  }
+  if (action === "search-notes") {
+    const results = document.getElementById("evidence-results");
+    results.replaceChildren();
+    if (data.length) results.append(evidenceList(data, form.dataset.documentList, true));
+    announce(data.length ? `${data.length} evidence ${data.length === 1 ? "match" : "matches"}.` : "No evidence matches these keywords.", "success");
     return;
   }
   if (["fixture", "revisions", "refresh"].includes(action)) {
@@ -303,7 +358,7 @@ document.addEventListener("submit", async (event) => {
       ? "/api/v1/" + form.dataset.planningKind + (action === "retry-planning" ? "/retry" : "")
       : form.getAttribute("action");
     const result = await fetch(endpoint, {
-      method: action === "edit-draft" ? "PATCH" : "POST",
+      method: action === "archive-note" ? "DELETE" : action === "edit-draft" ? "PATCH" : "POST",
       headers,
       body: serialized,
       credentials: "same-origin",
@@ -319,12 +374,13 @@ document.addEventListener("submit", async (event) => {
       announce(clarify ? data.message : data.proposal_id ? "Draft created for review." : "Blocker analysis ready.",
         clarify ? "error" : "success");
     } else if (result.ok) {
-      showSuccess(action, payload.data, result);
+      showSuccess(action, payload.data, result, form);
     } else {
       showFailure(result, payload.error, action);
       if (planning && isId(payload.error?.details?.source_version_id)) {
         if (action === "retry-planning") delete form.dataset.key;
-        renderPlanning(form, null, payload.error.details.source_version_id, result.status === 503 || payload.error.code === "VERSION_CONFLICT");
+        const retry = result.status === 503 || ["VERSION_CONFLICT", "PLANNING_EVIDENCE_CHANGED"].includes(payload.error.code);
+        renderPlanning(form, null, payload.error.details.source_version_id, retry);
       }
     }
   } catch {

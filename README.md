@@ -8,7 +8,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Phase 3, Milestone 3.2 — AI Planning Engine.
+**Current stage:** Phase 3, Milestone 3.3 — Evidence Management and Keyword Retrieval (submitted for review through the feature branch).
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
@@ -17,6 +17,8 @@ The [browser review interface](#browser-review-demo) reads authorized project da
 The [LLM provider foundation](#model-provider-check) includes a deterministic offline mock and an optional OpenAI Responses adapter. The synthetic provider check exercises versioned prompts, structured output validation, and bounded usage independently of the manual review workflow.
 
 The [offline planning demo](#offline-planning-demo) accepts a project brief or blocker report, saves the exact input and creates a validated draft for the existing review workflow. A blocker analysis shows deterministic downstream risks and the reported delay when the input supplies a clear value and unit.
+
+The [keyword evidence demo](#keyword-evidence-demo) uses versioned project notes as sources. Project members can search the current notes and open the exact note version cited by a proposal while the source is available.
 
 All features described below represent planned capabilities unless explicitly marked as implemented.
 
@@ -68,7 +70,7 @@ flowchart LR
 
 1. A user submits a project brief or reports a blocker.
 2. The backend checks permissions and preserves the original input.
-3. The planner interprets the input using the current project and any selected, authorized evidence references. Search across project documents is planned for Milestone 3.3.
+3. The planner interprets the input using the authorized project graph and relevant excerpts from current project notes.
 4. Deterministic algorithms calculate dependency impact.
 5. The backend validates the proposal and its exact source references and saves a draft.
 6. An authorized manager or contributor submits the validated draft.
@@ -355,6 +357,18 @@ The browser planner uses a deterministic offline fixture for explicit task lists
 If a generation attempt fails, reopen **Open saved input** and retry where offered. Manual task and dependency edits and manual drafts remain available through the authenticated project API. The public API contract documents retry keys, source references, analysis-only requests and validation errors. [AI planning API](docs/API_CONTRACT.md#10-ai-planning-endpoints)
 
 Live OpenAI verification remains pending approval of the provider, exact model and budget. Per-session call and token budgets bound one execution. A global application spending limit requires separate controls.
+
+### Keyword evidence demo
+
+Use the isolated sample project and mock planner from the [offline planning demo](#offline-planning-demo). Run `uv run --locked python -m alembic upgrade head` from `backend` to apply the keyword indexes before starting the server.
+
+1. Sign in as the demo contributor and open **Workspace Alpha → Sample E-commerce → Evidence**. Add a note titled `Synthetic authentication meeting` containing `Authentication is blocked while OAuth testing is incomplete.`
+2. Search for `Authentication OAuth`. Open the result to see the highlighted excerpt, document ID, immutable version ID and original character range.
+3. From **Overview → AI planning**, generate a **Blocker report** draft for `Authentication is blocked because OAuth testing is incomplete.` Open the pinned note version from the draft, then validate and submit it for review. Inspect **Overview** to confirm Authentication is still `Todo` and the plan version is unchanged.
+4. Return to the note and save version 2 with the text `Authentication still needs a callback test fixture.` The version history still opens the original text. Sign in as the demo manager and open the submitted proposal. Approval now marks the review stale. **Create refreshed draft** links to the prior proposal and pins the current note version for fresh validation and review.
+5. To test a missing source, submit a new review while a note is available, then use **Archive note** as the demo manager. The prior review hides the archived source and blocks approval when it was required.
+
+The evidence browser accepts pasted Unicode notes of up to 16,000 code points. PostgreSQL matches keywords in active notes using whole-word matching without stemming. It searches the latest version and keeps historical versions available through their source links until archival. The mock uses lexical relevance as a signal and reports when it has no supporting evidence. Arbitrary file uploads, external sources, and semantic retrieval are outside this milestone. [Evidence API](docs/API_CONTRACT.md#9-document-and-evidence-endpoints)
 
 ### Model provider check
 
