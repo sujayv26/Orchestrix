@@ -392,7 +392,7 @@ AI provider failure must not result in uncontrolled project mutations.
 
 ## 13. RAG testing
 
-The Milestone 3.4 labelled comparison starts with a measured keyword-only baseline on disposable PostgreSQL. The test reports rank metrics, irrelevant-query outcomes, authorization isolation and warm request latency. The same corpus will be used for real-model semantic and hybrid evaluation after approval. [Reproduction command and results](RAG_DESIGN.md#reproducible-comparison)
+The Milestone 3.4 labelled comparison uses the same corpus and authenticated search API for all three retrieval modes. A separate optional PostgreSQL profile executes the true pgvector migration and lifecycle tests. Tests with fake embeddings cover indexing races, missing support, role boundaries, archival and the mock planner. The pinned real model supplies retrieval metrics. The full optional suite passed 263 tests with 95% line coverage. The standard install passed 259 tests with 93% coverage and four feature-profile skips. [Reproduction commands and results](RAG_DESIGN.md#reproducible-comparison)
 
 Milestone 3.3 verification uses `tests/test_evidence_search.py`, `tests/integration/test_evidence.py`, `tests/integration/test_evidence_planning.py`, and the schema and browser-interface suites. Cases cover note validation, Unicode excerpts, duplicate and concurrent edits, deterministic ordering, same-workspace project boundaries, workspace isolation, malformed and oversized input, insufficient evidence, forged citations, untrusted note instructions, and material or unavailable review sources. Migration tests exercise fresh setup, upgrade from `20261221_0007` with existing version history, downgrade and re-upgrade, and `alembic check`.
 

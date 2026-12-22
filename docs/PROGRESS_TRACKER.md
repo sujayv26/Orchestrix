@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.4 — Optional Semantic and Hybrid Retrieval (IN PROGRESS).
-- Application implementation: Phases 1 and 2 and Milestones 3.1–3.3 are complete. Live OpenAI verification is pending separate owner approval.
+- Current milestone: Milestone 3.4 — Optional Semantic and Hybrid Retrieval (REVIEW REQUIRED).
+- Application implementation: Phases 1 and 2 and Milestones 3.1–3.3 are complete. Milestone 3.4 is implemented and verified locally. Live OpenAI verification is pending separate owner approval.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -326,16 +326,18 @@ Owner-approved [PR #12](https://github.com/sujayv26/Orchestrix/pull/12) passed [
 ### Milestone 3.4: Optional semantic and hybrid retrieval
 
 - [x] Select approved embedding model.
-- [ ] Implement document chunking.
-- [ ] Configure pgvector.
-- [ ] Generate embeddings.
-- [ ] Implement semantic retrieval.
+- [x] Implement document chunking.
+- [x] Configure pgvector.
+- [x] Generate embeddings.
+- [x] Implement semantic retrieval.
 - [x] Establish the keyword comparison baseline.
-- [ ] Evaluate hybrid retrieval if justified.
+- [x] Evaluate hybrid retrieval and retain it as an opt-in mode.
 
 Permission-filtered keyword retrieval remains the MVP baseline. The owner approved BGE CPU inference and pgvector for the optional extension on `feat/semantic-retrieval`. The pinned local model returned a 384-dimensional vector and exact offsets in the Linux smoke check. Hybrid adoption depends on retrieval measurements. [Milestone 3.4 technical decision](RAG_DESIGN.md#28-milestone-34-technical-decision)
 
 The reproducible PostgreSQL benchmark covers 12 synthetic notes and 16 labelled queries. Keyword Recall@5 was 0.75 overall and 0.25 on paraphrases, with zero leakage across the project and workspace isolation probes. [Method and results](RAG_DESIGN.md#reproducible-comparison)
+
+The pgvector and pinned real-model regression run passed 263 tests with 95% application line coverage. The standard locked install passed 259 tests with 93% line coverage and skipped the four optional profile cases. Ruff lint and formatting, strict mypy, locked dependency checks, JavaScript syntax, and both Alembic tracks passed. Live Chrome verified indexing version 1, retrieving a paraphrased query in semantic and hybrid modes, highlighting the original range, and creating a mock draft at plan version 1. [Browser demo](../README.md#optional-semantic-and-hybrid-evidence-demo)
 
 ### Milestone 3.5: AI evaluation
 
@@ -622,7 +624,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Implement and verify the approved semantic extension. Evaluate hybrid independently against the same corpus.
+Review the Milestone 3.4 pull request. The merge and the start of Milestone 3.5 require owner approval.
 
 ## 20. Completion and authorization rules
 
