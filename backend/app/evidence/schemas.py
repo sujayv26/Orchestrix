@@ -66,3 +66,31 @@ class NoteView(BaseModel):
     updated_at: datetime
     archived_at: datetime | None
     current: VersionSummary
+
+
+class SearchQuery(PlanInput):
+    q: Annotated[
+        str,
+        StringConstraints(strip_whitespace=True, min_length=1, max_length=256),
+        AfterValidator(accepted_text),
+    ]
+    limit: Annotated[int, Field(strict=True, ge=1, le=20)] = 10
+
+
+class EvidenceReference(BaseModel):
+    project_id: UUID
+    document_id: UUID
+    document_title: str
+    document_version_id: UUID
+    version: int
+    source_type: Literal["manual_note"] = "manual_note"
+    excerpt_start: int | None = None
+    excerpt_end: int | None = None
+
+
+class EvidenceMatch(EvidenceReference):
+    excerpt: str | None = None
+
+
+class SearchResponse(BaseModel):
+    data: list[EvidenceMatch]

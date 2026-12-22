@@ -137,3 +137,79 @@ async def test_concurrent_note_edits_share_a_version_boundary(plan_database: Set
         assert sorted(result.status_code for result in results) == [201, 409]
         rows = (await manager.get(f"/api/v1{versions}")).json()["data"]
         assert [row["version"] for row in rows] == [2, 1]
+
+
+async def test_keyword_search_is_ranked_scoped_and_uses_current_original_text(
+    plan_database: Settings,
+) -> None:
+    async with browser(plan_database) as manager, browser(plan_database) as outsider:
+        await register_and_login(manager)
+        await register_and_login(outsider)
+        plan = await make_plan(manager)
+        sibling = (
+            await write(
+                manager, "POST", f"/workspaces/{plan.workspace}/projects", {"name": "Sibling"}
+            )
+        ).json()["data"]["id"]
+        other = await make_plan(outsider)
+        original = "  📝 Notes\r\nAuthentication is blocked while OAuth testing is incomplete.\n"
+        note_path = f"{plan.path}/documents"
+        note = (
+            await write(
+                manager, "POST", note_path, {"title": "Authentication meeting", "content": original}
+            )
+        ).json()["data"]
+        await write(manager, "POST", note_path, {"title": "Test agenda", "content": "OAuth"})
+        await write(
+            manager,
+            "POST",
+            f"/projects/{sibling}/documents",
+            {"title": "Sibling secret", "content": original},
+        )
+        await write(
+            outsider,
+            "POST",
+            f"{other.path}/documents",
+            {"title": "Foreign secret", "content": original},
+        )
+        search = f"{plan.path}/evidence/search"
+        query = {"q": "AUTHENTICATION, OAuth", "limit": 2}
+        response = await write(manager, "POST", search, query)
+        assert response.status_code == 200, response.text
+        payload = response.json()["data"]
+        assert [hit["document_title"] for hit in payload] == [
+            "Authentication meeting",
+            "Test agenda",
+        ]
+        assert (await write(manager, "POST", search, query)).json() == response.json()
+        hit = payload[0]
+        assert (
+            hit["document_id"] == note["id"] and hit["document_version_id"] == note["current"]["id"]
+        )
+        assert (
+            hit["version"] == 1
+            and hit["excerpt"] == original[hit["excerpt_start"] : hit["excerpt_end"]]
+        )
+        assert_error(await write(outsider, "POST", search, query), 404, "RESOURCE_NOT_FOUND")
+        assert (await write(manager, "POST", search, {"q": "marketing"})).json()["data"] == []
+        assert (await write(manager, "POST", search, {"q": "+ | !"})).json()["data"] == []
+        assert_error(await write(manager, "POST", search, {"q": " "}), 422, "VALIDATION_ERROR")
+        assert_error(
+            await write(manager, "POST", search, {"q": "OAuth", "limit": 21}),
+            422,
+            "VALIDATION_ERROR",
+        )
+        exact = (await write(manager, "POST", search, {"q": note["id"]})).json()["data"]
+        assert (
+            exact[0]["document_version_id"] == hit["document_version_id"]
+            and exact[0]["excerpt"] is None
+        )
+        await write(
+            manager,
+            "POST",
+            f"{note_path}/{note['id']}/versions",
+            {"expected_version": 1, "content": "Agenda finalized"},
+        )
+        assert (await write(manager, "POST", search, {"q": "authentication"})).json()["data"] == []
+        assert (await write(manager, "DELETE", f"{note_path}/{note['id']}")).status_code == 204
+        assert (await write(manager, "POST", search, {"q": "agenda"})).json()["data"] == []

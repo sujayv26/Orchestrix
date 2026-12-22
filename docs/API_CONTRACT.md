@@ -249,8 +249,16 @@ The following response was verified on a synthetic project containing Authentica
 | POST | /projects/{project_id}/documents/{document_id}/versions | Create document version |
 | GET | /projects/{project_id}/documents/{document_id}/versions | Retrieve version history |
 | GET | /projects/{project_id}/documents/{document_id}/versions/{version_id} | Retrieve specific version |
+| DELETE | /projects/{project_id}/documents/{document_id} | Archive a note as a manager |
+| POST | /projects/{project_id}/evidence/search | Search current permitted note versions |
 
 Validate access before returning document metadata, text, versions or excerpts.
+
+The document endpoints accept and expose project notes entered as JSON with `title`, `content` and optional `source_type: "manual_note"`. Managers and contributors can create and append versions. Viewers can read and search. Only managers can archive. Project briefs and blocker reports continue through the planning endpoints. Note content supports 1–16,000 Unicode code points and must contain non-whitespace text. Note titles support up to 250 code points. The evidence routes limit request bodies to 200,000 bytes. File uploads and remote URL fetching are outside this interface.
+
+Create returns 201 with document metadata and the current version identity. If an active note with the same title has exactly the same current content, it returns that note with 200. Append accepts `content` and integer `expected_version` and returns the new version with 201. Sending the current text returns the current version with 200. A conflicting edit returns 409 `DOCUMENT_VERSION_CONFLICT` with `current_version`. Archive preserves rows and returns 204. Subsequent document and historical version reads return 404. Evidence writes do not increment the official plan version.
+
+Search takes `q` (1–256 Unicode code points after trimming) and optional `limit` (1–20, default 10). The server accepts keywords separated by whitespace or punctuation, or an exact current document or version ID. Search text stays in the JSON body. Returns `{ "data": [...] }`, ordered by relevance, document creation time descending and document ID ascending. Each result includes document and version IDs, title, version number, project ID and an optional exact excerpt with offsets. An ID lookup alone returns provenance without offsets. No match returns an empty array. List and version history use `limit` and `cursor`. Evidence responses use `Cache-Control: no-store`.
 
 Referenced historical evidence must remain traceable.
 

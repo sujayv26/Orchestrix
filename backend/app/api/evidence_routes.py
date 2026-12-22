@@ -10,7 +10,16 @@ from starlette.types import Message, Receive, Scope, Send
 from app.api.auth_routes import Actor, DBSession
 from app.api.errors import APIError
 from app.evidence import service
-from app.evidence.schemas import NoteCreate, NoteUpdate, NoteView, VersionSummary, VersionView
+from app.evidence.schemas import (
+    NoteCreate,
+    NoteUpdate,
+    NoteView,
+    SearchQuery,
+    SearchResponse,
+    VersionSummary,
+    VersionView,
+)
+from app.evidence.search import search_notes
 from app.plans.schemas import ListQuery, PlanPage
 from app.workspaces import WorkspaceChange
 
@@ -37,6 +46,14 @@ router = APIRouter(prefix="/projects/{project_id}", tags=["evidence"], route_cla
 
 def _change(actor: Actor, request: Request) -> WorkspaceChange:
     return WorkspaceChange(actor.id, UUID(request.state.correlation_id))
+
+
+@router.post("/evidence/search")
+def search(
+    project_id: UUID, data: SearchQuery, response: Response, actor: Actor, db: DBSession
+) -> SearchResponse:
+    response.headers["Cache-Control"] = "no-store"
+    return SearchResponse(data=search_notes(db, project_id, actor.id, data))
 
 
 @router.post("/documents", status_code=201)

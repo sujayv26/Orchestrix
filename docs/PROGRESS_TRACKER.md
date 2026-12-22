@@ -311,11 +311,11 @@ The offline fixture recognizes explicit task lists and common blocker wording. O
 
 - [x] Implement document persistence.
 - [x] Implement document versioning.
-- [ ] Implement authorized keyword retrieval.
-- [ ] Preserve document source references.
-- [ ] Verify cross-workspace retrieval isolation.
+- [x] Implement authorized keyword retrieval.
+- [x] Preserve document source references.
+- [x] Verify cross-workspace retrieval isolation.
 
-The note API supports paste-only project notes, immutable versions, duplicate request handling, manager archival and metadata-only audit events. Three focused PostgreSQL API tests and strict mypy passed for this increment.
+The note API supports paste-only project notes, immutable versions, duplicate request handling, manager archival and metadata-only audit events. PostgreSQL keyword search ranks current note versions and returns exact original-text offsets. The focused retrieval and migration suite passed 35 tests, including fresh and previous-revision upgrades, data preservation and downgrade of the two indexes. Strict mypy passed for this increment.
 
 ### Optional extension: Semantic retrieval
 

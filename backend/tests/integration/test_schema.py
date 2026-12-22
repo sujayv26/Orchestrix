@@ -38,6 +38,10 @@ class ProjectScope:
 
 @pytest.fixture
 def scope(db_session: Session) -> ProjectScope:
+    return add_scope(db_session)
+
+
+def add_scope(db_session: Session) -> ProjectScope:
     user = User(full_name="Synthetic Manager", email="manager@schema.example")
     db_session.add(user)
     db_session.flush()
@@ -72,6 +76,8 @@ def test_fresh_migration_and_round_trip(
         "task_dependencies": {"ix_task_dependencies_project_dependent"},
         "proposals": {"ix_proposals_project_state", "ix_proposals_project_created"},
         "planning_attempts": {"ix_planning_attempt_source"},
+        "documents": {"ix_documents_active_project_notes"},
+        "document_versions": {"ix_document_versions_keywords"},
         "proposal_sources": {
             "ix_proposal_sources_project_proposal",
             "ix_proposal_sources_project_version",
@@ -673,6 +679,55 @@ def test_planning_downgrade_preserves_recorded_attempts(
         with Session(engine) as db:
             assert db.get(PlanningAttempt, key) is not None
         command.check(empty_migration_config)
+    finally:
+        engine.dispose()
+
+
+def test_keyword_index_upgrade_and_downgrade_preserve_note_history(
+    empty_database: Settings, empty_migration_config: Config
+) -> None:
+    command.upgrade(empty_migration_config, "20261221_0007")
+    engine = create_migration_engine(empty_database)
+    original = "  📝 Authentication test notes\r\n"
+    try:
+        with Session(engine) as db, db.begin():
+            data = add_scope(db)
+            note = Document(
+                project_id=data.project.id,
+                workspace_id=data.workspace.id,
+                created_by=data.user.id,
+                title="Keyword migration",
+                source_type="manual_note",
+            )
+            db.add(note)
+            db.flush()
+            for number, content in enumerate((original, "Updated notes"), 1):
+                db.add(
+                    DocumentVersion(
+                        document_id=note.id,
+                        project_id=data.project.id,
+                        created_by=data.user.id,
+                        version=number,
+                        content=content,
+                        content_hash=f"history-{number}",
+                    )
+                )
+        for revision in ("20261222_0008", "20261221_0007", "20261222_0008"):
+            if revision == "20261221_0007":
+                command.downgrade(empty_migration_config, revision)
+            else:
+                command.upgrade(empty_migration_config, revision)
+                command.check(empty_migration_config)
+            indexes = {index["name"] for index in inspect(engine).get_indexes("document_versions")}
+            assert ("ix_document_versions_keywords" in indexes) == (revision == "20261222_0008")
+            with Session(engine) as db:
+                versions = db.scalars(
+                    select(DocumentVersion).order_by(DocumentVersion.version)
+                ).all()
+                assert [(item.version, item.content, item.content_hash) for item in versions] == [
+                    (1, original, "history-1"),
+                    (2, "Updated notes", "history-2"),
+                ]
     finally:
         engine.dispose()
 

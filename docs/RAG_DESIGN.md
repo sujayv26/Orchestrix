@@ -55,7 +55,7 @@ RAG improves grounding but does not guarantee factual correctness. AI-generated 
 
 Stages must be introduced incrementally. Full semantic Q&A is not required for the first deterministic planning and approval workflow.
 
-Permission-filtered keyword retrieval over real project evidence is the Phase 3 MVP. Semantic retrieval, pgvector, hybrid search and enhanced Q&A require approval of their extension scope. Phase 2 uses reproducible evidence fixtures.
+Permission-filtered keyword retrieval over real project evidence is the Phase 3 MVP. Milestone 3.3 accepts paste-only project notes, including notes transcribed by users from meetings. Briefs and blocker reports are preserved by the planner. Manual note search excludes those planning originals and Phase 2 fixtures. Document chunking, semantic retrieval, pgvector, hybrid search and enhanced Q&A require separate approval.
 
 ## 4. Supported information sources
 
@@ -213,6 +213,8 @@ flowchart TD
 Authorization must be applied during retrieval, not merely after generating an answer.
 
 ## 11. Keyword retrieval
+
+Milestone 3.3 searches the current version of each active project note. PostgreSQL replaces punctuation and whitespace with token boundaries and indexes the first 16,000 code points with a GIN index using the `simple` text-search configuration. Terms are case-insensitive, match whole words and are combined with OR. Queries use at most 16 distinct terms. Search ranks by PostgreSQL relevance, then uses document creation time and ID as deterministic tie-breakers. Exact document or current version IDs can locate a source directly. Results include exact original excerpts up to 480 code points when a term can be located, using offsets found in the original text rather than a generated snippet.
 
 Initial retrieval methods may include:
 
