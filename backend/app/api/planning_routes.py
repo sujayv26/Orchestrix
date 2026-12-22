@@ -2,11 +2,14 @@
 
 from uuid import UUID
 
-from fastapi import APIRouter, Response
+from fastapi import APIRouter, Request, Response
 from fastapi.concurrency import run_in_threadpool
 
 from app.api.auth_routes import Actor, DBSession
+from app.api.browser_security import Browser
+from app.api.errors import APIError
 from app.api.proposal_routes import ProposalActor, RequestKey
+from app.evidence.semantic import request_embeddings
 from app.planning import service
 from app.planning.schemas import (
     BlockerRequest,
@@ -25,12 +28,24 @@ async def _execute(
     actor: ProposalActor,
     db: DBSession,
     key: RequestKey,
+    request: Request,
     response: Response,
+    security: Browser,
 ) -> PlanningResponse:
     reserved = await run_in_threadpool(service.reserve, db, data, actor, key)
     if isinstance(reserved, service.PreparedRun):
-        generated = await service.call_provider(reserved, actor.correlation_id)
-        outcome = await run_in_threadpool(service.finish, db, reserved, actor, generated)
+        mode = security.settings.planning_evidence_mode
+        embeddings = request_embeddings(request)
+        prepared = (
+            await run_in_threadpool(service.enrich_evidence, db, reserved, actor, mode, embeddings)
+            if mode != "keyword" and embeddings is not None
+            else reserved
+        )
+        if isinstance(prepared, APIError):
+            outcome = await run_in_threadpool(service.finish, db, reserved, actor, prepared)
+        else:
+            generated = await service.call_provider(prepared, actor.correlation_id)
+            outcome = await run_in_threadpool(service.finish, db, prepared, actor, generated)
     else:
         outcome = reserved
     result = outcome.reply()
@@ -41,30 +56,54 @@ async def _execute(
 
 @router.post("/plans", status_code=201, responses={200: {"model": PlanningResponse}})
 async def generate_plan(
-    data: BriefRequest, actor: ProposalActor, db: DBSession, key: RequestKey, response: Response
+    data: BriefRequest,
+    actor: ProposalActor,
+    db: DBSession,
+    key: RequestKey,
+    request: Request,
+    response: Response,
+    security: Browser,
 ) -> PlanningResponse:
-    return await _execute(data, actor, db, key, response)
+    return await _execute(data, actor, db, key, request, response, security)
 
 
 @router.post("/plans/retry", status_code=201, responses={200: {"model": PlanningResponse}})
 async def retry_plan(
-    data: BriefRetry, actor: ProposalActor, db: DBSession, key: RequestKey, response: Response
+    data: BriefRetry,
+    actor: ProposalActor,
+    db: DBSession,
+    key: RequestKey,
+    request: Request,
+    response: Response,
+    security: Browser,
 ) -> PlanningResponse:
-    return await _execute(data, actor, db, key, response)
+    return await _execute(data, actor, db, key, request, response, security)
 
 
 @router.post("/updates", status_code=201, responses={200: {"model": PlanningResponse}})
 async def analyze_update(
-    data: BlockerRequest, actor: ProposalActor, db: DBSession, key: RequestKey, response: Response
+    data: BlockerRequest,
+    actor: ProposalActor,
+    db: DBSession,
+    key: RequestKey,
+    request: Request,
+    response: Response,
+    security: Browser,
 ) -> PlanningResponse:
-    return await _execute(data, actor, db, key, response)
+    return await _execute(data, actor, db, key, request, response, security)
 
 
 @router.post("/updates/retry", status_code=201, responses={200: {"model": PlanningResponse}})
 async def retry_update(
-    data: BlockerRetry, actor: ProposalActor, db: DBSession, key: RequestKey, response: Response
+    data: BlockerRetry,
+    actor: ProposalActor,
+    db: DBSession,
+    key: RequestKey,
+    request: Request,
+    response: Response,
+    security: Browser,
 ) -> PlanningResponse:
-    return await _execute(data, actor, db, key, response)
+    return await _execute(data, actor, db, key, request, response, security)
 
 
 @router.get("/projects/{project_id}/planning-sources/{source_version_id}")

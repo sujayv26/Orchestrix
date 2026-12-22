@@ -47,6 +47,8 @@ class Settings(BaseSettings):
     auth_login_limit: Annotated[int, Field(gt=0, le=1000)] = 10
     auth_registration_limit: Annotated[int, Field(gt=0, le=1000)] = 5
     auth_global_limit: Annotated[int, Field(gt=0, le=10000)] = 120
+    semantic_model_dir: Path | None = None
+    planning_evidence_mode: Literal["keyword", "semantic", "hybrid"] = "keyword"
 
     @model_validator(mode="after")
     def validate_database(self) -> Self:

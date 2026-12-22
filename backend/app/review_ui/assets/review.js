@@ -23,6 +23,8 @@ const messages = {
   INVALID_SOURCE_REFERENCE: "One or more cited source versions are unavailable.",
   DOCUMENT_VERSION_CONFLICT: "A newer note version exists. Keep a copy of your edits, then reload the note.",
   DOCUMENT_PAYLOAD_TOO_LARGE: "Enter a shorter note and try again.",
+  DOCUMENT_NOT_INDEXABLE: "This note has no text that can be indexed.",
+  SEMANTIC_RETRIEVAL_UNAVAILABLE: "Semantic indexing is unavailable. Keyword search is still available.",
   PLANNING_EVIDENCE_CHANGED: "The source notes changed during generation. Retry the saved input.",
   REQUEST_IN_PROGRESS: "An equivalent request is still in progress.",
   PROJECT_ARCHIVED: "The project is archived.",
@@ -123,7 +125,7 @@ function bodyFor(form, action) {
   if (["login", "fixture", "reject", "request-changes"].includes(action)) {
     return Object.fromEntries(entries);
   }
-  if (action === "search-notes") return { q: entries.get("q") };
+  if (action === "search-notes") return { q: entries.get("q"), mode: entries.get("mode") ?? "keyword" };
   if (action === "create-note") return { title: entries.get("title"), content: entries.get("content") };
   if (action === "update-note") {
     return { content: entries.get("content"), expected_version: Number(form.dataset.noteVersion) };
@@ -256,7 +258,15 @@ function showSuccess(action, data, result, form) {
     const results = document.getElementById("evidence-results");
     results.replaceChildren();
     if (data.length) results.append(evidenceList(data, form.dataset.documentList, true));
-    announce(data.length ? `${data.length} evidence ${data.length === 1 ? "match" : "matches"}.` : "No evidence matches these keywords.", "success");
+    const requested = form.elements.namedItem("mode")?.value ?? "keyword";
+    const delivered = result.headers.get("X-Evidence-Retrieval") ?? "keyword";
+    const fallback = requested === delivered ? "" : " Used keyword search.";
+    const message = data.length ? `${data.length} evidence ${data.length === 1 ? "match" : "matches"}.` : "No matching evidence.";
+    announce(message + fallback, "success");
+    return;
+  }
+  if (action === "index-note") {
+    announce(data.created ? "This version is indexed for semantic search." : "This version is already indexed.", "success");
     return;
   }
   if (["fixture", "revisions", "refresh"].includes(action)) {

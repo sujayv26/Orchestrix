@@ -10,6 +10,7 @@ from pydantic import AfterValidator, BaseModel, ConfigDict, Field, StringConstra
 from app.plans.schemas import PlanInput
 
 MAX_NOTE_LENGTH = 16_000
+EvidenceMode = Literal["keyword", "semantic", "hybrid"]
 
 
 def accepted_text(value: str) -> str:
@@ -75,6 +76,7 @@ class SearchQuery(PlanInput):
         AfterValidator(accepted_text),
     ]
     limit: Annotated[int, Field(strict=True, ge=1, le=20)] = 10
+    mode: EvidenceMode = "keyword"
 
 
 class EvidenceReference(BaseModel):
@@ -86,6 +88,7 @@ class EvidenceReference(BaseModel):
     source_type: Literal["manual_note"] = "manual_note"
     excerpt_start: int | None = None
     excerpt_end: int | None = None
+    chunk_id: UUID | None = None
 
 
 class EvidenceMatch(EvidenceReference):
@@ -94,3 +97,9 @@ class EvidenceMatch(EvidenceReference):
 
 class SearchResponse(BaseModel):
     data: list[EvidenceMatch]
+
+
+class IndexResult(BaseModel):
+    document_version_id: UUID
+    chunks: int
+    created: bool

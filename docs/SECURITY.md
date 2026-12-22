@@ -267,6 +267,8 @@ Milestone 3.3 accepts Unicode project notes in bounded JSON requests. Existing p
 
 The mock receives retrieved text only as data and has no mutation tools. The backend verifies citations against the authorized candidate versions and derives offsets from the originals. Authorized review and replay requests recheck evidence availability. Archived notes and their version metadata are withheld. A material change before approval requires a linked successor and fresh review. An archived required source blocks approval.
 
+The optional embedding runtime reads only digest-verified local files, runs CPU inference with bounded concurrency and logs only a safe exception type when an operation fails. Vector queries restrict candidates by current project, workspace, source availability and model version in SQL before ranking. Indexing rechecks project access and the current immutable version before writing. Stored vectors inherit the sensitivity of their source notes. Deploy the optional runner on an isolated network and mount its model files read-only.
+
 - Support only approved file types.
 - Validate file content rather than relying on filename extensions.
 - Enforce file size limits.

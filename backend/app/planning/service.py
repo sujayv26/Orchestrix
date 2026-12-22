@@ -1,7 +1,7 @@
 """Preserve, generate and finalize without keeping a database transaction open across AI calls."""
 
 from asyncio import timeout
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from typing import Literal
@@ -12,10 +12,20 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.errors import APIError
+from app.evidence.embeddings import Embeddings
+from app.evidence.schemas import EvidenceMode
+from app.evidence.semantic import ranked_search
 from app.llm.contracts import FailureCode, ProviderFailure
 from app.models import Project
 from app.planning import interpretation, provider
-from app.planning.context import PlanningContext, build_context, require_sources, verify_retrieved
+from app.planning.context import (
+    PlanningContext,
+    attach_matches,
+    build_context,
+    evidence_query,
+    require_sources,
+    verify_retrieved,
+)
 from app.planning.models import PlanningAttempt
 from app.planning.schemas import (
     BlockerOutput,
@@ -287,6 +297,41 @@ async def call_provider(
         return APIError(422, "INVALID_AI_OUTPUT")
     except TimeoutError:
         return APIError(503, "AI_PROVIDER_UNAVAILABLE")
+
+
+def enrich_evidence(
+    db: Session,
+    run: PreparedRun,
+    actor: WorkspaceChange,
+    mode: EvidenceMode,
+    embeddings: Embeddings,
+) -> PreparedRun | APIError:
+    """Retrieve optional evidence after the original input and keyword snapshot are committed."""
+    query, terms = evidence_query(run.context, run.raw)
+    try:
+        matches, _ = ranked_search(
+            db,
+            run.key[0],
+            actor.actor_id,
+            query,
+            terms,
+            5,
+            mode,
+            embeddings,
+            roles=CONTRIBUTOR_ROLES,
+            exact_ids=False,
+        )
+        context = attach_matches(run.context, run.options.source_version_ids, matches)
+        with db.begin():
+            db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+            project = authorized_project(db, run.key[0], actor.actor_id, roles=CONTRIBUTOR_ROLES)
+            check_project_version(project, context.project_version)
+            _source(db, project, run.source_id)
+            require_sources(db, project, context.evidence_ids)
+            verify_retrieved(db, project, context.evidence)
+        return replace(run, context=context)
+    except APIError as error:
+        return error
 
 
 def finish(

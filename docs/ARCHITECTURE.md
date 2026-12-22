@@ -167,6 +167,8 @@ Milestone 1.4 implements local credentials and sessions. Each protected request 
 
 `app.evidence.search` uses PostgreSQL full-text search with a GIN index, scoped to active notes and their current versions. It builds exact excerpts from the immutable original content and provides bounded matches to the search API and planning context builder. The planner returns source version IDs and the backend resolves original offsets before staging the draft. The server-rendered Evidence pages inspect original versions using the same access-checked services.
 
+Milestone 3.4 adds a local embedding provider behind optional settings and dependencies. `app.evidence.embeddings` owns one inference slot per process. `app.evidence.semantic` reuses project authorization around inference and publication. `app.evidence.semantic_store` applies exact cosine search in the derived pgvector schema. Hybrid search combines scoped keyword and vector ranks before the planner receives bounded versioned excerpts. The note editor can index the current version, and both readers and planners can fall back to the core keyword path.
+
 ### 6.10 AI planning service
 
 - Interpret natural language inputs.

@@ -39,7 +39,7 @@ def excerpt_for(text: str, terms: set[str]) -> tuple[int, int, str] | None:
     return None
 
 
-def _identifier(value: str) -> UUID | None:
+def parse_identifier(value: str) -> UUID | None:
     try:
         return UUID(value)
     except ValueError:
@@ -103,6 +103,6 @@ def search_notes(
     with db.begin():
         db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
         project = authorized_project(db, project_id, actor, include_archived=True)
-        identifier = _identifier(query.q)
+        identifier = parse_identifier(query.q)
         terms = [] if identifier is not None else keywords(query.q)
         return find_matches(db, project, terms, query.limit, identifier=identifier)

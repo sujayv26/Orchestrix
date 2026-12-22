@@ -8,8 +8,6 @@ services:
       POSTGRES_DB: orchestrix_semantic_dev
       POSTGRES_USER: orchestrix_semantic
       POSTGRES_PASSWORD: ${ORCHESTRIX_SEMANTIC_DATABASE_PASSWORD:?Supply a password for the disposable semantic database}
-    ports:
-      - "127.0.0.1:${ORCHESTRIX_SEMANTIC_DATABASE_PORT:-15434}:5432"
     tmpfs:
       - /var/lib/postgresql/data
     healthcheck:
