@@ -566,7 +566,7 @@ The baseline uses 12 synthetic notes across three projects and two workspaces, w
 
 The original keyword-only run returned one false positive across two irrelevant queries and zero unauthorized results. On disposable PostgreSQL 17.12, warm in-process keyword API latency was 14.49 ms p50 and 18.72 ms p95 over 48 serial requests.
 
-The final comparison ran each mode against the same frozen corpus on PostgreSQL 17.12 with pgvector 1.0.0 and the pinned BGE ONNX model in the Linux CPU container. Each mode ran 48 measured requests after warmup. Timing includes authentication and PostgreSQL work and, where applicable, query embedding.
+The final comparison ran each mode against the same frozen corpus on PostgreSQL 17.12 with pgvector 1.0.0 and the pinned BGE ONNX model in the Linux CPU container. Each mode ran one warmup pass and three measured passes over the 16 queries. Timing includes authentication, PostgreSQL work and query embedding when used. These are 48 serial in-process API requests per mode.
 
 | Mode | Precision@5 | Recall@5 | MRR@5 | Paraphrase Recall@5 | Exact top 1 | Warm p50 / p95 |
 |---|---:|---:|---:|---:|---:|---:|
@@ -574,7 +574,7 @@ The final comparison ran each mode against the same frozen corpus on PostgreSQL 
 | Semantic | 0.2000 | 0.8333 | 0.8333 | 0.50 | 4/4 | 36.75 / 46.54 ms |
 | Hybrid | 0.2167 | 0.9167 | 0.7667 | 0.75 | 4/4 | 40.10 / 45.79 ms |
 
-All modes returned zero unauthorized results. Semantic returned zero matches across the two irrelevant queries. Keyword and hybrid each returned one irrelevant result. The hybrid shortlist found one more paraphrased match than semantic alone and preserved the exact results. Semantic ranked its relevant results higher on average. This supports offering both as optional modes on the current corpus. Broader English evaluation, other languages and larger project workloads remain unmeasured.
+All modes returned zero unauthorized results in the benchmark. On the two irrelevant queries, semantic returned zero matches and keyword and hybrid each returned one irrelevant result. Hybrid found one more paraphrased match than semantic and preserved all four exact queries at rank one. Semantic had the best MRR@5, which measures how early the first relevant result appears. These results support keeping semantic and hybrid optional. The corpus is small, synthetic and English-only. It gives no estimate of production quality, concurrent throughput or network latency.
 
 Indexing 12 single-chunk notes took 8.83 seconds including two cold runtime loads, with a 49.1 ms median indexing request. A separate CPU smoke run measured 3.54 seconds for the first embedding and 252 MiB peak process RSS. Model assets used 128 MiB on disk, the complete app virtual environment used 316 MiB, and the database image was approximately 623 MiB. The evaluation used the existing machine and had ₹0 in API fees.
 
