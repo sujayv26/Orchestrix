@@ -8,6 +8,9 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ### Added
 
+- Added paste-in project notes with immutable versions, archive controls and a scoped audit trail.
+- Added indexed PostgreSQL keyword search with exact original-text excerpts in Alembic revision `20261222_0008`.
+- Added retrieved evidence to the offline planner and exact-version links to the browser review workflow.
 - Added mock-backed project briefs and blocker reports with authorized planning context, deterministic downstream impact, preserved inputs and validated proposal drafts.
 - Added durable idempotency and retry receipts in Alembic revision `20261221_0007`.
 - Added browser planning and editable draft operations to the existing review interface.

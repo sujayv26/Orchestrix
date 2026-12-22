@@ -14,11 +14,13 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    literal_column,
     text,
     true,
 )
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import JSONB, TSVECTOR
 from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.sql.elements import ColumnElement
 
 from app.models import Base, EntityTimestamps
 
@@ -78,6 +80,29 @@ class DocumentVersion(Base):
         ForeignKey("users.id", name="fk_document_versions_creator", ondelete="RESTRICT")
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+def document_keyword_vector() -> ColumnElement[str]:
+    """Keep index and search expressions identical, including the text bound."""
+    normalized = func.regexp_replace(
+        func.left(DocumentVersion.content, literal_column("16000")),
+        literal_column("'[^[:alnum:]]+'"),
+        literal_column("' '"),
+        literal_column("'g'"),
+    )
+    return func.to_tsvector(literal_column("'simple'::regconfig"), normalized, type_=TSVECTOR)
+
+
+Base.metadata.tables["document_versions"].append_constraint(
+    Index("ix_document_versions_keywords", document_keyword_vector(), postgresql_using="gin")
+)
+Index(
+    "ix_documents_active_project_notes",
+    Document.project_id,
+    Document.created_at,
+    Document.id,
+    postgresql_where=Document.archived_at.is_(None) & (Document.source_type == "manual_note"),
+)
 
 
 class Proposal(EntityTimestamps, Base):

@@ -63,6 +63,9 @@
             <p class="muted">{{ source.source_type | replace('_', ' ') | capitalize }} · Pinned version {{ source.version }}</p>
             {% if source.is_synthetic %}<p class="state">Synthetic fixture</p>{% endif %}
             <p class="identifier">{{ source.document_version_id }}</p>
+            {% if source.source_type == 'manual_note' %}
+              <p><a href="/app/projects/{{ project.id }}/documents/{{ source.document_id }}?version={{ source.document_version_id }}{% if source.excerpt_start is not none %}&amp;start={{ source.excerpt_start }}&amp;end={{ source.excerpt_end }}#excerpt{% endif %}">Open pinned version</a></p>
+            {% endif %}
             {% if source.excerpt is not none %}<blockquote>{{ source.excerpt }}</blockquote>{% else %}<p class="muted">Whole version referenced. No excerpt was selected.</p>{% endif %}
           </article>
         {% else %}<p class="muted">No source excerpts are available for this revision.</p>{% endfor %}

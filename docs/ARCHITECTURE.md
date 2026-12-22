@@ -156,12 +156,16 @@ Milestone 1.4 implements local credentials and sessions. Each protected request 
 - Preserve source identity and provenance.
 - Manage permitted document access.
 
+`app.evidence.service` stores paste-in notes in the existing `documents` and `document_versions` tables. Notes inherit project visibility. Document writes acquire the workspace and project locks used by proposal decisions. A version append or archival and its audit event commit in the same transaction. The official project plan version advances only for authorized plan mutations.
+
 ### 6.9 Retrieval service
 
 - Retrieve relevant project evidence.
 - Apply current workspace and project authorization. Documents inherit project access in the MVP.
 - Use permission-filtered keyword retrieval for the MVP. Semantic and hybrid retrieval are optional extensions.
 - Return source identifiers and excerpts.
+
+`app.evidence.search` uses PostgreSQL full-text search with a GIN index, scoped to active notes and their current versions. It builds exact excerpts from the immutable original content and provides bounded matches to the search API and planning context builder. The planner returns source version IDs and the backend resolves original offsets before staging the draft. The server-rendered Evidence pages inspect original versions using the same access-checked services.
 
 ### 6.10 AI planning service
 

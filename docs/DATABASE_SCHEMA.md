@@ -233,6 +233,8 @@ Validate the workspace and project relationship using a composite foreign key.
 
 Documents inherit current project visibility in the MVP. Persist authorized project briefs and blocker reports before external processing. An operation-scoped retry record can refer to the original version rather than creating additional source documents.
 
+Milestone 3.3 opens `manual_note` for direct ingestion. Document and version creators plus timestamps provide provenance for paste-in notes. The current version is the row with the highest version number. The current version's timestamp provides the note's last update time. `archived_at` ends access through note, search and review views while version rows and proposal references remain stored.
+
 ### 4.8 document_versions
 
 Preserves source document history.
@@ -251,6 +253,8 @@ Preserves source document history.
 Unique constraint: document_id and version.
 
 Source versions remain immutable. Enforce (project_id, document_id) against documents(project_id, id), with corresponding scoped unique keys, and expose a unique (project_id, id) on document_versions. Store the original accepted Unicode text. Excerpts use zero-based Unicode code-point offsets with an inclusive start and exclusive end. Normalization must preserve an offsets map back to the original; stored excerpts resolve against the original text.
+
+Revision `20261222_0008` adds the GIN expression index `ix_document_versions_keywords` over bounded, normalized text and the partial B-tree `ix_documents_active_project_notes` on project, creation time and ID for active notes. Search excerpts use the original text. Downgrading this revision removes the indexes and preserves existing data and proposal links. Creating the indexes on an existing deployment requires a migration window appropriate to its table size.
 
 ### 4.9 document_chunks
 

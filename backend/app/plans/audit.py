@@ -26,6 +26,9 @@ _PROJECT_ACTIONS = (
     "task.assignment_cleared",
     "dependency.created",
     "dependency.removed",
+    "document.created",
+    "document.version_created",
+    "document.archived",
     "proposal.created",
     "proposal.edited",
     "proposal.validated",
@@ -58,6 +61,8 @@ _AUDIT_FIELDS = frozenset(
         "base_version",
         "predecessor_proposal_id",
         "validation_issue_count",
+        "version",
+        "version_id",
     }
 )
 

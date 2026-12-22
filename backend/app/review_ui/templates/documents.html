@@ -1,0 +1,42 @@
+{% extends "project.html" %}
+{% from "components.html" import date, next_page %}
+{% set page_path = '/app/projects/' ~ project.id ~ '/documents' %}
+{% set api_path = '/api/v1/projects/' ~ project.id %}
+{% block project_main %}
+  <div class="review-grid">
+    <div>
+      <section class="panel">
+        <h2>Search evidence</h2>
+        <form action="{{ api_path }}/evidence/search" method="post" class="filters" data-action="search-notes" data-document-list="{{ page_path }}">
+          <label for="evidence-query">Keywords or source ID</label>
+          <input id="evidence-query" name="q" type="search" maxlength="256" required autocomplete="off">
+          <button type="submit" class="primary">Search</button>
+        </form>
+        <div id="evidence-results" aria-live="polite"></div>
+      </section>
+      <section class="panel">
+        <h2>Project notes</h2>
+        <ul class="record-list">
+          {% for note in notes %}
+            <li><a href="{{ page_path }}/{{ note.id }}">{{ note.title }}</a>
+              <p class="muted">Version {{ note.current.version }} · Updated {{ date(note.updated_at) }}</p>
+            </li>
+          {% else %}<li class="muted">There are no available notes on this page.</li>{% endfor %}
+        </ul>
+        {{ next_page(next_url) }}
+      </section>
+    </div>
+    {% if role != 'viewer' and not project.archived_at %}
+      <aside class="panel">
+        <h2>Add project note</h2>
+        <form action="{{ api_path }}/documents" method="post" class="stack" data-action="create-note" data-document-list="{{ page_path }}">
+          <label for="note-title">Title</label>
+          <input id="note-title" name="title" maxlength="250" required>
+          <label for="note-content">Note text</label>
+          <textarea id="note-content" name="content" rows="9" maxlength="16000" required></textarea>
+          <button type="submit" class="primary">Save note</button>
+        </form>
+      </aside>
+    {% endif %}
+  </div>
+{% endblock %}

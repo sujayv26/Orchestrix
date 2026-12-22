@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.2 — AI Planning Engine (REVIEW REQUIRED).
-- Application implementation: Phases 1 and 2 and Milestone 3.1 are complete. Milestone 3.2 is implemented and verified locally with the mock provider. Live OpenAI verification is pending separate owner approval.
+- Current milestone: Milestone 3.3 — Evidence Management and Keyword Retrieval (REVIEW REQUIRED).
+- Application implementation: Phases 1 and 2 and Milestones 3.1 and 3.2 are complete. Milestone 3.3 is implemented and verified locally. Live OpenAI verification is pending separate owner approval.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -305,15 +305,21 @@ The locked Linux regression suite passed 240 tests with 95% application line cov
 
 The live Chromium walkthrough verified a mobile contributor preparing a draft, correcting an invalid edit and submitting it at plan version 7. The manager applied the proposal, advancing the version to 8 and recording one applied audit event. Brief edits stayed in the draft, and clarification reused its saved blocker report. Live Uvicorn liveness and readiness returned HTTP 200.
 
-The offline fixture recognizes explicit task lists and common blocker wording. Broader model evaluation and keyword retrieval belong to later work. The milestone is ready for owner review of the pull request and its mandatory Backend CI run. [Offline planning demo](../README.md#offline-planning-demo)
+The offline fixture recognizes explicit task lists and common blocker wording. Owner-approved [PR #11](https://github.com/sujayv26/Orchestrix/pull/11) passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50816840182) at `d8637c8`. Merge commit `a9b4a6e17c15e606851f65b809cc66d43c7a1acc` preserved all three feature commits. Local `main` was fast-forwarded to the verified remote commit, and [post-merge CI](https://github.com/sujayv26/Orchestrix/actions/runs/50972632709) passed. [Offline planning demo](../README.md#offline-planning-demo)
 
 ### Milestone 3.3: Evidence management
 
-- [ ] Implement document persistence.
-- [ ] Implement document versioning.
-- [ ] Implement authorized keyword retrieval.
-- [ ] Preserve document source references.
-- [ ] Verify cross-workspace retrieval isolation.
+- [x] Implement document persistence.
+- [x] Implement document versioning.
+- [x] Implement authorized keyword retrieval.
+- [x] Preserve document source references.
+- [x] Verify cross-workspace retrieval isolation.
+
+The note API supports paste-only project notes, immutable versions, duplicate request handling, manager archival and metadata-only audit events. PostgreSQL keyword search ranks current note versions and returns exact original-text offsets. The focused retrieval and migration suite passed 35 tests, including fresh and previous-revision upgrades, data preservation and downgrade of the two indexes. Strict mypy passed for this increment.
+
+The offline planner now supplies bounded evidence to the mock, resolves citations from authorized results and rechecks their lifecycle when saving a draft. The focused planning and approval suite passed 57 tests, including stale and archived sources, forged references, prompt injection in source text, and a source update during generation.
+
+The existing browser interface now supports adding, searching, inspecting, updating and archiving notes. In Chrome a contributor ingested and retrieved a note with exact offsets, submitted a mock draft citing version 1, and saved version 2. A manager's approval attempt left the official plan at version 1, marked the review stale and enabled a linked draft pinned to version 2. The complete local PostgreSQL suite passed 252 tests with 95% application line coverage. Ruff, strict mypy, locked dependencies, Alembic parity, JavaScript syntax and live liveness/readiness checks passed. [Keyword evidence demo](../README.md#keyword-evidence-demo)
 
 ### Optional extension: Semantic retrieval
 
@@ -585,12 +591,12 @@ Add entries for meaningful completed development tasks, not every individual fil
 ### Milestone 3.2 — Mock planning engine and review integration
 
 - Date: 2026-12-21.
-- Status: Implementation and local verification complete. Owner review required.
+- Status: Complete. Owner-approved PR #11 merged and post-merge CI passed.
 - Requirements addressed: FR-06, FR-07 and FR-13 connect to the existing deterministic graph, review and audit services.
 - Main files: `backend/app/planning/`, `backend/app/api/planning_routes.py`, `backend/app/review_ui/`, revision `20261221_0007` and the planning and schema tests.
 - Validation: Locked dependencies, Ruff, mypy, Alembic, 240 pytest cases, mock-provider smoke and the live Chrome workflow. [Test procedure](TESTING_STRATEGY.md#12-ai-functionality-testing)
 - Git branch: `feat/ai-planning-engine`. The context increment passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50774441262). The planner backend increment `4a1679b` was pushed and verified on the remote branch.
-- Next task: Owner review of Milestone 3.2.
+- Next task: Milestone 3.3 evidence management and keyword retrieval.
 
 ## 18. Progress update policy
 
@@ -612,7 +618,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the Milestone 3.2 pull request and its Backend CI result. The merge and the start of Milestone 3.3 require separate owner approval.
+Review the Milestone 3.3 pull request from `feat/evidence-retrieval` and its Backend CI results. Merging the pull request and starting a subsequent milestone require owner approval.
 
 ## 20. Completion and authorization rules
 

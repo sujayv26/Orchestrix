@@ -78,6 +78,8 @@ tbody tr { border-top: 1px solid var(--border); }
 blockquote, pre { margin: .65rem 0; padding: .7rem .8rem; background: #11141d; border: 1px solid var(--border); border-radius: .45rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .identifier { font: .81rem/1.5 ui-monospace, Consolas, monospace; overflow-wrap: anywhere; }
 .preserve { white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-text { line-height: 1.7; }
+.note-text mark { color: #242036; background: #ffe0a3; }
 .stack { display: grid; gap: .55rem; }
 .stack button { justify-self: start; }
 form { margin: 0; }

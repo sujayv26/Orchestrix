@@ -272,6 +272,12 @@ The backend rechecks the active actor, project version and selected sources afte
 
 Reported minutes, working days and calendar days remain distinct. The planner records typed input or extracts a supported duration attached to explicit delay wording in the report. Unclear amounts and units remain in the original input. The response shows scheduling uncertainty and leaves downstream statuses untouched.
 
+### Milestone 3.3 evidence retrieval
+
+The planner saves the exact user brief or blocker report, loads the authorized project graph, then searches the current project notes using the resolved task title and report terms. It includes at most five excerpts within the existing 48,000-byte serialized project-context budget. User input and retrieved text remain in separate fields. Provider output selects version IDs from the supplied context. The backend owns the source document IDs, version and offsets and validates the draft against the normal plan rules.
+
+The write transaction rechecks access and note versions after generation. If a retrieved note changed materially, the caller can retry the original saved input. The planner reports missing supporting evidence when it cannot cite a source. The mock operates on report wording and the graph. It treats note text only as evidence and cannot submit or apply changes. Reviewed proposals continue to pin exact versions and require a fresh review when a required source changes materially.
+
 ### User input
 
 Build an e-commerce application with authentication, product catalogue, checkout and quality assurance.

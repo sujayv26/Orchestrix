@@ -431,6 +431,8 @@ Handle VERSION_CONFLICT by fetching the current state and asking the user to rec
 
 ## 21. Document and evidence browser
 
+The existing server-rendered project interface now includes an **Evidence** tab. Authorized members can search and inspect project notes. Managers and contributors can add notes and versions, and managers can archive. Search and proposal citations link to an exact version and highlight the cited original-text range when it is available. Version history retains earlier views while the note is active.
+
 Display:
 
 - Document title.

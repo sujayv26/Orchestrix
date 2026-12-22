@@ -1,10 +1,12 @@
 """Constrain provider interpretations before they enter proposal validation."""
 
 import re
+from collections.abc import Sequence
 from datetime import datetime
 from uuid import UUID
 
 from app.api.errors import APIError
+from app.evidence.schemas import EvidenceMatch, EvidenceReference
 from app.planning.context import matching_tasks
 from app.planning.provider import block_wording
 from app.planning.schemas import (
@@ -144,11 +146,35 @@ def _ground_operation(
 
 
 def _proposal_sources(
-    original: UUID, selected: list[UUID], returned: list[UUID]
+    result: PlanningResult,
+    selected: list[UUID],
+    returned: list[UUID],
+    retrieved: Sequence[EvidenceMatch],
 ) -> list[SourceInput]:
     if len(returned) != len(set(returned)) or not set(returned).issubset(selected):
         raise APIError(422, "INVALID_SOURCE_REFERENCE")
-    return [SourceInput(document_version_id=source) for source in (original, *returned)]
+    if not returned:
+        result.missing_information.append(
+            "No supporting project evidence was cited for this report."
+        )
+    matches = {match.document_version_id: match for match in retrieved}
+    sources = [SourceInput(document_version_id=result.source_version_id)]
+    for version_id in returned:
+        match = matches.get(version_id)
+        if match is None:
+            sources.append(SourceInput(document_version_id=version_id))
+        else:
+            result.evidence.append(
+                EvidenceReference.model_validate(match.model_dump(exclude={"excerpt"}))
+            )
+            sources.append(
+                SourceInput(
+                    document_version_id=version_id,
+                    excerpt_start=match.excerpt_start,
+                    excerpt_end=match.excerpt_end,
+                )
+            )
+    return sources
 
 
 def interpret_brief(
@@ -157,12 +183,12 @@ def interpret_brief(
     graph: ProjectGraph,
     options: PlanningOptions,
     result: PlanningResult,
+    *,
+    retrieved: Sequence[EvidenceMatch] = (),
 ) -> ProposalContent | None:
-    sources = _proposal_sources(
-        result.source_version_id, options.source_version_ids, output.evidence_ids
-    )
     result.assumptions = output.assumptions
-    result.missing_information = output.missing_information
+    result.missing_information = list(output.missing_information)
+    sources = _proposal_sources(result, options.source_version_ids, output.evidence_ids, retrieved)
     if not output.operations:
         result.status = "clarification_required"
         result.message = "Supply more information in a new brief."
@@ -177,7 +203,7 @@ def interpret_brief(
     summary = "\n".join(
         ["Proposed changes from the saved brief."]
         + [f"Assumption: {item}" for item in output.assumptions]
-        + [f"Missing information: {item}" for item in output.missing_information]
+        + [f"Missing information: {item}" for item in result.missing_information]
     )
     return ProposalContent(
         proposal_type=ProposalType.INITIAL_PROJECT_PLAN,
@@ -209,10 +235,10 @@ def interpret_blocker(
     graph: PlanResult[ProjectGraph],
     options: PlanningOptions,
     result: PlanningResult,
+    *,
+    retrieved: Sequence[EvidenceMatch] = (),
 ) -> ProposalContent | None:
-    sources = _proposal_sources(
-        result.source_version_id, options.source_version_ids, output.evidence_ids
-    )
+    sources = _proposal_sources(result, options.source_version_ids, output.evidence_ids, retrieved)
     candidates = _resolve_blocker(output, raw, graph.data.nodes, options.task_id)
     result.event_type = output.event_type
     if len(candidates) != 1 or output.event_type == "unclear" or not block_wording(raw):
@@ -238,6 +264,8 @@ def interpret_blocker(
         summary += f" Reported reason: {result.reason}"
     if delay is not None:
         summary += f" Reported delay: {delay.value} {delay.unit.replace('_', ' ')}."
+    if not output.evidence_ids:
+        summary += " No supporting project evidence was cited."
     return ProposalContent(
         proposal_type=ProposalType.BLOCKER_IMPACT,
         title=f"Review blocker for {task.title}"[:250],
