@@ -19,6 +19,7 @@ from app.api.auth_routes import Actor, DBSession
 from app.api.errors import APIError
 from app.auth import SafeUser
 from app.evidence import service as evidence
+from app.evidence.semantic import request_embeddings
 from app.plans import dependency_service, impact_service, task_service
 from app.plans import service as plans
 from app.plans.audit import AuditQuery, list_audit
@@ -208,6 +209,7 @@ def documents_page(
         **context,
         tab="documents",
         notes=page.data,
+        semantic_enabled=request_embeddings(request) is not None,
         next_url=_next(request, page.meta.next_cursor),
     )
 
@@ -248,6 +250,7 @@ def document_page(
         note=document,
         selected=selected,
         versions=page.data,
+        semantic_enabled=request_embeddings(request) is not None,
         next_url=_next(request, page.meta.next_cursor),
         highlight=highlight,
     )

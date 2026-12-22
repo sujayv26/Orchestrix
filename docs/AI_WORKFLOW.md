@@ -278,6 +278,8 @@ The planner saves the exact user brief or blocker report, loads the authorized p
 
 The write transaction rechecks access and note versions after generation. If a retrieved note changed materially, the caller can retry the original saved input. The planner reports missing supporting evidence when it cannot cite a source. The mock operates on report wording and the graph. It treats note text only as evidence and cannot submit or apply changes. Reviewed proposals continue to pin exact versions and require a fresh review when a required source changes materially.
 
+In Milestone 3.4, `ORCHESTRIX_PLANNING_EVIDENCE_MODE` can opt into `semantic` or `hybrid`. The planner reserves its attempt and preserves the input first. Optional inference runs outside database transactions, then the backend reauthorizes the caller, validates the pinned original evidence and applies the same five-excerpt and context-size limits. Keyword remains the default and fallback. The proposed operations, plan version checks, immutable review data and manager approval use the existing workflow.
+
 ### User input
 
 Build an e-commerce application with authentication, product catalogue, checkout and quality assurance.

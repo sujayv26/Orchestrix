@@ -2,6 +2,8 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from importlib.util import find_spec
+from os import environ
 from pathlib import Path
 from uuid import uuid4
 
@@ -9,6 +11,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from pydantic_settings import SettingsConfigDict
+from sqlalchemy import text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session
 
@@ -80,6 +83,31 @@ def plan_engine(plan_database: Settings) -> Iterator[Engine]:
         yield engine
     finally:
         engine.dispose()
+
+
+@pytest.fixture
+def semantic_migration_config(plan_database: Settings, plan_engine: Engine) -> Config:
+    """Provision the extension only inside this test's disposable database."""
+    with plan_engine.begin() as connection:
+        available = connection.scalar(
+            text("SELECT EXISTS (SELECT 1 FROM pg_available_extensions WHERE name = 'vector')")
+        )
+        if not available or find_spec("pgvector") is None:
+            reason = "Optional tests require pgvector in PostgreSQL and the Python semantic extra."
+            if environ.get("ORCHESTRIX_REQUIRE_SEMANTIC_TESTS") == "1":
+                pytest.fail(reason)
+            pytest.skip(reason)
+        connection.exec_driver_sql("CREATE EXTENSION vector WITH SCHEMA public")
+        connection.exec_driver_sql("CREATE SCHEMA orchestrix_vectors")
+    config = Config(Path(__file__).resolve().parents[2] / "alembic-semantic.ini")
+    config.attributes["settings"] = plan_database
+    return config
+
+
+@pytest.fixture
+def semantic_database(plan_database: Settings, semantic_migration_config: Config) -> Settings:
+    command.upgrade(semantic_migration_config, "head")
+    return plan_database
 
 
 @pytest.fixture(scope="session")

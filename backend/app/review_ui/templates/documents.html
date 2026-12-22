@@ -10,6 +10,15 @@
         <form action="{{ api_path }}/evidence/search" method="post" class="filters" data-action="search-notes" data-document-list="{{ page_path }}">
           <label for="evidence-query">Keywords or source ID</label>
           <input id="evidence-query" name="q" type="search" maxlength="256" required autocomplete="off">
+          {% if semantic_enabled %}
+            <label for="evidence-mode">Search mode
+              <select id="evidence-mode" name="mode">
+                <option value="keyword">Keyword</option>
+                <option value="semantic">Semantic</option>
+                <option value="hybrid">Hybrid</option>
+              </select>
+            </label>
+          {% endif %}
           <button type="submit" class="primary">Search</button>
         </form>
         <div id="evidence-results" aria-live="polite"></div>

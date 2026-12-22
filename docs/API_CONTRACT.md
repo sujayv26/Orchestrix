@@ -251,6 +251,7 @@ The following response was verified on a synthetic project containing Authentica
 | GET | /projects/{project_id}/documents/{document_id}/versions/{version_id} | Retrieve specific version |
 | DELETE | /projects/{project_id}/documents/{document_id} | Archive a note as a manager |
 | POST | /projects/{project_id}/evidence/search | Search current permitted note versions |
+| POST | /projects/{project_id}/documents/{document_id}/versions/{version_id}/embeddings | Index an authorized current note version for optional semantic search |
 
 Validate access before returning document metadata, text, versions or excerpts.
 
@@ -259,6 +260,10 @@ The document endpoints accept and expose project notes entered as JSON with `tit
 Create returns 201 with document metadata and the current version identity. If an active note with the same title has exactly the same current content, it returns that note with 200. Append accepts `content` and integer `expected_version` and returns the new version with 201. Sending the current text returns the current version with 200. A conflicting edit returns 409 `DOCUMENT_VERSION_CONFLICT` with `current_version`. Archive preserves rows and returns 204. Subsequent document and historical version reads return 404. Evidence writes do not increment the official plan version.
 
 Search takes `q` (1–256 Unicode code points after trimming) and optional `limit` (1–20, default 10). The server accepts keywords separated by whitespace or punctuation, or an exact current document or version ID. Search text stays in the JSON body. Returns `{ "data": [...] }`, ordered by relevance, document creation time descending and document ID ascending. Each result includes document and version IDs, title, version number, project ID and an optional exact excerpt with offsets. An ID lookup alone returns provenance without offsets. No match returns an empty array. List and version history use `limit` and `cursor`. Evidence responses use `Cache-Control: no-store`.
+
+The optional `mode` accepts `keyword` (default), `semantic`, or `hybrid`. `X-Evidence-Retrieval` identifies the mode used. Exact document and version ID lookups use the keyword path. If the runtime, optional schema, or current model index is unavailable, search uses keyword retrieval. Vector results carry the matching `chunk_id`, along with the same immutable version ID and original-text offsets. Scores are internal ranking signals.
+
+The index endpoint accepts an empty request from a project manager or contributor. It returns `data` containing `document_version_id`, `chunks`, and `created` (201 for a new index, 200 for an existing one). An outdated version returns 409 `DOCUMENT_VERSION_CONFLICT`. An unconfigured, busy or failed runtime returns 503 `SEMANTIC_RETRIEVAL_UNAVAILABLE`. Indexing leaves official plan versions and reviewed proposal data untouched.
 
 Referenced historical evidence must remain traceable.
 

@@ -8,7 +8,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Phase 3, Milestone 3.3 — Evidence Management and Keyword Retrieval (submitted for review through the feature branch).
+**Current stage:** Milestone 3.3 is complete. The optional Milestone 3.4 retrieval extension is implemented and under review. [Semantic retrieval decision](docs/RAG_DESIGN.md#28-milestone-34-technical-decision)
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
@@ -369,6 +369,46 @@ Use the isolated sample project and mock planner from the [offline planning demo
 5. To test a missing source, submit a new review while a note is available, then use **Archive note** as the demo manager. The prior review hides the archived source and blocks approval when it was required.
 
 The evidence browser accepts pasted Unicode notes of up to 16,000 code points. PostgreSQL matches keywords in active notes using whole-word matching without stemming. It searches the latest version and keeps historical versions available through their source links until archival. The mock uses lexical relevance as a signal and reports when it has no supporting evidence. Arbitrary file uploads, external sources, and semantic retrieval are outside this milestone. [Evidence API](docs/API_CONTRACT.md#9-document-and-evidence-endpoints)
+
+### Optional semantic and hybrid evidence demo
+
+Use an isolated database and the pinned BGE ONNX export. The app verifies the local model and tokenizer digests before loading them. Save `onnx/model.onnx` as `model.onnx` and `tokenizer.json` together under the ignored `backend/test-results/semantic-models/bge-small-en-v1.5` directory. [Pinned model files](https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a)
+
+From the repository root in PowerShell, start the disposable vector database and provision its extension and schema:
+
+```powershell
+$env:ORCHESTRIX_SEMANTIC_DATABASE_PASSWORD = [guid]::NewGuid().ToString('N')
+docker compose -f compose.semantic.yaml --profile semantic up --wait postgres-semantic
+docker compose -f compose.semantic.yaml --profile semantic exec -T postgres-semantic psql -v ON_ERROR_STOP=1 -U orchestrix_semantic -d orchestrix_semantic_dev -c "CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public" -c "CREATE SCHEMA IF NOT EXISTS orchestrix_vectors"
+```
+
+Use a separate Linux app container for the local browser demo. The database stays on the internal `orchestrix-semantic_default` network. For an egress-isolated app deployment, attach the app only to that internal network and expose it to the browser through a loopback relay.
+
+```powershell
+$backendPath = (Resolve-Path backend).Path
+$env:ORCHESTRIX_DATABASE_PASSWORD = $env:ORCHESTRIX_SEMANTIC_DATABASE_PASSWORD
+$env:ORCHESTRIX_AUTH_TRUSTED_ORIGINS = '["http://127.0.0.1:18034"]'
+docker run --detach --name orchestrix-vector-demo --publish 127.0.0.1:18034:8000 `
+  --mount "type=bind,source=$backendPath,target=/src,readonly" --workdir /src `
+  --env UV_PROJECT_ENVIRONMENT=/opt/venv --env PYTHONDONTWRITEBYTECODE=1 `
+  --env ORCHESTRIX_ENVIRONMENT=local --env ORCHESTRIX_DATABASE_HOST=postgres-semantic `
+  --env ORCHESTRIX_DATABASE_PORT=5432 --env ORCHESTRIX_DATABASE_NAME=orchestrix_semantic_dev `
+  --env ORCHESTRIX_DATABASE_USER=orchestrix_semantic --env ORCHESTRIX_DATABASE_PASSWORD `
+  --env ORCHESTRIX_AUTH_ALLOW_INSECURE_LOCAL_COOKIES=true --env ORCHESTRIX_AUTH_TRUSTED_ORIGINS `
+  --env ORCHESTRIX_SEMANTIC_MODEL_DIR=/src/test-results/semantic-models/bge-small-en-v1.5 `
+  --env ORCHESTRIX_PLANNING_EVIDENCE_MODE=hybrid python:3.11-slim-bookworm sleep infinity
+docker exec orchestrix-vector-demo python -m pip install uv==0.12.5
+docker exec orchestrix-vector-demo uv sync --locked --extra semantic
+docker network connect orchestrix-semantic_default orchestrix-vector-demo
+docker exec orchestrix-vector-demo uv run --no-sync python -m alembic upgrade head
+docker exec orchestrix-vector-demo uv run --no-sync python -m alembic -c alembic-semantic.ini upgrade head
+docker exec orchestrix-vector-demo uv run --no-sync python -m app.seed --with-logins
+docker exec orchestrix-vector-demo uv run --no-sync python -m uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000 --no-access-log
+```
+
+Sign in as the demo contributor at `http://127.0.0.1:18034/app/login`. Open **Sample E-commerce → Evidence** and paste `Checkout rollout is on hold. The payment gateway sandbox returns an invalid redirect URL, so cardholder confirmation never completes.` Open the saved note and choose **Index current version**. Search for `Why are shoppers unable to finish paying?` in **Semantic** mode, then repeat in **Hybrid** mode. Open the cited version and inspect its text range. From **Overview → AI planning**, create a blocker draft for `Checkout is blocked because payment confirmation is stuck.` The mock draft should cite the note and leave the official task status unchanged.
+
+Index new or edited versions explicitly. Keyword search continues to serve current notes immediately and remains the default for the API, browser, and planner unless opted in. The local model targets English. The measured comparison covers a small synthetic corpus, and vector search starts with an exact scan within the authorized project. [Evaluation and limitations](docs/RAG_DESIGN.md#reproducible-comparison)
 
 ### Model provider check
 

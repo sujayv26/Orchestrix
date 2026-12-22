@@ -14,6 +14,7 @@ from app.api.router import business_router
 from app.core.config import Settings
 from app.core.database import Database
 from app.core.logging import application_logging, logger
+from app.evidence.embeddings import Embeddings, LocalBGE
 from app.review import mount_review
 
 
@@ -28,6 +29,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         with application_logging(config.log_level):
             database = Database(config) if config.database_password is not None else None
             application.state.database = database
+            embeddings = (
+                Embeddings(LocalBGE(config.semantic_model_dir))
+                if config.semantic_model_dir is not None
+                else None
+            )
+            application.state.evidence_embeddings = embeddings
             application.state.started = True
             logger.info("application.started")
             try:
@@ -35,6 +42,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             finally:
                 application.state.started = False
                 application.state.database = None
+                application.state.evidence_embeddings = None
+                if embeddings is not None:
+                    embeddings.close()
                 if database is not None:
                     database.dispose()
                 logger.info("application.stopped")
@@ -48,6 +58,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     application.state.started = False
     application.state.database = None
+    application.state.evidence_embeddings = None
     application.state.browser_security = BrowserSecurity(config)
     register_error_handlers(application)
     application.add_middleware(
@@ -56,7 +67,12 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_credentials=True,
         allow_methods=("GET", "HEAD", "POST", "PATCH", "PUT", "DELETE"),
         allow_headers=("Content-Type", "X-CSRF-Token", "X-Expected-Project-Version"),
-        expose_headers=("X-Correlation-ID", "Retry-After", "X-Project-Version"),
+        expose_headers=(
+            "X-Correlation-ID",
+            "Retry-After",
+            "X-Project-Version",
+            "X-Evidence-Retrieval",
+        ),
     )
     application.middleware("http")(log_request)
     application.include_router(operational_router)

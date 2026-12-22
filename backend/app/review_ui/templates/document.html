@@ -19,6 +19,14 @@
         <div class="preserve note-text">{% if highlight %}{{ highlight[0] }}<mark id="excerpt">{{ highlight[1] }}</mark>{{ highlight[2] }}{% else %}{{ selected.content }}{% endif %}</div>
       </section>
       {% if role != 'viewer' and not project.archived_at and selected.id == note.current.id %}
+        {% if semantic_enabled %}
+          <section class="panel">
+            <h2>Semantic index</h2>
+            <form action="{{ api_path }}/versions/{{ selected.id }}/embeddings" method="post" data-action="index-note">
+              <button type="submit" class="secondary">Index current version</button>
+            </form>
+          </section>
+        {% endif %}
         <section class="panel">
           <h2>Add a version</h2>
           <form action="{{ api_path }}/versions" method="post" class="stack" data-action="update-note"

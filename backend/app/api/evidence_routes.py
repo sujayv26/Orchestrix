@@ -11,6 +11,8 @@ from app.api.auth_routes import Actor, DBSession
 from app.api.errors import APIError
 from app.evidence import service
 from app.evidence.schemas import (
+    EvidenceMode,
+    IndexResult,
     NoteCreate,
     NoteUpdate,
     NoteView,
@@ -19,7 +21,8 @@ from app.evidence.schemas import (
     VersionSummary,
     VersionView,
 )
-from app.evidence.search import search_notes
+from app.evidence.search import keywords, search_notes
+from app.evidence.semantic import index_version, ranked_search, request_embeddings
 from app.plans.schemas import ListQuery, PlanPage
 from app.workspaces import WorkspaceChange
 
@@ -50,10 +53,49 @@ def _change(actor: Actor, request: Request) -> WorkspaceChange:
 
 @router.post("/evidence/search")
 def search(
-    project_id: UUID, data: SearchQuery, response: Response, actor: Actor, db: DBSession
+    project_id: UUID,
+    data: SearchQuery,
+    request: Request,
+    response: Response,
+    actor: Actor,
+    db: DBSession,
 ) -> SearchResponse:
     response.headers["Cache-Control"] = "no-store"
-    return SearchResponse(data=search_notes(db, project_id, actor.id, data))
+    mode: EvidenceMode
+    if data.mode == "keyword":
+        matches = search_notes(db, project_id, actor.id, data)
+        mode = data.mode
+    else:
+        matches, mode = ranked_search(
+            db,
+            project_id,
+            actor.id,
+            data.q,
+            keywords(data.q),
+            data.limit,
+            data.mode,
+            request_embeddings(request),
+        )
+    response.headers["X-Evidence-Retrieval"] = mode
+    return SearchResponse(data=matches)
+
+
+@router.post("/documents/{document_id}/versions/{version_id}/embeddings")
+def index_note_version(
+    project_id: UUID,
+    document_id: UUID,
+    version_id: UUID,
+    request: Request,
+    response: Response,
+    actor: Actor,
+    db: DBSession,
+) -> dict[str, IndexResult]:
+    result = index_version(
+        db, actor.id, project_id, document_id, version_id, request_embeddings(request)
+    )
+    response.headers["Cache-Control"] = "no-store"
+    response.status_code = 201 if result.created else 200
+    return {"data": result}
 
 
 @router.post("/documents", status_code=201)

@@ -8,6 +8,8 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ### Added
 
+- Added opt-in CPU BGE embeddings, scoped pgvector search and hybrid ranking with keyword fallback.
+- Added an optional migration track for derived chunk vectors and a repeatable labelled retrieval comparison.
 - Added paste-in project notes with immutable versions, archive controls and a scoped audit trail.
 - Added indexed PostgreSQL keyword search with exact original-text excerpts in Alembic revision `20261222_0008`.
 - Added retrieved evidence to the offline planner and exact-version links to the browser review workflow.

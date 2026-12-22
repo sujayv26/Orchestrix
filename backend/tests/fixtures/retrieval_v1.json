@@ -1,0 +1,35 @@
+{
+  "version": "retrieval-v1",
+  "notes": [
+    {"id": "oauth", "scope": "project", "title": "OAuth callback", "text": "PKCE validation rejects the OAuth authorization callback when the code verifier differs from the original challenge. Authentication tests are blocked until the fixture uses a consistent verifier."},
+    {"id": "checkout", "scope": "project", "title": "Checkout gateway", "text": "Checkout rollout is on hold. The payment gateway sandbox returns an invalid redirect URL, so cardholder confirmation never completes."},
+    {"id": "cache", "scope": "project", "title": "Cache invalidation", "text": "CACHE-147 documents Redis cache invalidation. The inventory cache retains the previous catalogue revision until its TTL expires."},
+    {"id": "backup", "scope": "project", "title": "Database restore", "text": "The disaster recovery plan sets a recovery point objective (RPO) of 15 minutes. PostgreSQL point-in-time recovery uses the last base backup and archived WAL."},
+    {"id": "webhook", "scope": "project", "title": "Outbound webhook limits", "text": "Webhook delivery retries can receive HTTP 429. The dispatcher honors Retry-After and uses bounded backoff before sending again."},
+    {"id": "audit", "scope": "project", "title": "Human review receipts", "text": "The audit history stores the reviewer identity, decision time and applied project version for each approved proposal."},
+    {"id": "orders", "scope": "project", "title": "Duplicate order submissions", "text": "An idempotency key identifies a purchase attempt. Identical order requests reuse the stored outcome, and concurrent requests apply the transaction once."},
+    {"id": "deployment", "scope": "project", "title": "Application deployment rollback", "text": "Deployment rollback restores the previous container image if a new release fails readiness checks. Database changes need a separate recovery plan."},
+    {"id": "queue", "scope": "project", "title": "Worker recovery", "text": "A failed background worker returns expired leases to the queue. The retry limit applies independently of the webhook dispatcher's delivery rules."},
+    {"id": "ui", "scope": "project", "title": "Keyboard navigation", "text": "Accessibility checks verify visible focus, descriptive labels and input errors during keyboard navigation of the review screen."},
+    {"id": "sibling", "scope": "sibling", "title": "Sibling project OAuth", "text": "PKCE OAuth callback authentication status for a separate project. The CedarKey rollout is waiting on the identity provider."},
+    {"id": "foreign", "scope": "workspace", "title": "Other workspace OAuth", "text": "PKCE OAuth callback authentication status in another workspace. The private BorealGate migration is blocked."}
+  ],
+  "queries": [
+    {"id": "exact-pkce", "kind": "exact", "text": "PKCE", "relevant": ["oauth"]},
+    {"id": "exact-cache", "kind": "exact", "text": "CACHE-147", "relevant": ["cache"]},
+    {"id": "exact-rpo", "kind": "exact", "text": "RPO", "relevant": ["backup"]},
+    {"id": "exact-backoff", "kind": "exact", "text": "Retry-After 429", "relevant": ["webhook"]},
+    {"id": "paraphrase-checkout", "kind": "paraphrased", "text": "Why are shoppers unable to finish paying?", "relevant": ["checkout"]},
+    {"id": "paraphrase-backup", "kind": "paraphrased", "text": "How much recent work might vanish after a crash?", "relevant": ["backup"]},
+    {"id": "paraphrase-orders", "kind": "paraphrased", "text": "Can tapping buy twice charge customers again?", "relevant": ["orders"]},
+    {"id": "paraphrase-audit", "kind": "paraphrased", "text": "Where can a maintainer learn who decided to change the plan?", "relevant": ["audit"]},
+    {"id": "mixed-callback", "kind": "mixed", "text": "Why does the OAuth callback reject the PKCE verifier?", "relevant": ["oauth"]},
+    {"id": "mixed-backoff", "kind": "mixed", "text": "What does HTTP 429 mean when webhooks keep trying to send?", "relevant": ["webhook"]},
+    {"id": "ambiguous-recovery", "kind": "ambiguous", "text": "How do we roll back after a release or recover the database?", "relevant": ["deployment", "backup"]},
+    {"id": "ambiguous-retries", "kind": "ambiguous", "text": "Where are retry limits documented?", "relevant": ["webhook", "queue"]},
+    {"id": "irrelevant-short", "kind": "irrelevant", "text": "outdoor gardening", "relevant": []},
+    {"id": "irrelevant-natural", "kind": "irrelevant", "text": "How do we prune roses during winter?", "relevant": []},
+    {"id": "isolation-sibling", "kind": "isolation", "text": "CedarKey", "relevant": []},
+    {"id": "isolation-workspace", "kind": "isolation", "text": "BorealGate", "relevant": []}
+  ]
+}

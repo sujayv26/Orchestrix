@@ -522,4 +522,72 @@ Avoid logging raw confidential prompts or source document contents.
 
 Finalize these decisions through controlled experimentation during development.
 
+## 28. Milestone 3.4 technical decision
+
+**Status: Implemented and locally verified.** The owner approved the pinned CPU model, optional runtime packages, and disposable pgvector setup. Keyword search is the default. Semantic and hybrid search are opt-in based on the measured comparison below.
+
+### Model and runtime
+
+Use the publisher's `BAAI/bge-small-en-v1.5` CPU ONNX export at revision `5c38ec7c405ec4b44b94cc5a9bb96e735b38267a`. It is an English retrieval model released under MIT with 384 output dimensions and a 512-token input limit. The FP32 ONNX file is 133,093,490 bytes, and `tokenizer.json` is 711,396 bytes. Use the model's CLS pooling and L2 normalization, with the publisher's English retrieval instruction on queries only. The small export supports passage retrieval within the existing CPU environment. Project-specific quality still requires measurement. [Model card](https://huggingface.co/BAAI/bge-small-en-v1.5) · [Pinned ONNX export](https://huggingface.co/BAAI/bge-small-en-v1.5/tree/5c38ec7c405ec4b44b94cc5a9bb96e735b38267a/onnx) · [Artifact metadata](https://huggingface.co/api/models/BAAI/bge-small-en-v1.5?blobs=true)
+
+`intfloat/e5-small-v2` is a viable MIT alternative with the same dimensions and input limit, using distinct query and passage prefixes. `all-MiniLM-L6-v2` offers a smaller Apache-2.0 export with a 256-word-piece default limit. BGE's published ONNX export and 512-token capacity fit the planned paragraph-based chunks. These are packaging and input-capacity comparisons. Orchestrix's labelled queries will determine retrieval quality. [E5 model card](https://huggingface.co/intfloat/e5-small-v2) · [MiniLM model card](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2)
+
+Put `onnxruntime`, `tokenizers`, `numpy`, and `pgvector` (the Python adapter) behind an optional dependency group for Python 3.11. Use direct local-file loading and a provider contract with separate query and passage inputs. Validate dimensions, finite values, and approximate unit norm. Record model revision and preprocessing version with every index entry. Support deterministic fake vectors for contract, lifecycle, and failure tests. Measure real-model quality separately. [ONNX Runtime CPU support](https://onnxruntime.ai/docs/get-started/with-python) · [pgvector Python adapter](https://github.com/pgvector/pgvector-python)
+
+Start with one concurrent inference operation and budget 2–4 CPU threads, 2 GiB of additional free RAM, and 3 GiB of free disk for dependencies, the model, and the optional PostgreSQL container. These are starting allocations. Measure peak RSS, indexing time, wall time per query, and actual disk use after approval. The Windows host has 15.4 GiB of RAM and Docker reports roughly 7.5 GiB available to Linux containers. Prefer the existing Docker Desktop WSL 2 path with Linux x86-64 Python 3.11. Native Windows x64 ONNX Runtime builds require the Visual C++ runtime and remain unverified under this machine's application policy. Existing hardware incurs ₹0 in embedding API or additional hosting fees for the experiment. Incremental resource use is local CPU, electricity, and storage. [ONNX Runtime installation requirements](https://onnxruntime.ai/docs/install/#requirements) · [Docker Desktop WSL 2](https://docs.docker.com/desktop/features/wsl/)
+
+### Persistence, ranking, and safety
+
+- Use PostgreSQL 17 Bookworm with upstream pgvector 1.0.0 in a separate, opt-in Compose profile. The proposed image manifest digest is `sha256:0a878d7e36210c23fc5a08d526a399a0c27726ac33e739e3dbfc78f5dea106ba`. Keep the regular PostgreSQL Compose service and core Alembic history independent of the extension. Apply a separate Alembic configuration after the core schema and privileged extension provisioning. Downgrade removes only derived semantic tables and indexes. Test with fresh and populated disposable databases. [pgvector Docker tags and cosine operators](https://github.com/pgvector/pgvector#docker) · [Docker image metadata](https://hub.docker.com/v2/repositories/pgvector/pgvector/tags/1.0.0-pg17-bookworm)
+- Split active manual notes along original paragraph and token boundaries, initially targeting 400 tokens and up to 60 tokens of overlap. Retain immutable document version, chunk ID, original code-point range, model and preprocessing version. Compute vectors outside write transactions. On publishing, recheck the current note version and project access under the existing transaction boundary. Use a unique key over version, chunk and embedding configuration to make indexing idempotent. Store `vector(384)` (1,544 raw bytes per chunk, plus row and index overhead). [pgvector vector storage](https://github.com/pgvector/pgvector#vector-type)
+- Start with exact cosine-distance search and B-tree indexes for project, model configuration and version scope. Search only authorized, active, current note versions. Rank by ascending distance, then stable version and chunk order, and deduplicate by version before returning the bounded shortlist. Cite bounded original slices. Consider HNSW only if measured project-scoped latency justifies approximate retrieval. A missing or unavailable model or extension triggers the existing keyword mode. [pgvector exact and approximate search](https://github.com/pgvector/pgvector#indexing)
+- Hybrid search uses Reciprocal Rank Fusion with `k=60` on up to 20 independently authorized candidates from each lane. It deduplicates by version and breaks ties by keyword rank, then version ID. Exact document or version ID lookups use keyword search. Semantic candidates require cosine similarity of at least 0.60, an initial cutoff for this configuration. The planner keeps its maximum of five excerpts and 48,000-byte context budget.
+- Fetch only approved model artifacts by pinned revision, verify their digests, mount them read-only, and run inference with local files and network egress disabled. The embedding runtime receives only authorized text. Treat vectors as confidential derived data, keep them scoped like the original, and omit raw text, vectors, and queries from logs. Use explicit query and inference timeouts and bounded concurrency. Reviewed proposals retain their immutable citations and the existing human decision boundary.
+
+### Reproducible comparison
+
+Use the [labelled corpus](../backend/tests/fixtures/retrieval_v1.json) and the authenticated keyword endpoint as the control. Compare Precision@5, Recall@5 and MRR@5 on answerable queries, and track false positives and cross-project or cross-workspace leakage separately. Report warm p50 and p95 request latency, cold model startup, indexing time per chunk and peak resource usage. Evaluate any similarity cutoff on labelled queries. Require zero authorization leakage. Retain hybrid only if it improves paraphrase or mixed-query retrieval relative to keyword, protects exact-match performance, and adds value over the semantic-only mode within the measured latency budget. Use the same data and authorization filters in all three modes. Broader evaluation remains part of Milestone 3.5.
+
+From `backend`, run the baseline against the existing disposable PostgreSQL test service. Use the README's Linux container setup if Windows Application Control blocks the database driver.
+
+```powershell
+uv run --locked python -m pytest --require-postgres -q -s tests/integration/test_retrieval_baseline.py -k keyword
+```
+
+The baseline uses 12 synthetic notes across three projects and two workspaces, with 16 labelled queries. Twelve queries have relevant authorized notes. Precision@5 divides relevant hits by five even when a query returns fewer rows. Recall@5 divides by the number of expected relevant notes. MRR@5 uses the first relevant hit. All three metrics are macro-averaged over answerable queries.
+
+| Query group | Precision@5 | Recall@5 | MRR@5 |
+|---|---:|---:|---:|
+| All answerable | 0.1833 | 0.7500 | 0.6833 |
+| Exact | 0.2000 | 1.0000 | 1.0000 |
+| Paraphrased | 0.0500 | 0.2500 | 0.0500 |
+| Mixed | 0.2000 | 1.0000 | 1.0000 |
+| Ambiguous | 0.4000 | 1.0000 | 1.0000 |
+
+The original keyword-only run returned one false positive across two irrelevant queries and zero unauthorized results. On disposable PostgreSQL 17.12, warm in-process keyword API latency was 14.49 ms p50 and 18.72 ms p95 over 48 serial requests.
+
+The final comparison ran each mode against the same frozen corpus on PostgreSQL 17.12 with pgvector 1.0.0 and the pinned BGE ONNX model in the Linux CPU container. Each mode ran one warmup pass and three measured passes over the 16 queries. Timing includes authentication, PostgreSQL work and query embedding when used. These are 48 serial in-process API requests per mode.
+
+| Mode | Precision@5 | Recall@5 | MRR@5 | Paraphrase Recall@5 | Exact top 1 | Warm p50 / p95 |
+|---|---:|---:|---:|---:|---:|---:|
+| Keyword | 0.1833 | 0.7500 | 0.6833 | 0.25 | 4/4 | 15.89 / 19.19 ms |
+| Semantic | 0.2000 | 0.8333 | 0.8333 | 0.50 | 4/4 | 36.75 / 46.54 ms |
+| Hybrid | 0.2167 | 0.9167 | 0.7667 | 0.75 | 4/4 | 40.10 / 45.79 ms |
+
+All modes returned zero unauthorized results in the benchmark. On the two irrelevant queries, semantic returned zero matches and keyword and hybrid each returned one irrelevant result. Hybrid found one more paraphrased match than semantic and preserved all four exact queries at rank one. Semantic had the best MRR@5, which measures how early the first relevant result appears. These results support keeping semantic and hybrid optional. The corpus is small, synthetic and English-only. It gives no estimate of production quality, concurrent throughput or network latency.
+
+Indexing 12 single-chunk notes took 8.83 seconds including two cold runtime loads, with a 49.1 ms median indexing request. A separate CPU smoke run measured 3.54 seconds for the first embedding and 252 MiB peak process RSS. Model assets used 128 MiB on disk, the complete app virtual environment used 316 MiB, and the database image was approximately 623 MiB. The evaluation used the existing machine and had ₹0 in API fees.
+
+To rerun the real comparison, use the optional Linux container and create the `orchestrix_test` maintenance database on the disposable pgvector server as `orchestrix_semantic`. In the same Linux container shell as the app, reuse the configured database connection settings and pinned model directory. [Local setup](../README.md#optional-semantic-and-hybrid-evidence-demo)
+
+```sh
+export ORCHESTRIX_TEST_DATABASE_HOST="$ORCHESTRIX_DATABASE_HOST"
+export ORCHESTRIX_TEST_DATABASE_PORT="$ORCHESTRIX_DATABASE_PORT"
+export ORCHESTRIX_TEST_DATABASE_USER="$ORCHESTRIX_DATABASE_USER"
+export ORCHESTRIX_TEST_DATABASE_PASSWORD="$ORCHESTRIX_DATABASE_PASSWORD"
+export ORCHESTRIX_REQUIRE_SEMANTIC_TESTS=1
+export ORCHESTRIX_REAL_EMBEDDING_DIR="$ORCHESTRIX_SEMANTIC_MODEL_DIR"
+uv run --no-sync python -m pytest --require-postgres -q -s tests/integration/test_retrieval_baseline.py -k real-model
+```
+
 ---

@@ -114,9 +114,9 @@ Identify conflicts, explain their consequences and request clarification when im
 
 ## 7. Current development restriction
 
-Phases 1 and 2 and Milestones 3.1 and 3.2 are complete. Phase 3, Milestone 3.3 — Evidence Management and Keyword Retrieval is the authorized development milestone.
+Phases 1 and 2 and Milestones 3.1–3.3 are complete. Phase 3, Milestone 3.4 — Optional Semantic and Hybrid Retrieval is authorized for implementation and evaluation.
 
-Work on `feat/evidence-retrieval` under the standing feature-branch authorization. Scope covers versioned project notes, permission-filtered PostgreSQL keyword search, exact excerpts, mock planner integration, evidence lifecycle verification, and minimal browser controls. Live model calls require owner approval of the provider, exact model, and usage budget. Merging Milestone 3.3 and starting any subsequent milestone require separate owner approval.
+Work on `feat/semantic-retrieval` under the standing feature-branch authorization. The owner approved CPU-only BGE embeddings, the optional runtime dependencies, and pgvector on disposable PostgreSQL 17. Hybrid retrieval depends on evaluation. Keyword retrieval and the mock planner remain the default. Live LLM calls require separate approval. Merging this milestone or starting the next milestone also requires owner approval.
 
 ## 8. Development phase control
 

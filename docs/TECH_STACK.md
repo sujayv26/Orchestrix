@@ -69,6 +69,8 @@ Start with keyword retrieval and introduce vector retrieval after establishing a
 
 Do not require the pgvector extension, vector columns or indexing in core MVP migrations.
 
+Milestone 3.4 uses the optional `semantic` dependency extra with ONNX Runtime `1.32.0`, Tokenizers `0.23.3`, NumPy `2.4.6`, and pgvector Python `0.5.1` from the lockfile. The optional Compose profile pins PostgreSQL 17 with pgvector `1.0.0`. The standard install and migration track require neither the extra nor pgvector. [Semantic runtime decision](RAG_DESIGN.md#28-milestone-34-technical-decision)
+
 ## 5. AI and LLM stack
 
 | Component | Purpose |

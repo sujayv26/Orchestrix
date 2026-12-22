@@ -1,6 +1,7 @@
 """Build detached, bounded planner context from authorized project data."""
 
 import re
+from collections.abc import Sequence
 from typing import Annotated
 from uuid import UUID
 
@@ -39,6 +40,14 @@ class PlanningContext(BaseModel):
     evidence: list[EvidenceMatch] = Field(default_factory=list)
     selected_task_id: UUID | None
     affected_task_ids: list[UUID]
+
+
+def evidence_query(context: PlanningContext, report: str) -> tuple[str, list[str]]:
+    title = next(
+        (node.title for node in context.graph.nodes if node.id == context.selected_task_id), ""
+    )
+    query = f"{title} {report}".strip()
+    return query, [word for word in keywords(query) if word not in _GENERIC_WORDS]
 
 
 def matching_tasks(text: str, nodes: list[GraphNode]) -> list[GraphNode]:
@@ -127,9 +136,20 @@ def build_context(
     )
     if len(context.model_dump_json().encode()) > CONTEXT_LIMIT:
         raise APIError(422, "PLANNING_CONTEXT_TOO_LARGE")
-    task_title = next((node.title for node in nodes if node.id == task_id), "")
-    terms = [word for word in keywords(f"{task_title} {report}") if word not in _GENERIC_WORDS]
-    for match in find_matches(db, project, terms, _MAX_RETRIEVED):
+    _, terms = evidence_query(context, report)
+    return attach_matches(
+        context, evidence_ids, find_matches(db, project, terms, _MAX_RETRIEVED)
+    ), graph
+
+
+def attach_matches(
+    graph_context: PlanningContext,
+    requested_ids: list[UUID],
+    matches: Sequence[EvidenceMatch],
+) -> PlanningContext:
+    """Apply the same evidence limits regardless of the retrieval strategy."""
+    context = graph_context.model_copy(update={"evidence_ids": list(requested_ids), "evidence": []})
+    for match in matches[:_MAX_RETRIEVED]:
         if match.excerpt is None:
             continue
         add_id = match.document_version_id not in context.evidence_ids
@@ -142,4 +162,4 @@ def build_context(
             context.evidence.pop()
             if add_id:
                 context.evidence_ids.pop()
-    return context, graph
+    return context
