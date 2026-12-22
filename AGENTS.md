@@ -114,9 +114,9 @@ Identify conflicts, explain their consequences and request clarification when im
 
 ## 7. Current development restriction
 
-Phases 1 and 2 and Milestones 3.1–3.3 are complete. Phase 3, Milestone 3.4 — Optional Semantic and Hybrid Retrieval is authorized for evaluation.
+Phases 1 and 2 and Milestones 3.1–3.3 are complete. Phase 3, Milestone 3.4 — Optional Semantic and Hybrid Retrieval is authorized for implementation and evaluation.
 
-Work on `feat/semantic-retrieval` under the standing feature-branch authorization. The owner must approve the embedding model, runtime dependencies, and pgvector setup before implementation and installation. Hybrid retrieval depends on evaluation. Keyword retrieval and the mock planner remain the default. Live model calls require separate approval. Merging this milestone or starting the next milestone also requires owner approval.
+Work on `feat/semantic-retrieval` under the standing feature-branch authorization. The owner approved CPU-only BGE embeddings, the optional runtime dependencies, and pgvector on disposable PostgreSQL 17. Hybrid retrieval depends on evaluation. Keyword retrieval and the mock planner remain the default. Live LLM calls require separate approval. Merging this milestone or starting the next milestone also requires owner approval.
 
 ## 8. Development phase control
 

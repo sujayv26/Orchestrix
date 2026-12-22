@@ -524,7 +524,7 @@ Finalize these decisions through controlled experimentation during development.
 
 ## 28. Milestone 3.4 technical decision
 
-**Status: Proposed.** Runtime installation, artifact downloads, and implementation await owner approval. Keyword search is the default. The roadmap authorizes an experimental hybrid comparison and makes adoption conditional on its results.
+**Status: Approved for local implementation and evaluation.** The owner approved the pinned CPU model, optional runtime packages, and disposable pgvector setup. Keyword search is the default. The roadmap authorizes an experimental hybrid comparison and makes adoption conditional on its results.
 
 ### Model and runtime
 

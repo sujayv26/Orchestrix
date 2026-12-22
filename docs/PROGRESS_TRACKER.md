@@ -6,7 +6,7 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.4 — Optional Semantic and Hybrid Retrieval (PENDING TECHNICAL APPROVAL).
+- Current milestone: Milestone 3.4 — Optional Semantic and Hybrid Retrieval (IN PROGRESS).
 - Application implementation: Phases 1 and 2 and Milestones 3.1–3.3 are complete. Live OpenAI verification is pending separate owner approval.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
@@ -325,7 +325,7 @@ Owner-approved [PR #12](https://github.com/sujayv26/Orchestrix/pull/12) passed [
 
 ### Milestone 3.4: Optional semantic and hybrid retrieval
 
-- [ ] Select approved embedding model.
+- [x] Select approved embedding model.
 - [ ] Implement document chunking.
 - [ ] Configure pgvector.
 - [ ] Generate embeddings.
@@ -333,7 +333,7 @@ Owner-approved [PR #12](https://github.com/sujayv26/Orchestrix/pull/12) passed [
 - [x] Establish the keyword comparison baseline.
 - [ ] Evaluate hybrid retrieval if justified.
 
-Permission-filtered keyword retrieval remains the MVP baseline. The owner authorized evaluation on `feat/semantic-retrieval`. Installation and implementation await approval of the proposed model, runtime, and database extension. Hybrid adoption depends on retrieval measurements. [Milestone 3.4 technical decision](RAG_DESIGN.md#28-milestone-34-technical-decision)
+Permission-filtered keyword retrieval remains the MVP baseline. The owner approved BGE CPU inference and pgvector for the optional extension on `feat/semantic-retrieval`. The pinned local model returned a 384-dimensional vector and exact offsets in the Linux smoke check. Hybrid adoption depends on retrieval measurements. [Milestone 3.4 technical decision](RAG_DESIGN.md#28-milestone-34-technical-decision)
 
 The reproducible PostgreSQL benchmark covers 12 synthetic notes and 16 labelled queries. Keyword Recall@5 was 0.75 overall and 0.25 on paraphrases, with zero leakage across the project and workspace isolation probes. [Method and results](RAG_DESIGN.md#reproducible-comparison)
 
@@ -622,7 +622,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review Milestone 3.4's technical recommendation. After owner approval, validate the real model in a disposable environment before implementing semantic retrieval. Evaluate hybrid independently against the same corpus.
+Implement and verify the approved semantic extension. Evaluate hybrid independently against the same corpus.
 
 ## 20. Completion and authorization rules
 

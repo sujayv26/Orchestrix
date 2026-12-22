@@ -8,7 +8,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Milestone 3.3 is complete. Milestone 3.4 is an optional retrieval extension under evaluation and awaiting technical approval. [Semantic retrieval decision](docs/RAG_DESIGN.md#28-milestone-34-technical-decision)
+**Current stage:** Milestone 3.3 is complete. Milestone 3.4 is an optional retrieval extension approved for local development and evaluation. [Semantic retrieval decision](docs/RAG_DESIGN.md#28-milestone-34-technical-decision)
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
