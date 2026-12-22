@@ -72,6 +72,8 @@ jobs:
           uv run --no-sync python -m alembic check
       - name: Run backend and PostgreSQL integration tests with coverage
         run: uv run --no-sync python -m pytest --require-postgres --cov=app --cov-report=term-missing
+      - name: Run deterministic AI evaluation
+        run: uv run --no-sync python -m tests.evaluation.runner --profile core --output "$RUNNER_TEMP/orchestrix-ai-evaluation.json"
       - name: Stop disposable PostgreSQL service
         if: ${{ always() && steps.postgres.outcome == 'success' }}
         run: docker compose -f ../compose.yaml --profile test stop postgres-test

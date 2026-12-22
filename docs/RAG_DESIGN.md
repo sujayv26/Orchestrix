@@ -598,12 +598,12 @@ The following results use all three modes in the same local semantic profile wit
 
 | Mode | Precision@5 | Recall@5 | MRR@5 | Paraphrase Recall@5 | Held-out Recall@5 | Warm p50 / p95 |
 |---|---:|---:|---:|---:|---:|---:|
-| Keyword | 0.1800 | 0.7750 | 0.6958 | 0.4286 | 1.0000 | 9.72 / 11.32 ms |
-| Semantic | 0.2000 | 0.8500 | 0.8250 | 0.5714 | 0.8333 | 27.52 / 31.19 ms |
-| Hybrid | 0.2100 | 0.9000 | 0.8042 | 0.7143 | 1.0000 | 29.45 / 33.37 ms |
+| Keyword | 0.1800 | 0.7750 | 0.6958 | 0.4286 | 1.0000 | 10.94 / 12.76 ms |
+| Semantic | 0.2000 | 0.8500 | 0.8250 | 0.5714 | 0.8333 | 30.87 / 36.43 ms |
+| Hybrid | 0.2100 | 0.9000 | 0.8042 | 0.7143 | 1.0000 | 31.82 / 37.27 ms |
 
 All modes placed all six exact answers first. Keyword and hybrid each returned results for three of the six irrelevant queries. Semantic returned none. Current-version and exact offset checks passed for every returned citation, including warmup and repeated requests. The respective counts were 328/328, 156/156 and 344/344. The direct foreign endpoint was denied in every mode. No returned evidence came from a foreign workspace, another project or an archived note.
 
-The measured run indexed 21 version chunks in 6.87 seconds, with a 3.89-second first indexing request and a 34.6 ms median indexing request. The two model assets total 133,804,886 bytes. Peak RSS was 582.6 MiB for the entire Linux evaluation process, including the app and test harness. The setup shares a small English synthetic corpus, one CPU host and one serial request sequence. The measurements exclude browser traffic, network latency and concurrent load. Keyword remains the default and the optional modes retain their existing configuration. [Evaluation runner](../README.md#run-the-offline-ai-evaluation)
+The measured run indexed 21 version chunks in 5.63 seconds, with a 2.82-second first indexing request and a 35.0 ms median indexing request. The two model assets total 133,804,886 bytes. Peak RSS was 587.6 MiB for the entire Linux evaluation process, including the app and test harness. The setup shares a small English synthetic corpus, one CPU host and one serial request sequence. The measurements exclude browser traffic, network latency and concurrent load. Keyword remains the default and the optional modes retain their existing configuration. [Evaluation runner](../README.md#run-the-offline-ai-evaluation)
 
 ---

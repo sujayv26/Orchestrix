@@ -625,6 +625,10 @@ Never silently apply failed or partially validated AI recommendations.
 
 ## 19. AI evaluation strategy
 
+Milestone 3.5 scores mock-provider outputs and authenticated application outcomes independently. A typed provider reply can still miss an intent, cite an irrelevant source or propose an unsupported operation. Conversely, a rejected bad operation is a passing validation case. Planning quality labels cover raw intent, requested tasks, reasons and evidence support. API checks cover clarification, resolved task, reported delay, dependency paths and resulting proposal operations. The runner times context construction, keyword lookup, mock generation, validation and response completion. [Scoring and current results](TESTING_STRATEGY.md#milestone-35-offline-evaluation)
+
+The mock accepted all 11 structured replies in the local evaluation. The combined result matched all labels in eight cases. The conversational brief, paraphrased blocker and conflict between sources exposed gaps in the mock workflow. A separate live-provider experiment is pending approval of model, budget and execution. Its reasoning quality and token costs remain unverified.
+
 Create synthetic project notes and labelled evaluation cases.
 
 Include:

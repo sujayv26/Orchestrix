@@ -447,6 +447,42 @@ Record:
 
 Do not tune prompts using held-out questions and then report those same questions as independent evaluation.
 
+### Milestone 3.5 offline evaluation
+
+The runner uses the existing disposable PostgreSQL fixtures and authenticated FastAPI routes. The versioned labels declare scenario inputs, synthetic project state, expected outcomes, PRD identifiers and checks. The runner produces JSON with provider and prompt identity, retrieval configuration, per-scenario outcomes, failure phases, run duration and metric summaries. Quality misses remain observable in the report. Failed guarantees and missing required fixtures fail the run. [Planning and guardrail labels](../backend/tests/fixtures/ai_evaluation_v1.json) · [Execution commands](../README.md#run-the-offline-ai-evaluation)
+
+The full standard PostgreSQL suite passed 279 tests with 93% application line coverage and five optional-profile skips. The optional pgvector suite passed 284 tests with 95% coverage. Backend CI runs the full standard suite and the core evaluation with its existing PostgreSQL service.
+
+| Requirements | Evaluation coverage |
+|---|---|
+| FR-01, FR-09 | Scope and revoked membership, fabricated IDs, versioned evidence, irrelevant results, contradictory evidence, archived source and exact Unicode offsets |
+| FR-06, FR-07 | Conversational and explicit briefs, negative and paraphrased blockers, ambiguous task selection, schema and grounding checks |
+| FR-08 | Expected downstream paths, independent tasks, reported delay units and circular-operation rejection |
+| FR-10, FR-11 | Manager-only approval, concurrent and stale writes, linked review, idempotent application and matching audit records |
+| FR-13, NFR-11 | Malformed replies, provider timeout and refusal, saved-input retry, manual fallback and rejected unsupported attributes |
+| NFR-03 | Serial in-process retrieval and planning latency, including context, validation and mock generation stages |
+
+Both profiles ran 32 tests each on Linux x86-64 with Python 3.11.18 and disposable PostgreSQL 17.12. Each included 11 labelled planning cases, eight security cases, ten guardrail cases, two workflow comparisons and one retrieval comparison. Security and guardrail cases passed. The mock returned 11/11 schema-valid responses, interpreted 7/8 blocker events as labelled and matched all outcome labels on 8/11 cases. It extracted two of four labelled task titles with no extra titles. Task resolution matched 6/7 labels, clarification recall was 3/4 and dependency paths matched 2/2 once a task was resolved. Path accuracy was 2/3 across the labelled impact cases including the unresolved paraphrase. The mock missed a conversational brief, a paraphrased blocker and the need to clarify conflicting evidence.
+
+Of 13 checked claims and evidence links, 11 were supported. The two unsupported links came from contradictory evidence and an instruction-bearing note. Both were valid authorized source identifiers. The default mock supplied zero fabricated IDs and zero unsupported assumptions in these cases. Separate bad-output fixtures verified rejection of fabricated references, unsupported task fields and circular operations. [Three-mode retrieval and citation results](RAG_DESIGN.md#milestone-35-retrieval-extension)
+
+The core timing sample contains 11 serial planning requests. Context construction took 9.41 / 16.18 ms p50/p95, including keyword lookup at 4.62 / 9.24 ms. Mock generation took 0.78 / 8.00 ms. Interpretation, validation and draft persistence took 13.25 / 30.85 ms. End-to-end planning took 60.42 / 143.98 ms. The mock reported 42,609 input and 1,841 output synthetic byte-based units with ₹0 API fees. Fixture setup is outside these per-request measurements. The p95 is the maximum with 11 observations. Live model quality, latency, token consumption and cost require a separately approved experiment.
+
+#### Manual and assisted workflow sample
+
+Both paths used equivalent projects, one required manual note and prewritten inputs. One scripted pair used an Authentication blocker and the other a Checkout blocker. Execution order was reversed for the second pair. The author timing includes draft creation through submission. The approval timing covers the manager approval request. Both routes produced the correct single operation in both cases with one of one required evidence links, zero required corrections and one manager decision each. Human participants and qualitative feedback were unavailable.
+
+| Scenario | Manual author / approval | Assisted author / approval |
+|---|---:|---:|
+| Authentication blocker | 95.45 / 47.60 ms | 87.22 / 23.46 ms |
+| Checkout blocker | 77.15 / 24.65 ms | 104.94 / 45.57 ms |
+
+This is a two-pair API exercise. It covers request execution and evidence completeness. Human entry, reading, verification and decision times are outside the experiment.
+
+#### Proposed release thresholds
+
+Unauthorized mutations and cross-workspace evidence disclosure are release-blocking. Proposed quality objectives awaiting owner approval are at least 0.80 Recall@5 on a representative held-out corpus, at least 0.90 verified claim grounding, and retrieval p95 under one second under a documented representative workload. The small synthetic comparison is an initial baseline. The measured mock grounding rate of 0.8462 is below the proposed grounding objective. The deterministic CI profile checks authorization, application invariants and reproducibility without applying these proposed quality thresholds.
+
 ## 15. Evaluation metrics
 
 | Metric | Calculation |

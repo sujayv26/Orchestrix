@@ -8,7 +8,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Milestone 3.3 is complete. The optional Milestone 3.4 retrieval extension is implemented and under review. [Semantic retrieval decision](docs/RAG_DESIGN.md#28-milestone-34-technical-decision)
+**Current stage:** Milestone 3.4 is complete. Milestone 3.5 adds a reproducible offline evaluation of planning, evidence retrieval and manager approval. [Evaluation results](docs/TESTING_STRATEGY.md#milestone-35-offline-evaluation)
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
@@ -603,6 +603,24 @@ Security requirements and planned validation procedures are documented in docs/S
 These are design requirements, not claims of completed security certification or production readiness.
 
 ## Testing and evaluation
+
+### Run the offline AI evaluation
+
+Use the locked backend environment and the dedicated PostgreSQL test service. From `backend`, run the core evaluation against the existing `ORCHESTRIX_TEST_DATABASE_*` settings. The tests create temporary databases inside that test instance. If Windows Application Control blocks the PostgreSQL driver, run the same command inside the Linux test runner with the repository mounted. [PostgreSQL test setup](docs/TESTING_STRATEGY.md)
+
+```powershell
+uv sync --locked
+uv run --no-sync python -m tests.evaluation.runner --profile core
+```
+
+For the optional three-mode comparison, follow the [isolated pgvector setup](#optional-semantic-and-hybrid-evidence-demo) and [test database configuration](docs/RAG_DESIGN.md#reproducible-comparison). In the Linux runner, install the locked `semantic` extra and set `ORCHESTRIX_REAL_EMBEDDING_DIR` to the pinned local model directory.
+
+```sh
+uv sync --locked --extra semantic
+uv run --no-sync python -m tests.evaluation.runner --profile semantic
+```
+
+The commands write `backend/test-results/ai-evaluation-core.json` or `backend/test-results/ai-evaluation-semantic.json` by default. Pass `--output` to choose a location. Both use the mock planner and test manager review. The optional profile adds real local embeddings and requires the provisioned pgvector extension. The report records quality observations separately from failed guarantees and includes timings and reproducibility metadata. [Methodology and sample sizes](docs/TESTING_STRATEGY.md#milestone-35-offline-evaluation)
 
 The planned testing strategy covers:
 
