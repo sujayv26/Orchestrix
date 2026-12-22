@@ -159,6 +159,10 @@ OpenAI access requires explicit configuration, an explicit live invocation, and 
 
 Structured model logs include the configured provider and model, correlation ID, attempt, duration, outcome, optional token usage and a normalized error code. SDK and transport diagnostic logging is suppressed for the configured live client. Keys, prompt text, project context, raw responses and provider error bodies stay outside application logs. Call and token limits apply to one in-memory session. They do not replace account-level limits or administrator controls.
 
+Milestone 3.2 planning uses the offline mock on authenticated, CSRF-protected REST routes. The planner sends a bounded, project-scoped graph and selected evidence IDs through the typed provider interface. The browser and API expose saved input only after project authorization. The second transaction rechecks active membership, current project version and evidence permissions before persisting any draft. Idempotency outcomes are replayed only after current access is checked.
+
+User text, project descriptions and generated output are untrusted. The planner validates selected references, grounds proposed changes in the original brief and delegates graph and proposal invariants to the deterministic validator. No provider tools are available. Approval authority, application, version updates and audit belong to the existing manager-only approval service. Per-session call and token limits do not enforce a global application spending limit.
+
 The AI subsystem must not possess unrestricted authority over project operations.
 
 Requirements:

@@ -1,0 +1,75 @@
+"""Authenticated planning, retry and original-source endpoints."""
+
+from uuid import UUID
+
+from fastapi import APIRouter, Response
+from fastapi.concurrency import run_in_threadpool
+
+from app.api.auth_routes import Actor, DBSession
+from app.api.proposal_routes import ProposalActor, RequestKey
+from app.planning import service
+from app.planning.schemas import (
+    BlockerRequest,
+    BlockerRetry,
+    BriefRequest,
+    BriefRetry,
+    PlanningResponse,
+    SourceResponse,
+)
+
+router = APIRouter(tags=["AI planning"])
+
+
+async def _execute(
+    data: service.RequestData,
+    actor: ProposalActor,
+    db: DBSession,
+    key: RequestKey,
+    response: Response,
+) -> PlanningResponse:
+    reserved = await run_in_threadpool(service.reserve, db, data, actor, key)
+    if isinstance(reserved, service.PreparedRun):
+        generated = await service.call_provider(reserved, actor.correlation_id)
+        outcome = await run_in_threadpool(service.finish, db, reserved, actor, generated)
+    else:
+        outcome = reserved
+    result = outcome.reply()
+    response.status_code = 201 if result.status == "draft" else 200
+    response.headers["Cache-Control"] = "no-store"
+    return PlanningResponse(data=result)
+
+
+@router.post("/plans", status_code=201, responses={200: {"model": PlanningResponse}})
+async def generate_plan(
+    data: BriefRequest, actor: ProposalActor, db: DBSession, key: RequestKey, response: Response
+) -> PlanningResponse:
+    return await _execute(data, actor, db, key, response)
+
+
+@router.post("/plans/retry", status_code=201, responses={200: {"model": PlanningResponse}})
+async def retry_plan(
+    data: BriefRetry, actor: ProposalActor, db: DBSession, key: RequestKey, response: Response
+) -> PlanningResponse:
+    return await _execute(data, actor, db, key, response)
+
+
+@router.post("/updates", status_code=201, responses={200: {"model": PlanningResponse}})
+async def analyze_update(
+    data: BlockerRequest, actor: ProposalActor, db: DBSession, key: RequestKey, response: Response
+) -> PlanningResponse:
+    return await _execute(data, actor, db, key, response)
+
+
+@router.post("/updates/retry", status_code=201, responses={200: {"model": PlanningResponse}})
+async def retry_update(
+    data: BlockerRetry, actor: ProposalActor, db: DBSession, key: RequestKey, response: Response
+) -> PlanningResponse:
+    return await _execute(data, actor, db, key, response)
+
+
+@router.get("/projects/{project_id}/planning-sources/{source_version_id}")
+def planning_source(
+    project_id: UUID, source_version_id: UUID, actor: Actor, db: DBSession, response: Response
+) -> SourceResponse:
+    response.headers["Cache-Control"] = "no-store"
+    return SourceResponse(data=service.read_original(db, project_id, source_version_id, actor.id))

@@ -225,7 +225,7 @@ The FastAPI lifespan owns the engines and disposes them during shutdown. Request
 
 ## 8. AI architecture
 
-Milestone 3.1 implements the provider boundary and a standalone synthetic smoke command. Application code defines the request, versioned prompt and Pydantic response schema. The adapter performs the model exchange and returns normalized text, usage or a safe failure. The service checks the result before returning it. The authorized project reads, evidence retrieval and proposal persistence in the flow below belong to later milestones. The current provider service has no database session, project services, API routes or tools.
+Milestone 3.1 implements the provider boundary and a standalone synthetic smoke command. Application code defines the request, versioned prompt and Pydantic response schema. The adapter performs the model exchange and returns normalized text, usage or a safe failure. The provider service has no database session, API routes or tools. Milestone 3.2 connects that boundary to an authorized planning workflow with the offline mock and existing proposal lifecycle. Keyword retrieval belongs to Milestone 3.3.
 
 The initial AI subsystem contains:
 
@@ -279,6 +279,10 @@ The impact endpoint uses the same authorized `REPEATABLE READ` snapshot as graph
 The slack helper uses explicit durations with matching units. It computes `max(0, delay - slack)`, preserves minutes, working days or calendar days, and reports insufficient information if either duration is missing. Calendar-based dates and propagation require approved calendar and scheduling inputs.
 
 ## 10. Project planning workflow
+
+The `app.planning` module owns interpretation, context construction and durable request outcomes. `app.plans` supplies the consistent graph snapshot and deterministic impact engine. `app.proposals` evaluates operations and persists a validated draft inside the planner's final transaction. The API and existing Jinja review pages provide the user entry points.
+
+The first short transaction authorizes the actor, reserves the key, saves the original document version and reads a bounded snapshot. After commit, the planner invokes the provider using detached typed data. A second transaction reauthorizes the actor, checks project and evidence versions, validates operations and saves the outcome with the draft. Both transactions acquire workspace and project locks in the existing order. Provider execution runs outside those transactions. An abandoned reservation expires after two minutes, rejects late publication and permits an explicit retry with a fresh key.
 
 ```mermaid
 sequenceDiagram

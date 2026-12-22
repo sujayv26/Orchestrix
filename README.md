@@ -8,13 +8,15 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Phase 3, Milestone 3.1 — LLM Provider Integration.
+**Current stage:** Phase 3, Milestone 3.2 — AI Planning Engine.
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
 The [browser review interface](#browser-review-demo) reads authorized project data and supports the deterministic workflow from a synthetic blocker note through manager review and project audit history. It uses server-rendered Jinja2 pages and same-origin REST actions. The production-style React frontend belongs to Phase 3.
 
 The [LLM provider foundation](#model-provider-check) includes a deterministic offline mock and an optional OpenAI Responses adapter. The synthetic provider check exercises versioned prompts, structured output validation, and bounded usage independently of the manual review workflow.
+
+The [offline planning demo](#offline-planning-demo) accepts a project brief or blocker report, saves the exact input and creates a validated draft for the existing review workflow. A blocker analysis shows deterministic downstream risks and the reported delay when the input supplies a clear value and unit.
 
 All features described below represent planned capabilities unless explicitly marked as implemented.
 
@@ -66,7 +68,7 @@ flowchart LR
 
 1. A user submits a project brief or reports a blocker.
 2. The backend checks permissions and preserves the original input.
-3. The planner retrieves permitted evidence and interprets the input.
+3. The planner interprets the input using the current project and any selected, authorized evidence references. Search across project documents is planned for Milestone 3.3.
 4. Deterministic algorithms calculate dependency impact.
 5. The backend validates the proposal and its exact source references and saves a draft.
 6. An authorized manager or contributor submits the validated draft.
@@ -328,6 +330,31 @@ The seed command prints newly generated passwords for the demo manager, contribu
 The dependency screen uses text paths, and linked revisions use a structured JSON form. Evidence display is limited to authorized references and their cited excerpts. Actor and assignee identifiers are displayed where the available resource data has no authorized display name. The interface requires JavaScript for sign-in and review actions.
 
 Screenshots from the live synthetic walkthrough show the reviewed status change, pinned evidence, downstream paths and manager controls. [Desktop review](docs/assets/review-desktop.png) · [Mobile review](docs/assets/review-mobile.png)
+
+### Offline planning demo
+
+Use an isolated local database. From `backend`, apply the current migrations and seed the demo users.
+
+```powershell
+uv run --locked python -m alembic upgrade head
+uv run --locked python -m app.seed --with-logins
+uv run --locked python -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+```
+
+The Docker-backed Windows setup above runs the same Python commands with `docker exec orchestrix-backend-local uv run --no-sync`.
+
+1. Sign in as the demo contributor at `http://127.0.0.1:8000/app/login`. Open **Workspace Alpha → Sample E-commerce → Overview**.
+2. In **AI planning**, choose **Blocker report** and enter `Authentication is delayed by three calendar days because OAuth testing is incomplete.` Generate a draft. Open the saved input and inspect the paths to Checkout and Quality Assurance. Marketing remains independent.
+3. Open the draft. Edit its operations if needed, validate it and submit it. The official task statuses and project version are unchanged at submission.
+4. Sign in as the demo manager and approve the submitted proposal. Authentication becomes blocked, downstream task statuses stay as they were, the project version increases once, and the applied mutation appears in **Audit history**.
+5. For the brief path, choose **Project brief** and enter `Create tasks: Catalogue, Checkout and QA.` Use a fresh demo project if these tasks already exist.
+6. To try clarification, report `Checkout and Marketing are blocked.` Select the affected task and choose **Retry saved input** to reuse the saved report.
+
+The browser planner uses a deterministic offline fixture for explicit task lists and recognizable blocker phrases. Fixtures used by automated tests exercise all five operation types and provider failures. An unknown task or ambiguous report can require clarification. The planner records reported delays and leaves dates and schedule impact unassessed when scheduling inputs are insufficient.
+
+If a generation attempt fails, reopen **Open saved input** and retry where offered. Manual task and dependency edits and manual drafts remain available through the authenticated project API. The public API contract documents retry keys, source references, analysis-only requests and validation errors. [AI planning API](docs/API_CONTRACT.md#10-ai-planning-endpoints)
+
+Live OpenAI verification remains pending approval of the provider, exact model and budget. Per-session call and token budgets bound one execution. A global application spending limit requires separate controls.
 
 ### Model provider check
 

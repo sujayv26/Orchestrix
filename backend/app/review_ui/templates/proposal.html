@@ -114,6 +114,14 @@
         {% if can_edit and proposal.state in ['draft', 'validated', 'invalid'] and not proposal.entered_review_at %}
           <section class="panel" id="draft-actions">
             <h2>Prepare for review</h2>
+            <details>
+              <summary>Edit draft operations</summary>
+              <form class="stack" method="post" action="/api/v1/plans/{{ proposal.id }}" data-action="edit-draft">
+                <label for="draft-operations">Operations JSON</label>
+                <textarea id="draft-operations" name="operations" rows="8" required>{{ revision_payload.operations | tojson(indent=2) }}</textarea>
+                <button class="secondary" type="submit">Save edits</button>
+              </form>
+            </details>
             <form method="post" action="/api/v1/plans/{{ proposal.id }}/validate" data-action="validate">
               <button class="secondary" type="submit">Validate proposal</button>
             </form>

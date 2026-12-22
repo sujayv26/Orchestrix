@@ -264,8 +264,11 @@ MVP documents inherit project access. Recheck current project and source eligibi
 | POST | /updates | Analyze a blocker or project update |
 | POST | /plans/retry | Retry planning using a preserved brief source |
 | POST | /updates/retry | Retry or clarify analysis using a preserved blocker source |
+| GET | /projects/{project_id}/planning-sources/{source_version_id} | Read the authorized original brief or report |
 
 These routes require an active manager or contributor membership. Accept optional source_version_ids scoped to the project. Preserve the exact authorized brief or blocker report before outbound processing. Require Idempotency-Key for these AI operations, with retry semantics in §22. A plan generation response contains a draft for inspection and explicit submission.
+
+Briefs and reports accept up to 16,000 characters and 19 distinct selected source IDs. The source response returns `data.source_version_id`, `project_id`, `kind` and exact `content`, including leading and trailing whitespace. The preserved source stays available to permitted planners after project archive. Planning actions on archived projects return `PROJECT_ARCHIVED`. The original input endpoint is limited to project briefs and blocker reports.
 
 ### Example plan request
 
@@ -282,6 +285,8 @@ These routes require an active manager or contributor membership. Accept optiona
 ```json
 {
   "data": {
+    "status": "draft",
+    "intent": "project_plan",
     "proposal_id": "88888888-8888-4888-8888-888888888888",
     "state": "draft",
     "base_version": 4,
@@ -295,6 +300,10 @@ Return HTTP 201 when a proposal is successfully created.
 The generated plan remains a proposal until approved.
 
 On provider failure return HTTP 503 AI_PROVIDER_UNAVAILABLE with the authorized source_version_id in error.details when the original was saved. Use POST /plans/retry or POST /updates/retry with the original source_version_id and a new Idempotency-Key for a deliberate retry of a failed run. Recheck source and project access and reuse the stored original. For manual fallback, open the preserved input and use authorized task/dependency editing or create a manual draft through §12. None of these actions applies an AI proposal.
+
+A retry body requires `source_version_id`. It can replace `source_version_ids`. Blocker retries also accept `task_id`, `reported_delay` and `create_proposal` overrides. Omitted fields retain the previous attempt's values. A matching key replays the original generation status and response. Read `GET /plans/{proposal_id}` for the proposal's current state. Retrying a successful source with a fresh key returns HTTP 409 `PLANNING_ALREADY_COMPLETED`.
+
+Invalid structured output returns HTTP 422 `INVALID_AI_OUTPUT`. Unknown or restricted evidence returns `INVALID_SOURCE_REFERENCE`. Invalid task references, unsupported operations and circular dependencies return HTTP 422 with their corresponding validation codes and the saved original reference. An edit during generation returns HTTP 409 `VERSION_CONFLICT` with the authorized current version and saved source reference. Retry that source to analyze the current plan. Use linked proposal refresh when an edit makes an existing draft or review stale.
 
 ## 11. Blocker reporting and impact analysis
 
@@ -322,6 +331,11 @@ Omit task_id to resolve the reference from natural language. Optional reported_d
 ```json
 {
   "data": {
+    "status": "draft",
+    "intent": "blocker_report",
+    "event_type": "delay",
+    "reason": "OAuth integration is incomplete.",
+    "schedule_assessment": "not_assessed",
     "proposal_id": "88888888-8888-4888-8888-888888888888",
     "base_version": 4,
     "blocked_task": {
@@ -335,8 +349,8 @@ Omit task_id to resolve the reference from natural language. Optional reported_d
         "title": "Checkout",
         "risk": "potential",
         "dependency_path": [
-          {"task_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","label":"Authentication"},
-          {"task_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","label":"Checkout"}
+          {"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","title":"Authentication"},
+          {"id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","title":"Checkout"}
         ]
       },
       {
@@ -344,9 +358,9 @@ Omit task_id to resolve the reference from natural language. Optional reported_d
         "title": "Quality Assurance",
         "risk": "potential",
         "dependency_path": [
-          {"task_id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","label":"Authentication"},
-          {"task_id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","label":"Checkout"},
-          {"task_id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","label":"Quality Assurance"}
+          {"id":"aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa","title":"Authentication"},
+          {"id":"bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb","title":"Checkout"},
+          {"id":"cccccccc-cccc-4ccc-8ccc-cccccccccccc","title":"Quality Assurance"}
         ]
       }
     ],
@@ -358,6 +372,8 @@ Omit task_id to resolve the reference from natural language. Optional reported_d
 
 The example is HTTP 201 because it creates a draft. With create_proposal false, return HTTP 200 with the analysis and original source reference only. Return HTTP 200 with outcome status clarification_required, authorized candidates and the preserved source_version_id when the task is ambiguous. Resolve by calling POST /updates/retry with that source version, the selected authorized task_id, and a new idempotency key. Dependency paths always use stable task IDs with display labels.
 
+Blocker results use `status` values `draft`, `analysis` or `clarification_required`. The response includes the recognized `event_type`, optional verbatim reason, blocked task and reported delay when available, affected tasks with dependency paths, and an unassessed schedule. Each path segment has `id` and `title`, matching the existing graph impact API.
+
 ### Ambiguous task response
 
 ```json
@@ -365,7 +381,7 @@ The example is HTTP 201 because it creates a draft. With create_proposal false, 
   "data": {
     "status": "clarification_required",
     "source_version_id": "99999999-9999-4999-8999-999999999999",
-    "message": "Multiple authentication tasks were found.",
+    "message": "Select the affected task and describe what is blocked or delayed.",
     "candidates": [
       {
         "id": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
@@ -651,6 +667,8 @@ All applicable writes lock the same project boundary, recheck permissions and va
 Manual writes validate the supplied version even for a no-op. An unchanged PATCH or repeated archive with the current version preserves the version, modification timestamp and audit rows. Version conflicts expose the current version only after authorization. Manual project and task writes acquire the workspace row before the project row, matching membership-driven assignment cleanup.
 
 For designated operations, accept Idempotency-Key scoped to authenticated actor, workspace, project and operation. Reserve the key before provider execution and store a canonical request fingerprint and safe outcome with source/proposal references. Matching completed calls replay the outcome after current authorization checks. Concurrent in-flight duplicates return HTTP 409 REQUEST_IN_PROGRESS. Reusing a key with a different request returns HTTP 409 IDEMPOTENCY_KEY_CONFLICT. An explicit retry of a failed or ambiguous AI attempt uses its original source reference and a fresh key; it reuses that source. Do not deduplicate unrelated requests based solely on similar text.
+
+Planning reservations use a 45-second provider deadline and a two-minute expiry. An expired reservation replays a safe provider-unavailable outcome without re-executing the provider. An explicit retry uses a fresh key. Draft creation and completion of the request receipt commit together.
 
 For approval, match proposal, authenticated reviewer and original version precondition on repeat. After reauthorizing the caller and rechecking current source access, an identical authorized retry returns the original applied version and audit event. The original precondition may be older than the current project version. Never apply it again or replay restricted evidence.
 

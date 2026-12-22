@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 from app.api.auth_routes import router as auth_router
 from app.api.browser_security import require_browser_csrf
 from app.api.plan_routes import router as plan_router
+from app.api.planning_routes import router as planning_router
 from app.api.proposal_routes import router as proposal_router
 from app.api.workspace_routes import router as workspace_router
 
@@ -13,3 +14,4 @@ business_router.include_router(auth_router)
 business_router.include_router(workspace_router)
 business_router.include_router(plan_router)
 business_router.include_router(proposal_router)
+business_router.include_router(planning_router)
