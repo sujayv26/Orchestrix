@@ -76,7 +76,7 @@ class Dataset(Label):
 
     @model_validator(mode="after")
     def check_labels(self) -> Self:
-        ids = [case.id for case in [*self.planning, *self.regressions]]
+        ids = [case.id for case in self.planning] + [case.id for case in self.regressions]
         nodes = [case.node for case in self.regressions]
         if len(ids) != len(set(ids)) or len(nodes) != len(set(nodes)):
             raise ValueError("Scenario identifiers and regression node targets must be unique")
