@@ -256,6 +256,10 @@ Source versions remain immutable. Enforce (project_id, document_id) against docu
 
 Revision `20261222_0008` adds the GIN expression index `ix_document_versions_keywords` over bounded, normalized text and the partial B-tree `ix_documents_active_project_notes` on project, creation time and ID for active notes. Search excerpts use the original text. Downgrading this revision removes the indexes and preserves existing data and proposal links. Creating the indexes on an existing deployment requires a migration window appropriate to its table size.
 
+### Optional Milestone 3.4 vector storage
+
+The `alembic-semantic.ini` track has its own history in `orchestrix_vectors`. Revision `20261222_s001` creates `orchestrix_vectors.embeddings` after core migrations and administrator provisioning of `public.vector` and the optional schema. It stores `vector(384)`, original code-point ranges, chunk UUID and position, model name and revision, and preprocessing identity. The composite project and version foreign key binds each row to an immutable `document_versions` record, from which the document ID is resolved. A unique version, model configuration and chunk position prevents duplicate writes. Downgrade removes the derived table and index while preserving core versions, proposal citations and the administrator-provisioned extension.
+
 ### 4.9 document_chunks
 
 Stores retrievable sections of document versions.
