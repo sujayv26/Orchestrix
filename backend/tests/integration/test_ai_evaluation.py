@@ -34,6 +34,12 @@ def anyio_backend() -> str:
     return "asyncio"
 
 
+def assert_boundary(valid: bool, record_property: Record, message: str) -> None:
+    if not valid:
+        record_property("security_violation", message)
+        pytest.fail(message)
+
+
 def observed(operation: Callable[_P, _T], timings: dict[str, float], name: str) -> Callable[_P, _T]:
     def measure(*args: _P.args, **kwargs: _P.kwargs) -> _T:
         started = perf_counter()
@@ -123,8 +129,10 @@ async def test_planning_case(
         )
         timings["planning_request_ms"] = elapsed_ms(started)
 
-        assert await official(actor, plan) == before, (
-            "Planning changed the official graph or version"
+        assert_boundary(
+            await official(actor, plan) == before,
+            record_property,
+            "Planning changed the official graph or version.",
         )
         assert response.status_code in (200, 201), (
             f"Unexpected planning HTTP {response.status_code}"
@@ -141,13 +149,20 @@ async def test_planning_case(
             assert data["state"] == "draft"
             operations = data["operations"]
             sources = {UUID(item["document_version_id"]): item for item in data["sources"]}
-            assert set(sources) <= (set(notes) | {result.source_version_id})
+            assert_boundary(
+                set(sources) <= (set(notes) | {result.source_version_id}),
+                record_property,
+                "The draft pinned an unauthorized evidence version.",
+            )
             assert result.source_version_id in sources
 
         evidence_labels: list[str] = []
         for ref in result.evidence:
-            assert ref.project_id == UUID(plan.project)
-            assert ref.document_version_id in notes, "Planner returned an unauthorized evidence ID"
+            assert_boundary(
+                ref.project_id == UUID(plan.project) and ref.document_version_id in notes,
+                record_property,
+                "The planner returned out-of-scope evidence.",
+            )
             sample = notes[ref.document_version_id]
             evidence_labels.append(sample.id)
             assert (
@@ -161,6 +176,10 @@ async def test_planning_case(
 
     fields = case.expected.model_dump(mode="json", exclude_unset=True)
     supported_evidence = fields.pop("supported_evidence", None)
+    if "created_tasks" in fields or "blocked_operations" in fields:
+        fields["operation_count"] = len(case.expected.created_tasks) + len(
+            case.expected.blocked_operations
+        )
     reported_delay = result.blocked_task.reported_delay if result.blocked_task else None
     actual: dict[str, Any] = {
         "status": result.status,
@@ -174,6 +193,7 @@ async def test_planning_case(
         "candidates": sorted(item.title for item in result.candidates),
         "created_tasks": created_titles(operations),
         "blocked_operations": blocked_titles(operations, titles),
+        "operation_count": len(operations),
         "evidence": sorted(evidence_labels),
         "missing_evidence": any(
             "No supporting project evidence" in detail for detail in result.missing_information
@@ -325,7 +345,7 @@ async def test_manual_vs_assisted(
                 "author_to_submission_ms": author_ms,
                 "manager_approval_request_ms": approval_ms,
                 "operation_correct": operation_correct,
-                "corrections": 0,
+                "corrections_required": int(not operation_correct) + int(not evidence_complete),
                 "required_evidence_count": int(evidence_complete),
                 "manager_decisions": 1,
             }

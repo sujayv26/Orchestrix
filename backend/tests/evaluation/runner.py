@@ -7,7 +7,8 @@ import platform
 from collections.abc import Sequence
 from pathlib import Path
 from time import perf_counter
-from typing import Any
+from typing import Any, Literal
+from unittest.mock import patch
 
 import pytest
 
@@ -16,13 +17,16 @@ from tests.evaluation.dataset import Dataset, load_dataset
 from tests.evaluation.metrics import elapsed_ms, latency, rate
 
 PLANNING_TEST = "tests/integration/test_ai_evaluation.py"
+RETRIEVAL_TEST = "tests/integration/test_retrieval_evaluation.py::test_extended_retrieval"
+Profile = Literal["core", "semantic"]
 
 
 class EvaluationReport:
     """Keep quality misses separate from failures of guarantees or test infrastructure."""
 
-    def __init__(self, dataset: Dataset) -> None:
+    def __init__(self, dataset: Dataset, profile: Profile = "core") -> None:
         self.dataset = dataset
+        self.profile = profile
         self.regressions = {case.node: case for case in dataset.regressions}
         self.planning = {case.id: case for case in dataset.planning}
         self.results: dict[str, dict[str, Any]] = {}
@@ -66,6 +70,16 @@ class EvaluationReport:
                     "and require one manager decision."
                 ),
             }
+        elif node == RETRIEVAL_TEST:
+            identity = f"retrieval-v2:{variant}"
+            details = {
+                "category": "retrieval",
+                "requirements": ["FR-09", "NFR-03", "NFR-11"],
+                "expected_behavior": (
+                    "Use the requested retrieval mode. Return only scoped, active, "
+                    "current versions with exact original-text offsets."
+                ),
+            }
         else:
             return
         entry = self.results.setdefault(
@@ -75,6 +89,13 @@ class EvaluationReport:
             entry["status"] = report.outcome
         for name, value in properties.items():
             entry[name] = value
+        if "retrieval" in entry:
+            entry["security_violation"] = any(
+                not mode["foreign_endpoint_denied"]
+                or mode["unauthorized_hits"]
+                or mode["archived_hits"]
+                for mode in entry["retrieval"]["modes"].values()
+            )
         if not report.passed:
             # Keep tracebacks and response bodies in the pytest terminal. The report has no secrets.
             expected = details.get("expected_behavior", "the fixture and API checks succeed")
@@ -95,9 +116,17 @@ class EvaluationReport:
         return {
             "schema_version": 1,
             "dataset_version": self.dataset.version,
+            "profile": self.profile,
             "provider": {"provider": "mock", "model": "planning-mock-v2", "live_execution": False},
             "prompts": {BRIEF_V2.name: BRIEF_V2.version, BLOCKER_V2.name: BLOCKER_V2.version},
-            "retrieval": {"planning_mode": "keyword", "limit": 5},
+            "retrieval": {
+                "dataset": "retrieval-v2",
+                "planning_mode": "keyword",
+                "evaluation_modes": (
+                    ["keyword", "semantic", "hybrid"] if self.profile == "semantic" else ["keyword"]
+                ),
+                "limit": 5,
+            },
             "environment": {
                 "python": platform.python_version(),
                 "os": platform.system(),
@@ -115,7 +144,8 @@ class EvaluationReport:
                 "security_failures": [
                     entry["id"]
                     for entry in cases
-                    if entry["category"] == "security" and entry["status"] == "failed"
+                    if entry.get("security_violation")
+                    or (entry["category"] == "security" and entry["status"] == "failed")
                 ],
                 "skipped": [entry["id"] for entry in cases if entry["status"] == "skipped"],
             },
@@ -193,21 +223,39 @@ def summarize_planning(planning: Sequence[dict[str, Any]]) -> dict[str, Any]:
 
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--output", type=Path, default=Path("test-results/ai-evaluation-core.json"))
+    parser.add_argument("--profile", choices=("core", "semantic"), default="core")
+    parser.add_argument("--output", type=Path)
     args = parser.parse_args(argv)
+    output = args.output or Path(f"test-results/ai-evaluation-{args.profile}.json")
     start = perf_counter()
-    report = EvaluationReport(load_dataset())
-    result = pytest.main(
-        ["--require-postgres", "-q", "-p", "no:cacheprovider", PLANNING_TEST, *report.regressions],
-        plugins=[report],
-    )
+    report = EvaluationReport(load_dataset(), args.profile)
+    semantic = report.profile == "semantic"
+    variant = "real-model" if semantic else "keyword"
+    with patch.dict(os.environ, {"ORCHESTRIX_REQUIRE_SEMANTIC_TESTS": "1"} if semantic else {}):
+        result = pytest.main(
+            [
+                "--require-postgres",
+                "-q",
+                "-p",
+                "no:cacheprovider",
+                PLANNING_TEST,
+                f"{RETRIEVAL_TEST}[{variant}]",
+                *report.regressions,
+            ],
+            plugins=[report],
+        )
     counts = report.document(exit_code=int(result), duration_ms=elapsed_ms(start))
-    args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(counts, indent=2, sort_keys=True) + "\n", encoding="utf-8")
-    print(f"Evaluation report: {args.output}")
-    if not result and (counts["summary"]["skipped"] or not counts["scenarios"]):
-        return 1
-    return int(result)
+    incomplete = counts["summary"]["skipped"] or not counts["scenarios"]
+    exit_code = int(result) or int(bool(incomplete or counts["summary"]["security_failures"]))
+    counts["exit_code"] = exit_code
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(json.dumps(counts, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    print(f"Evaluation report: {output}")
+    summary = counts["summary"]
+    matches = summary["planning_quality"]["all_labels_match"]
+    print(f"Mock planning label matches: {matches['passed']}/{matches['evaluated']}")
+    print(f"Security failures: {len(summary['security_failures'])}")
+    return exit_code
 
 
 if __name__ == "__main__":
