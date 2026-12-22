@@ -274,6 +274,8 @@ MVP documents inherit project access. Recheck current project and source eligibi
 | POST | /updates/retry | Retry or clarify analysis using a preserved blocker source |
 | GET | /projects/{project_id}/planning-sources/{source_version_id} | Read the authorized original brief or report |
 
+Planning responses expose any cited keyword evidence in `data.evidence` as references without copied excerpts. Draft and review endpoints resolve visible excerpts against the pinned originals with current authorization. If any supplied retrieved text changes materially between generation and draft persistence, the API returns 409 `PLANNING_EVIDENCE_CHANGED` with `source_version_id`. Retry that saved input to retrieve current evidence.
+
 These routes require an active manager or contributor membership. Accept optional source_version_ids scoped to the project. Preserve the exact authorized brief or blocker report before outbound processing. Require Idempotency-Key for these AI operations, with retry semantics in §22. A plan generation response contains a draft for inspection and explicit submission.
 
 Briefs and reports accept up to 16,000 characters and 19 distinct selected source IDs. The source response returns `data.source_version_id`, `project_id`, `kind` and exact `content`, including leading and trailing whitespace. The preserved source stays available to permitted planners after project archive. Planning actions on archived projects return `PROJECT_ARCHIVED`. The original input endpoint is limited to project briefs and blocker reports.

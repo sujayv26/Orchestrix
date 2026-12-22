@@ -5,6 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
+from app.evidence.schemas import EvidenceReference
 from app.llm.contracts import StructuredOutput
 from app.planning.context import OriginalText
 from app.plans.dependency_schemas import TaskLabel
@@ -135,6 +136,7 @@ class PlanningResult(BaseModel):
     reason: str | None = None
     assumptions: list[str] = Field(default_factory=list)
     missing_information: list[str] = Field(default_factory=list)
+    evidence: list[EvidenceReference] = Field(default_factory=list)
     schedule_assessment: Literal["not_assessed"] = "not_assessed"
 
 

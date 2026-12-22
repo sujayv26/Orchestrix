@@ -317,6 +317,8 @@ The offline fixture recognizes explicit task lists and common blocker wording. O
 
 The note API supports paste-only project notes, immutable versions, duplicate request handling, manager archival and metadata-only audit events. PostgreSQL keyword search ranks current note versions and returns exact original-text offsets. The focused retrieval and migration suite passed 35 tests, including fresh and previous-revision upgrades, data preservation and downgrade of the two indexes. Strict mypy passed for this increment.
 
+The offline planner now supplies bounded evidence to the mock, resolves citations from authorized results and rechecks their lifecycle when saving a draft. The focused planning and approval suite passed 57 tests, including stale and archived sources, forged references, prompt injection in source text, and a source update during generation.
+
 ### Optional extension: Semantic retrieval
 
 - [ ] Select approved embedding model.

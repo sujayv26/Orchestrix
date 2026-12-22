@@ -263,6 +263,10 @@ Render untrusted content safely. Do not insert raw HTML into the frontend withou
 
 ## 14. Document ingestion security
 
+Milestone 3.3 accepts Unicode project notes in bounded JSON requests. Existing project membership governs listing, searching and reading versions. Managers and contributors can add note versions. Only managers can archive. Evidence writes share the project lock with proposal review and record IDs and version numbers in the audit log. Authentication and CSRF protection apply to the same-origin workflow. Search terms and note bodies stay out of URL and operational logs. The note API never fetches external URLs or runs document content.
+
+The mock receives retrieved text only as data and has no mutation tools. The backend verifies citations against the authorized candidate versions and derives offsets from the originals. Authorized review and replay requests recheck evidence availability. Archived notes and their version metadata are withheld. A material change before approval requires a linked successor and fresh review. An archived required source blocks approval.
+
 - Support only approved file types.
 - Validate file content rather than relying on filename extensions.
 - Enforce file size limits.

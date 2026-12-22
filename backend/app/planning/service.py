@@ -15,7 +15,7 @@ from app.api.errors import APIError
 from app.llm.contracts import FailureCode, ProviderFailure
 from app.models import Project
 from app.planning import interpretation, provider
-from app.planning.context import PlanningContext, build_context, require_sources
+from app.planning.context import PlanningContext, build_context, require_sources, verify_retrieved
 from app.planning.models import PlanningAttempt
 from app.planning.schemas import (
     BlockerOutput,
@@ -217,7 +217,14 @@ def reserve(
             outcome = Outcome.model_validate(prior.outcome) if prior.outcome is not None else None
             if outcome is not None:
                 if outcome.result is not None:
-                    require_sources(db, project, options.source_version_ids)
+                    require_sources(
+                        db,
+                        project,
+                        [
+                            *options.source_version_ids,
+                            *(match.document_version_id for match in outcome.result.evidence),
+                        ],
+                    )
                 return outcome
             if prior.expires_at <= now:
                 return _expire(prior)
@@ -255,6 +262,7 @@ def reserve(
                 evidence_ids=options.source_version_ids,
                 blocker_note=version.content if kind == "blocker_report" else None,
                 task_id=options.task_id,
+                report=version.content,
             )
         except APIError as error:
             outcome = _failure(version.id, error)
@@ -309,7 +317,11 @@ def finish(
             if project.archived_at is not None:
                 raise APIError(409, "PROJECT_ARCHIVED")
             check_project_version(project, attempt.base_version)
-            require_sources(db, project, run.options.source_version_ids)
+            require_sources(db, project, run.context.evidence_ids)
+            verify_retrieved(db, project, run.context.evidence)
+            options = run.options.model_copy(
+                update={"source_version_ids": run.context.evidence_ids}
+            )
             result = PlanningResult(
                 status="analysis",
                 intent="project_plan" if run.kind == "project_brief" else "blocker_report",
@@ -318,11 +330,22 @@ def finish(
             )
             if isinstance(generated, BriefOutput) and run.kind == "project_brief":
                 draft = interpretation.interpret_brief(
-                    generated, run.raw, run.graph.data, run.options, result
+                    generated,
+                    run.raw,
+                    run.graph.data,
+                    options,
+                    result,
+                    retrieved=run.context.evidence,
                 )
             elif isinstance(generated, BlockerOutput) and run.kind == "blocker_report":
                 draft = interpretation.interpret_blocker(
-                    generated, run.raw, project.id, run.graph, run.options, result
+                    generated,
+                    run.raw,
+                    project.id,
+                    run.graph,
+                    options,
+                    result,
+                    retrieved=run.context.evidence,
                 )
             else:
                 raise APIError(422, "INVALID_AI_OUTPUT")
