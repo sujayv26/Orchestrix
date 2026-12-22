@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.3 — Evidence Management and Keyword Retrieval (REVIEW REQUIRED).
-- Application implementation: Phases 1 and 2 and Milestones 3.1 and 3.2 are complete. Milestone 3.3 is implemented and verified locally. Live OpenAI verification is pending separate owner approval.
+- Current milestone: Milestone 3.4 — Optional Semantic and Hybrid Retrieval (PENDING TECHNICAL APPROVAL).
+- Application implementation: Phases 1 and 2 and Milestones 3.1–3.3 are complete. Live OpenAI verification is pending separate owner approval.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -321,17 +321,21 @@ The offline planner now supplies bounded evidence to the mock, resolves citation
 
 The existing browser interface now supports adding, searching, inspecting, updating and archiving notes. In Chrome a contributor ingested and retrieved a note with exact offsets, submitted a mock draft citing version 1, and saved version 2. A manager's approval attempt left the official plan at version 1, marked the review stale and enabled a linked draft pinned to version 2. The complete local PostgreSQL suite passed 252 tests with 95% application line coverage. Ruff, strict mypy, locked dependencies, Alembic parity, JavaScript syntax and live liveness/readiness checks passed. [Keyword evidence demo](../README.md#keyword-evidence-demo)
 
-### Optional extension: Semantic retrieval
+Owner-approved [PR #12](https://github.com/sujayv26/Orchestrix/pull/12) passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50976777818) at `9768769`. Merge commit `5a20075edc9031f6aa9c122de7edb216ce7c9807` preserved all four feature commits. Local `main` fast-forwarded to the verified merge and [post-merge CI](https://github.com/sujayv26/Orchestrix/actions/runs/50979611031) passed. Milestone 3.3 is complete.
+
+### Milestone 3.4: Optional semantic and hybrid retrieval
 
 - [ ] Select approved embedding model.
 - [ ] Implement document chunking.
 - [ ] Configure pgvector.
 - [ ] Generate embeddings.
 - [ ] Implement semantic retrieval.
-- [ ] Establish retrieval evaluation baseline.
+- [x] Establish the keyword comparison baseline.
 - [ ] Evaluate hybrid retrieval if justified.
 
-Permission-filtered keyword retrieval in milestone 3.3 is the MVP baseline. Semantic retrieval, pgvector and hybrid search require separate extension approval.
+Permission-filtered keyword retrieval remains the MVP baseline. The owner authorized evaluation on `feat/semantic-retrieval`. Installation and implementation await approval of the proposed model, runtime, and database extension. Hybrid adoption depends on retrieval measurements. [Milestone 3.4 technical decision](RAG_DESIGN.md#28-milestone-34-technical-decision)
+
+The reproducible PostgreSQL benchmark covers 12 synthetic notes and 16 labelled queries. Keyword Recall@5 was 0.75 overall and 0.25 on paraphrases, with zero leakage across the project and workspace isolation probes. [Method and results](RAG_DESIGN.md#reproducible-comparison)
 
 ### Milestone 3.5: AI evaluation
 
@@ -618,7 +622,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the Milestone 3.3 pull request from `feat/evidence-retrieval` and its Backend CI results. Merging the pull request and starting a subsequent milestone require owner approval.
+Review Milestone 3.4's technical recommendation. After owner approval, validate the real model in a disposable environment before implementing semantic retrieval. Evaluate hybrid independently against the same corpus.
 
 ## 20. Completion and authorization rules
 

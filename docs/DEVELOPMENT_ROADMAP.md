@@ -205,7 +205,7 @@ Weeks 5–7.
 - Implement permission-filtered keyword search.
 - Preserve source identifiers and excerpts.
 
-### Optional extension — Semantic and hybrid retrieval
+### Milestone 3.4 — Optional semantic and hybrid retrieval
 
 - Implement document chunking.
 - Generate embeddings.
