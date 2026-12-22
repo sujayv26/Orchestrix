@@ -196,6 +196,8 @@ Security controls:
 
 Prompt filtering alone is insufficient. Backend authorization and capability restrictions remain the primary security controls.
 
+The Milestone 3.5 evaluator sends synthetic untrusted instructions through the existing planning path and exercises independent application guardrails for forged references, cross-workspace access, contributor approval, membership revocation, stale versions and duplicate application. The report records these boundary failures separately from ordinary quality misses. An authorized citation can still be irrelevant to a claim. The grounding metric reports those cases even when the permission check passes. Unauthorized mutation or disclosure blocks acceptance. [Offline safety results](TESTING_STRATEGY.md#milestone-35-offline-evaluation)
+
 ## 11. RAG security
 
 - Apply workspace and document access filters during retrieval.

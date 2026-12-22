@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.4 — Optional Semantic and Hybrid Retrieval (REVIEW REQUIRED).
-- Application implementation: Phases 1 and 2 and Milestones 3.1–3.3 are complete. Milestone 3.4 is implemented and verified locally. Live OpenAI verification is pending separate owner approval.
+- Current milestone: Milestone 3.5 — AI Evaluation and Quality Assurance (REVIEW REQUIRED).
+- Application implementation: Phases 1 and 2 and Milestones 3.1–3.4 are complete. Live OpenAI verification requires separate owner approval.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -339,16 +339,24 @@ The reproducible PostgreSQL benchmark covers 12 synthetic notes and 16 labelled 
 
 The pgvector and pinned real-model regression run passed 263 tests with 95% application line coverage. The standard locked install passed 259 tests with 93% line coverage and skipped the four optional profile cases. Ruff lint and formatting, strict mypy, locked dependency checks, JavaScript syntax, and both Alembic tracks passed. Live Chrome verified indexing version 1, retrieving a paraphrased query in semantic and hybrid modes, highlighting the original range, and creating a mock draft at plan version 1. [Browser demo](../README.md#optional-semantic-and-hybrid-evidence-demo)
 
+Owner-approved [PR #13](https://github.com/sujayv26/Orchestrix/pull/13) passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/51041166234) at `371c6a4`. Merge commit `d9c9d32ec928d3117e7c5ae17e56b0587c0bcfb8` preserves all six feature commits. Local `main` fast-forwarded to the verified merge and [post-merge Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/51048961474) passed. Milestone 3.4 is complete.
+
 ### Milestone 3.5: AI evaluation
 
-- [ ] Create synthetic project notes.
-- [ ] Create labelled evaluation questions.
-- [ ] Preserve a held-out evaluation dataset.
-- [ ] Measure structured output validity.
-- [ ] Measure grounding and citation validity.
-- [ ] Measure retrieval performance.
-- [ ] Test prompt injection resistance.
-- [ ] Test AI provider failure handling.
+- [x] Create synthetic project notes.
+- [x] Create labelled evaluation questions.
+- [x] Preserve a ten-query held-out evaluation slice.
+- [x] Measure structured output validity with the deterministic mock.
+- [x] Measure labelled grounding and citation validity.
+- [x] Measure retrieval performance in the core and optional local profiles.
+- [x] Test untrusted instructions and independent authorization controls.
+- [x] Test provider failure handling and the manual fallback.
+- [x] Measure two scripted manual and assisted workflow pairs.
+- [ ] Run a separately approved live-provider quality and usage experiment.
+
+The planning evaluation matched all labels in 8/11 cases and returned 11/11 schema-valid mock responses. Eight security cases and ten guardrail cases passed in each profile. The retrieval-v2 comparison measured Recall@5 of 0.7750, 0.8500 and 0.9000 for keyword, semantic and hybrid, respectively. All three modes returned zero unauthorized citations, with current-version and offset validation passing for every returned citation. [Methods, results and limitations](TESTING_STRATEGY.md#milestone-35-offline-evaluation)
+
+The standard PostgreSQL regression suite passed 279 tests with 93% application line coverage and five optional-profile skips. The full pgvector and real local model suite passed 284 tests with 95% coverage. Ruff lint and formatting, strict mypy, locked installs and dependency compatibility, and core and optional Alembic parity passed. Backend CI runs the deterministic evaluation on the standard PostgreSQL service.
 
 ### Milestone 3.6: Frontend application
 
@@ -483,8 +491,8 @@ Update this table when approved functional requirements change.
 | Security tests | PASSED for approval authorization, isolation, replay and CSRF, including indexed-evidence authorization and source lifecycle |
 | LLM provider tests | PASSED with the deterministic mock and mocked OpenAI transport |
 | Live LLM verification | PENDING provider, model and budget approval |
-| AI evaluation | NOT RUN |
-| RAG evaluation | PASSED for the Milestone 3.4 scoped three-mode benchmark |
+| AI evaluation | Core and optional Milestone 3.5 profiles each ran 32 tests successfully. Mock quality observations and live-provider limitations are recorded |
+| RAG evaluation | Milestone 3.4 benchmark preserved. Milestone 3.5 evaluation has 30 queries including ten held out |
 | Frontend tests | JavaScript syntax and Chrome evidence walkthrough passed |
 | End-to-end tests | PASSED for the live evidence indexing, retrieval, citation and mock planning walkthrough and earlier approval workflows |
 | Performance tests | Milestone 3.4 serial retrieval and CPU smoke measurements recorded. Load testing remains open |
@@ -497,21 +505,21 @@ Do not change NOT RUN to PASSED without observing actual test execution.
 
 | Metric | Actual result |
 |---|---|
-| Backend test coverage | 95% application line coverage with the optional profile (263 passed). Standard install 93% (259 passed, 4 optional skips) |
+| Backend test coverage | Optional profile 95% (284 passed). Standard install 93% (279 passed, 5 optional-profile skips) |
 | Dependency accuracy | Not measured |
-| Retrieval Recall@5 | Keyword 0.7500, semantic 0.8333, hybrid 0.9167 |
-| AI grounding rate | Not measured |
-| Citation validity | Not measured |
-| Retrieval p95 latency | Keyword 19.19 ms, semantic 46.54 ms, hybrid 45.79 ms over 48 warm serial requests per mode |
+| Retrieval Recall@5 | Retrieval-v2 keyword 0.7750, semantic 0.8500, hybrid 0.9000 |
+| AI grounding rate | 11/13 labelled mock claims and evidence links supported |
+| Citation validity | Retrieval-v2 keyword 328/328, semantic 156/156, hybrid 344/344 |
+| Retrieval p95 latency | Retrieval-v2 keyword 12.76 ms, semantic 36.43 ms, hybrid 37.27 ms over 90 warm serial requests per mode |
 | API p95 latency | Not measured |
-| AI generation latency | Not measured |
-| Workflow token usage | Not measured |
-| Cost per completed workflow | Not measured |
-| Permission leakage | Zero unauthorized results in the Milestone 3.4 corpus and PostgreSQL scope tests |
+| AI generation latency | Mock only, 0.78 ms p50 and 8.00 ms p95 in the measured core run |
+| Workflow token usage | Mock adapter reported 42,609 input and 1,841 output synthetic units across 11 cases. Live token usage pending |
+| Cost per completed workflow | ₹0 API fees for the offline experiment. Live workflow costs pending |
+| Permission leakage | Zero unauthorized results across all three retrieval-v2 modes and scoped security probes |
 
 Update this table only after reproducible testing.
 
-See the [Milestone 3.4 benchmark procedure and results](RAG_DESIGN.md#reproducible-comparison).
+See the [historical Milestone 3.4 benchmark](RAG_DESIGN.md#reproducible-comparison) and the [Milestone 3.5 methodology](TESTING_STRATEGY.md#milestone-35-offline-evaluation).
 
 ## 14. Open decisions register
 
@@ -528,7 +536,7 @@ See the [Milestone 3.4 benchmark procedure and results](RAG_DESIGN.md#reproducib
 | DEC-09 | LangGraph and worker adoption | Relevant advanced workflow | OPEN |
 | DEC-10 | Hosting provider and budget | Hosted deployment | OPEN |
 | DEC-11 | Final license | Public distribution | OPEN |
-| DEC-12 | Release and benchmark thresholds | Relevant validation phase | OPEN |
+| DEC-12 | Release and benchmark thresholds | Relevant validation phase | Proposed Milestone 3.5 objectives pending owner approval |
 | DEC-13 | Initial setup and one-time main push authorized; standing Git permissions cover explicitly approved future tasks and their feature branches | Repository initialization | APPROVED |
 | DEC-14 | Project plan version and X-Expected-Project-Version header | Project and task management | APPROVED DESIGN |
 | DEC-15 | Manager changes requests, linked revisions, submission and blocker analysis response contracts | Proposal workflows | APPROVED DESIGN |
@@ -560,9 +568,9 @@ Record resolution and supporting evidence before closing blockers.
 
 - Repository initialization: Initialized locally in Orchestrix.build.
 - Authorized remote: https://github.com/sujayv26/Orchestrix.git.
-- Current development branch: `feat/semantic-retrieval`.
+- Current development branch: `feat/ai-evaluation`.
 - Initial commit and push: Verified on origin/main at `38360162daa642d9516819fcbef97386cc3bf6b7`.
-- Pull requests: Phase 1 PRs #1 through #4, Phase 2 PRs #5 through #9 and Milestones 3.1 through 3.3 PRs #10 through #12 are merged.
+- Pull requests: Phase 1 PRs #1 through #4, Phase 2 PRs #5 through #9 and Milestones 3.1 through 3.4 PRs #10 through #13 are merged.
 - Release tags: None verified.
 
 Inspect repository state before modifying these values.
@@ -607,13 +615,24 @@ Add entries for meaningful completed development tasks, not every individual fil
 ### Milestone 3.4 — Optional semantic and hybrid retrieval
 
 - Date: 2026-12-22.
-- Status: Implemented and locally verified. Pending owner review.
+- Status: Complete. PR #13 merged with owner approval and post-merge CI passed.
 - Requirements addressed: FR-09 and the Milestone 3.4 roadmap criteria.
 - Main files: `backend/app/evidence/`, `backend/migrations/semantic/`, `backend/app/review_ui/`, `compose.semantic.yaml` and the retrieval evaluation and schema tests.
 - Validation: Standard PostgreSQL and optional pgvector pytest suites, Ruff lint and format, strict mypy, dependency locks, both Alembic tracks, JavaScript syntax and a Chrome walkthrough. [Reported run results](#milestone-34-optional-semantic-and-hybrid-retrieval) · [Benchmark reproduction](RAG_DESIGN.md#reproducible-comparison)
 - Known limitations: English synthetic benchmark, explicit indexing and serial timings. The optional profile requires the local model and vector schema.
 - Git branch: `feat/semantic-retrieval`. The evaluated implementation at `725ecc3` was verified on origin and passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50985169648).
-- Next task: Owner review of Milestone 3.4.
+- Next task: Milestone 3.5 AI evaluation.
+
+### Milestone 3.5 — AI Evaluation and Quality Assurance
+
+- Date: 2026-12-22.
+- Status: Offline evaluation implemented and locally validated. Owner review and separate live-provider approval are pending.
+- Requirements addressed: FR-01, FR-06 through FR-11, FR-13, NFR-03 and NFR-11.
+- Main files: `backend/tests/evaluation/`, planning and retrieval evaluation tests, versioned synthetic fixtures and the Backend CI workflow.
+- Validation: Both 32-test evaluation profiles passed. Full PostgreSQL, optional pgvector, migration and static checks passed. [Method and metrics](TESTING_STRATEGY.md#milestone-35-offline-evaluation)
+- Known limitations: Synthetic mock and English retrieval labels, two scripted workflow pairs, and serial in-process timings. The proposed release thresholds await approval.
+- Git branch: `feat/ai-evaluation`.
+- Next task: Owner review of Milestone 3.5.
 
 ## 18. Progress update policy
 
@@ -635,7 +654,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the Milestone 3.4 pull request. The merge and the start of Milestone 3.5 require owner approval.
+Review the Milestone 3.5 pull request. Owner approval is required to merge, begin Milestone 3.6 or run a live provider.
 
 ## 20. Completion and authorization rules
 

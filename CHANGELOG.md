@@ -8,6 +8,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ### Added
 
+- Added versioned offline planning and retrieval evaluations with scoped citation, safety and approval checks, JSON reporting and a deterministic CI profile.
 - Added opt-in CPU BGE embeddings, scoped pgvector search and hybrid ranking with keyword fallback.
 - Added an optional migration track for derived chunk vectors and a repeatable labelled retrieval comparison.
 - Added paste-in project notes with immutable versions, archive controls and a scoped audit trail.

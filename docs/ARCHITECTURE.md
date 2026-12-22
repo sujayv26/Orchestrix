@@ -288,6 +288,8 @@ The slack helper uses explicit durations with matching units. It computes `max(0
 
 The `app.planning` module owns interpretation, context construction and durable request outcomes. `app.plans` supplies the consistent graph snapshot and deterministic impact engine. `app.proposals` evaluates operations and persists a validated draft inside the planner's final transaction. The API and existing Jinja review pages provide the user entry points.
 
+Milestone 3.5 adds an offline evaluation entry point under `backend/tests/evaluation/`. It loads versioned expected outcomes, exercises the same FastAPI routes and database fixtures as integration tests, records mock responses before application validation and summarizes the scenario observations in JSON. The evaluator is invoked locally or in CI. Optional retrieval measurements reuse the existing pgvector profile and pinned local model. [Evaluation setup](../README.md#run-the-offline-ai-evaluation)
+
 The first short transaction authorizes the actor, reserves the key, saves the original document version and reads a bounded snapshot. After commit, the planner invokes the provider using detached typed data. A second transaction reauthorizes the actor, checks project and evidence versions, validates operations and saves the outcome with the draft. Both transactions acquire workspace and project locks in the existing order. Provider execution runs outside those transactions. An abandoned reservation expires after two minutes, rejects late publication and permits an explicit retry with a fresh key.
 
 ```mermaid
