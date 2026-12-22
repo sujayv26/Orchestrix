@@ -114,9 +114,9 @@ Identify conflicts, explain their consequences and request clarification when im
 
 ## 7. Current development restriction
 
-Phases 1 and 2 and Milestone 3.1 are complete. Phase 3, Milestone 3.2 — AI Planning Engine is the authorized development milestone.
+Phases 1 and 2 and Milestones 3.1 and 3.2 are complete. Phase 3, Milestone 3.3 — Evidence Management and Keyword Retrieval is the authorized development milestone.
 
-Work on `feat/ai-planning-engine` under the standing feature-branch authorization. Scope covers project briefs, blocker reports, authorized context, deterministic validation, proposal drafts, tests, and minimal review interface integration. Live model calls require owner approval of the provider, exact model, and usage budget. Merging Milestone 3.2 and starting Milestone 3.3 each require owner approval.
+Work on `feat/evidence-retrieval` under the standing feature-branch authorization. Scope covers versioned project notes, permission-filtered PostgreSQL keyword search, exact excerpts, mock planner integration, evidence lifecycle verification, and minimal browser controls. Live model calls require owner approval of the provider, exact model, and usage budget. Merging Milestone 3.3 and starting any subsequent milestone require separate owner approval.
 
 ## 8. Development phase control
 
