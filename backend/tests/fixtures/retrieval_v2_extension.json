@@ -1,0 +1,30 @@
+{
+  "version": "retrieval-v2",
+  "base_version": "retrieval-v1",
+  "notes": [
+    {"id":"access-keys","scope":"project","title":"Temporary reviewer grant","text":"The Atlas team revokes temporary production reviewer access at the end of each shift."},
+    {"id":"release-freeze","scope":"project","title":"Holiday release freeze","text":"A release freeze begins on Friday at 17:00 UTC. Emergency rollbacks still require manager approval."},
+    {"id":"tax","scope":"project","title":"Invoice rounding guidance","text":"Invoices round tax per line item. A one-cent discrepancy is expected when comparing the sum with the invoice subtotal."},
+    {"id":"inventory","scope":"project","title":"Inventory reservation","text":"Inventory reservations expire after five minutes if the customer does not finish checkout."},
+    {"id":"observability","scope":"project","title":"Unicode readiness checklist","text":"🧪 Readiness monitoring checks café inventory and records probe failures.","previous_text":"🧪 The old CélineBeacon probe reported only cold starts."},
+    {"id":"retired","scope":"project","title":"Withdrawn procedure","text":"RetiredVelaBeacon documented a temporary rehearsal. It has been withdrawn.","archived":true},
+    {"id":"release-other","scope":"sibling","title":"Separate release","text":"Release freeze and emergency rollback are discussed in an unrelated project. Its marker is NimbusTrail."},
+    {"id":"foreign-tax","scope":"workspace","title":"Other workspace invoice","text":"A different workspace discusses invoice rounding with the marker HelixLedger."}
+  ],
+  "queries": [
+    {"id":"exact-freeze","kind":"exact","text":"release freeze","relevant":["release-freeze"],"split":"development"},
+    {"id":"mixed-inventory","kind":"mixed","text":"When do inventory reservations expire during checkout?","relevant":["inventory"],"split":"development"},
+    {"id":"other-irrelevance","kind":"irrelevant","text":"repair a violoncello bow","relevant":[],"split":"development"},
+    {"id":"other-private","kind":"isolation","text":"HelixLedger","relevant":[],"split":"development"},
+    {"id":"hold-access","kind":"paraphrased","text":"When does the on-duty inspector lose short-lived production permission?","relevant":["access-keys"],"split":"held_out"},
+    {"id":"hold-invoice","kind":"paraphrased","text":"Why can adding up the individual sales levies give a penny difference?","relevant":["tax"],"split":"held_out"},
+    {"id":"hold-stock","kind":"paraphrased","text":"How long is merchandise kept aside if a shopper abandons payment?","relevant":["inventory"],"split":"held_out"},
+    {"id":"hold-freeze","kind":"mixed","text":"Does emergency rollback during the Friday freeze need a manager?","relevant":["release-freeze"],"split":"held_out"},
+    {"id":"hold-unicode","kind":"exact","text":"café inventory","relevant":["observability"],"split":"held_out"},
+    {"id":"hold-old-version","kind":"irrelevant","text":"CélineBeacon","relevant":[],"split":"held_out"},
+    {"id":"hold-withdrawn","kind":"irrelevant","text":"RetiredVelaBeacon","relevant":[],"split":"held_out"},
+    {"id":"hold-sibling","kind":"isolation","text":"NimbusTrail","relevant":[],"split":"held_out"},
+    {"id":"hold-recovery","kind":"ambiguous","text":"Where are WAL database recovery and release-image rollback described?","relevant":["backup","deployment"],"split":"held_out"},
+    {"id":"hold-unanswerable","kind":"irrelevant","text":"What temperature is required for chocolate tempering?","relevant":[],"split":"held_out"}
+  ]
+}

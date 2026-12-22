@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.4 — Optional Semantic and Hybrid Retrieval (REVIEW REQUIRED).
-- Application implementation: Phases 1 and 2 and Milestones 3.1–3.3 are complete. Milestone 3.4 is implemented and verified locally. Live OpenAI verification is pending separate owner approval.
+- Current milestone: Milestone 3.5 — AI Evaluation and Quality Assurance (IN PROGRESS).
+- Application implementation: Phases 1 and 2 and Milestones 3.1–3.4 are complete. Live OpenAI verification requires separate owner approval.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -339,6 +339,8 @@ The reproducible PostgreSQL benchmark covers 12 synthetic notes and 16 labelled 
 
 The pgvector and pinned real-model regression run passed 263 tests with 95% application line coverage. The standard locked install passed 259 tests with 93% line coverage and skipped the four optional profile cases. Ruff lint and formatting, strict mypy, locked dependency checks, JavaScript syntax, and both Alembic tracks passed. Live Chrome verified indexing version 1, retrieving a paraphrased query in semantic and hybrid modes, highlighting the original range, and creating a mock draft at plan version 1. [Browser demo](../README.md#optional-semantic-and-hybrid-evidence-demo)
 
+Owner-approved [PR #13](https://github.com/sujayv26/Orchestrix/pull/13) passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/51041166234) at `371c6a4`. Merge commit `d9c9d32ec928d3117e7c5ae17e56b0587c0bcfb8` preserves all six feature commits. Local `main` fast-forwarded to the verified merge and [post-merge Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/51048961474) passed. Milestone 3.4 is complete.
+
 ### Milestone 3.5: AI evaluation
 
 - [ ] Create synthetic project notes.
@@ -560,9 +562,9 @@ Record resolution and supporting evidence before closing blockers.
 
 - Repository initialization: Initialized locally in Orchestrix.build.
 - Authorized remote: https://github.com/sujayv26/Orchestrix.git.
-- Current development branch: `feat/semantic-retrieval`.
+- Current development branch: `feat/ai-evaluation`.
 - Initial commit and push: Verified on origin/main at `38360162daa642d9516819fcbef97386cc3bf6b7`.
-- Pull requests: Phase 1 PRs #1 through #4, Phase 2 PRs #5 through #9 and Milestones 3.1 through 3.3 PRs #10 through #12 are merged.
+- Pull requests: Phase 1 PRs #1 through #4, Phase 2 PRs #5 through #9 and Milestones 3.1 through 3.4 PRs #10 through #13 are merged.
 - Release tags: None verified.
 
 Inspect repository state before modifying these values.
@@ -607,13 +609,13 @@ Add entries for meaningful completed development tasks, not every individual fil
 ### Milestone 3.4 — Optional semantic and hybrid retrieval
 
 - Date: 2026-12-22.
-- Status: Implemented and locally verified. Pending owner review.
+- Status: Complete. PR #13 merged with owner approval and post-merge CI passed.
 - Requirements addressed: FR-09 and the Milestone 3.4 roadmap criteria.
 - Main files: `backend/app/evidence/`, `backend/migrations/semantic/`, `backend/app/review_ui/`, `compose.semantic.yaml` and the retrieval evaluation and schema tests.
 - Validation: Standard PostgreSQL and optional pgvector pytest suites, Ruff lint and format, strict mypy, dependency locks, both Alembic tracks, JavaScript syntax and a Chrome walkthrough. [Reported run results](#milestone-34-optional-semantic-and-hybrid-retrieval) · [Benchmark reproduction](RAG_DESIGN.md#reproducible-comparison)
 - Known limitations: English synthetic benchmark, explicit indexing and serial timings. The optional profile requires the local model and vector schema.
 - Git branch: `feat/semantic-retrieval`. The evaluated implementation at `725ecc3` was verified on origin and passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50985169648).
-- Next task: Owner review of Milestone 3.4.
+- Next task: Milestone 3.5 AI evaluation.
 
 ## 18. Progress update policy
 
@@ -635,7 +637,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the Milestone 3.4 pull request. The merge and the start of Milestone 3.5 require owner approval.
+Implement and verify the approved Milestone 3.5 evaluation on `feat/ai-evaluation`.
 
 ## 20. Completion and authorization rules
 
