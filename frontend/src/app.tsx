@@ -4,7 +4,9 @@ import { useEffect } from "react";
 import { Link, Route, Routes, useParams } from "react-router";
 import { ApplicationFrame } from "@/components/application-frame";
 import { Directory } from "@/components/directories";
+import { ProjectDashboard } from "@/components/project-dashboard";
 import { SignInForm } from "@/components/session-controls";
+import { TaskWorklist } from "@/components/task-worklist";
 import { CreateWorkspace, WorkspaceSettings } from "@/components/workspace-settings";
 import { Button } from "@/components/ui/controls";
 import { LoadingState, StateCard } from "@/components/ui/state";
@@ -235,6 +237,7 @@ function WorkspaceRoute({
   }
   return projectId ? (
     <ProjectRoute
+      key={projectId}
       session={session}
       workspace={query.data}
       projectId={projectId}
@@ -287,7 +290,8 @@ function ProjectRoute({
   section: ProjectSection;
 }) {
   const query = useQuery(projectOptions(session.id, workspace.id, projectId));
-  if (!query.isSuccess) {
+  const denied = query.error instanceof ApiError && [403, 404].includes(query.error.status ?? 0);
+  if (!query.data || denied) {
     return (
       <ApplicationFrame
         title={section.label}
@@ -305,6 +309,7 @@ function ProjectRoute({
     );
   }
   const project = query.data;
+  const scope = { actorId: session.id, project, role: workspace.role };
   return (
     <ApplicationFrame
       title={section.id === "overview" ? project.name : section.label}
@@ -315,18 +320,23 @@ function ProjectRoute({
       workspace={workspace}
       project={project}
     >
-      <ProjectEntry project={project} section={section} />
+      {query.isError && (
+        <div className="project-refresh-error" role="status">
+          Project metadata could not be refreshed. Showing the last confirmed values.
+        </div>
+      )}
+      {section.id === "overview" ? (
+        <ProjectDashboard scope={scope} />
+      ) : section.id === "tasks" ? (
+        <TaskWorklist scope={scope} />
+      ) : (
+        <ProjectEntry project={project} section={section} />
+      )}
     </ApplicationFrame>
   );
 }
 
 const entryCopy = {
-  overview: {
-    title: "Project review",
-    description: "Open the review app to work with tasks, evidence and proposals.",
-    cta: "Open project",
-    icon: FolderKanban,
-  },
   dependencies: {
     title: "Dependency review",
     description: "Inspect the dependency list and task impact in the review app.",
@@ -342,7 +352,13 @@ const entryCopy = {
   },
 } as const;
 
-function ProjectEntry({ project, section }: { project: Project; section: ProjectSection }) {
+function ProjectEntry({
+  project,
+  section,
+}: {
+  project: Project;
+  section: Extract<ProjectSection, { id: "dependencies" | "planning" }>;
+}) {
   const { title, description, cta, icon } = entryCopy[section.id];
   return (
     <StateCard icon={icon} title={title} description={description}>

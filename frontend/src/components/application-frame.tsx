@@ -33,7 +33,15 @@ interface FrameProps extends Scope {
   children: ReactNode;
 }
 
-function Navigation({ workspace, modal = false }: { workspace?: Workspace; modal?: boolean }) {
+function Navigation({
+  workspace,
+  project,
+  modal = false,
+}: {
+  workspace?: Workspace;
+  project?: Project;
+  modal?: boolean;
+}) {
   const item = (node: React.ReactElement) => (modal ? <CloseDialog>{node}</CloseDialog> : node);
 
   return (
@@ -47,7 +55,7 @@ function Navigation({ workspace, modal = false }: { workspace?: Workspace; modal
         )}
         {workspace &&
           item(
-            <NavLink end to={workspacePath(workspace.id)} className="rail-link">
+            <NavLink end={!project} to={workspacePath(workspace.id)} className="rail-link">
               <FolderKanban size={16} aria-hidden="true" /> <span>{workspace.name}</span>
             </NavLink>,
           )}
@@ -171,7 +179,7 @@ export function ApplicationFrame({
                 </Button>
               }
             >
-              <Navigation workspace={scope.workspace} modal />
+              <Navigation workspace={scope.workspace} project={scope.project} modal />
             </Dialog>
             <Link className="wordmark" to="/" aria-label="Orchestrix workspaces">
               Orchestrix
@@ -212,7 +220,7 @@ export function ApplicationFrame({
         </div>
         <div className="shell-layout">
           <aside className="workspace-rail surface" aria-label="Workspace sidebar">
-            <Navigation workspace={scope.workspace} />
+            <Navigation workspace={scope.workspace} project={scope.project} />
           </aside>
           <main
             className="workspace-content"

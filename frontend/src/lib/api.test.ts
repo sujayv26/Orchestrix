@@ -19,6 +19,8 @@ const project = {
   name: "Fixture project",
   description: null,
   version: 4,
+  status: "active",
+  updated_at: "2026-12-25T12:00:00Z",
 };
 
 function json(value: unknown) {
@@ -69,7 +71,15 @@ describe("API reads", () => {
     await expect(readProjects(workspaceId, "a /?=", new AbortController().signal)).resolves.toEqual(
       {
         items: [
-          { id: projectId, workspaceId, name: "Fixture project", description: null, version: 4 },
+          {
+            id: projectId,
+            workspaceId,
+            name: "Fixture project",
+            description: null,
+            version: 4,
+            status: "active",
+            updatedAt: project.updated_at,
+          },
         ],
         next: "cursor",
       },

@@ -22,7 +22,12 @@ export interface Project {
   name: string;
   description: string | null;
   version: number | null;
+  status: ProjectStatus;
+  updatedAt: string;
 }
+
+const projectStatuses = ["planned", "active", "on_hold", "completed", "archived"] as const;
+export type ProjectStatus = (typeof projectStatuses)[number];
 
 export interface Page<T> {
   items: T[];
@@ -97,22 +102,32 @@ function decodeWorkspace(value: unknown): Workspace {
 
 function decodeProject(value: unknown, workspaceId: string): Project {
   const response = object(value);
-  if (
-    response.workspace_id !== workspaceId ||
-    typeof response.version !== "number" ||
-    !Number.isInteger(response.version) ||
-    response.version < 1
-  ) {
-    return invalid();
-  }
+  if (response.workspace_id !== workspaceId) return invalid();
   return {
     id: id(response.id),
     workspaceId,
     name: name(response.name),
     description: description(response.description),
-    // JSON integers beyond the safe range cannot be displayed as an exact plan version.
-    version: Number.isSafeInteger(response.version) ? response.version : null,
+    version: planVersion(response.version),
+    status: enumValue(response.status, projectStatuses),
+    updatedAt: timestamp(response.updated_at),
   };
+}
+
+function planVersion(value: unknown) {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < 1) return invalid();
+  // An integer outside the safe range cannot be used as an exact write precondition.
+  return Number.isSafeInteger(value) ? value : null;
+}
+
+function enumValue<T extends string>(value: unknown, options: readonly T[]): T {
+  const match = options.find((option) => option === value);
+  return match ?? invalid();
+}
+
+function timestamp(value: unknown) {
+  if (typeof value !== "string" || !Number.isFinite(Date.parse(value))) return invalid();
+  return value;
 }
 
 async function read<T>(
@@ -209,6 +224,10 @@ export function actionError(error: unknown) {
       LAST_WORKSPACE_ADMIN: "The workspace needs at least one active administrator.",
       ADMIN_REQUIRES_MANAGER: "Administrator access requires the manager role.",
       MEMBERSHIP_EXISTS: "This user already belongs to the workspace.",
+      INELIGIBLE_ASSIGNEE:
+        "This person is no longer eligible. Select another assignee or leave the task unassigned.",
+      INVALID_TASK_DATES: "The due time must be at or after the start time.",
+      PROJECT_ARCHIVED: "This project was archived. Its tasks can no longer be edited.",
     };
     if (error.code && Object.hasOwn(messages, error.code)) return messages[error.code]!;
     if (error.status === 401) return "Sign in again to continue.";
@@ -371,3 +390,18 @@ export function readProject(workspaceId: string, projectId: string, signal: Abor
     signal,
   );
 }
+
+export {
+  read as apiRead,
+  write as apiWrite,
+  decodeEmpty,
+  description,
+  enumValue,
+  id,
+  invalid,
+  list,
+  name,
+  object,
+  planVersion,
+  timestamp,
+};

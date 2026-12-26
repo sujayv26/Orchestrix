@@ -6,6 +6,14 @@ Use a project masthead, a workspace sidebar, a main reading column, and a contex
 
 Use the server's session and resource reads. Distinguish checking, signed out, expired, unavailable and signed-in states. Clear scoped query data on session loss and account change, and clear the old project scope on workspace change. A selected resource gives context only after an authorized response. Use the native sign-in form to resume the current location on expiration. Show workspace settings and membership actions only for a confirmed administrator. Keep the review app available through the workspace navigation.
 
+## Project overview and tasks
+
+The overview uses the authorized project dashboard for unarchived task counts. Pair the distribution bar with linked status labels and counts. Show recently added tasks, up to three proposals awaiting review for managers and contributors, and recent audit activity for managers. Use the existing review app for proposal actions.
+
+The task table uses server search, filters, sorting and cursor pagination. On narrow screens, show the task title and status in the table and keep priority, assignee and schedule in the inspection drawer. Use text and icons for statuses. On opening and closing a drawer, move focus inside and return it to the initiating task, or the work list heading when the task row is unavailable. Respect reduced motion.
+
+Lock the expected plan version to the editor's starting snapshot. If a version conflict occurs, retain the draft and block another write until the user refreshes. Show the newer committed fields, keep edits, and require explicit save or archive confirmation. Use the task-writer assignee lookup for selection. A viewer sees whether a task is assigned without querying member names.
+
 ## Later workflow behavior
 
 - Show committed task status separately from potential downstream risk and separately from user-reported delay. The graph and equivalent text path use the same server result. Display when scheduling was not assessed.

@@ -18,3 +18,9 @@ Verify equivalent graph/list navigation, before/after proposal labels and eviden
 The desktop shell follows the approved masthead and three-column hierarchy. Tablet retains the left rail and moves the contextual pane to a sheet. At 390 px, the project tabs stay in the masthead and navigation and context open in separate keyboard-operable sheets. The content links to the real review application while proposal comparison and the evidence inspector await their authorized increments.
 
 Playwright used a real FastAPI session and synthetic resources in disposable PostgreSQL. Verified 1440, 834, 390 and 320 px widths; both variable fonts; paper and graphite; visible focus; Escape and focus return; and an immediate drawer under reduced motion. The shell hid scoped content after server-side logout. Screenshots are stored locally in `frontend/test-results/milestone-3.6-b/`.
+
+## Milestone 3.6-C observed checks
+
+Inspected the Chromium captures in `frontend/test-results/milestone-3.6-c/`. The desktop paper overview at 1440 px keeps the approved masthead, workspace sidebar, reading column and context panel. The tablet graphite table at 834 px moves context to a sheet and retains the task columns. The 390 px paper overview follows the saved Concept B project and work-list hierarchy, with live task counts and the authorized review preview. The 390 px drawer shows the selected task's committed fields and permitted edit action. A separate 320 px check confirmed no page overflow.
+
+The live browser fixture seeded synthetic workspace, project, task and proposal data in disposable PostgreSQL through FastAPI. Keyboard coverage included opening a task, Escape, focus return and reduced-motion drawer behavior. Saved 3.6-A design renders supplied the comparison because the Figma MCP account had reached its call limit.

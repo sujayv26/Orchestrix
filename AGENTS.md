@@ -114,9 +114,9 @@ Identify conflicts, explain their consequences and request clarification when im
 
 ## 7. Current development restriction
 
-Phases 1 and 2 and the approved offline scope of Milestones 3.1–3.5 are complete. Milestone 3.6-A approved Concept B — Intelligence Workspace. Milestone 3.6-B authorizes the frontend foundation, design system, and responsive application shell on `feat/frontend-application`.
+Phases 1 and 2 and the approved offline scope of Milestones 3.1–3.5 are complete. Milestone 3.6-A approved Concept B — Intelligence Workspace and 3.6-B implemented its responsive shell. Milestone 3.6-C authorizes native sessions, workspace administration, a live project dashboard and task management on `feat/frontend-application`.
 
-Keyword retrieval and the mock planner remain the defaults. Live LLM execution, merging the feature branch, full authentication and workspace management, project workflows, and later frontend increments require separate owner approval.
+Keyword retrieval and the mock planner remain the defaults. Live LLM execution, merging the feature branch and Milestone 3.6-D or later require separate owner approval.
 
 ## 8. Development phase control
 

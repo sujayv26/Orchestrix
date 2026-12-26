@@ -8,7 +8,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** The approved offline scope of Milestone 3.5 is complete. Milestone 3.6-B adds the approved [Intelligence Workspace shell](docs/FRONTEND_DESIGN_SYSTEM.md) and [frontend implementation foundation](docs/FRONTEND_IMPLEMENTATION_PLAN.md). [Evaluation results](docs/TESTING_STRATEGY.md#milestone-35-offline-evaluation)
+**Current stage** Milestone 3.6-C adds native sessions, workspace administration, a live project overview and task management to the approved Intelligence Workspace. [Frontend implementation plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md)
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
@@ -326,6 +326,8 @@ npm.cmd run dev
 ```
 
 Open `http://127.0.0.1:5173` and sign in with an existing Orchestrix account. Select a workspace and project. Workspace administrators can manage settings, roles and administrator grants. Adding a member requires the existing user's account UUID. The existing review app is available at `/app`. `ORCHESTRIX_API_TARGET` in `frontend/.env.local` overrides the default proxy target `http://127.0.0.1:8000`; `/api/v1` and `/app` share the browser origin.
+
+Open **Tasks** to search, filter and inspect committed work. Managers and contributors can create, assign, edit and archive tasks. When another person changes the plan during an edit, choose **Refresh latest version**, review the changed committed fields, then save again. The editor keeps your changes and incorporates newer values for the fields you left untouched.
 
 Run `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd test`, and `npm.cmd run build` from `frontend` to verify the application. See the [visual QA checklist](docs/VISUAL_QA_CHECKLIST.md) for the browser acceptance checks.
 

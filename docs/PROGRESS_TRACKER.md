@@ -6,7 +6,7 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.6-C — Interactive Dashboard and Project Management.
+- Current milestone: Milestone 3.6-C — Interactive Dashboard and Project Management, complete within its approved scope.
 - Application implementation: Phases 1 and 2 and Milestones 3.1–3.5 are complete within their approved scope. Live OpenAI verification requires separate owner approval.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
@@ -368,8 +368,8 @@ The owner approved Concept B — Intelligence Workspace in Milestone 3.6-A and a
 - [x] Implement application shell.
 - [x] Implement authentication interface.
 - [x] Implement workspace selection.
-- [ ] Implement project dashboard.
-- [ ] Implement task management screens.
+- [x] Implement project dashboard.
+- [x] Implement task management screens.
 - [ ] Implement dependency visualization.
 - [ ] Implement project planner.
 - [ ] Implement blocker reporting.
@@ -385,7 +385,7 @@ The owner approved Concept B — Intelligence Workspace in Milestone 3.6-A and a
 
 1. Set up the approved React, TypeScript, Vite and Tailwind frontend with React Router, TanStack Query and a same-origin API proxy. Keep the existing `/app` review interface available during development.
 2. Connect session and CSRF handling, workspace selection, and administrator controls. Separate workspace role from the administrator grant and clear scoped client caches on logout or workspace changes.
-3. Connect the committed project dashboard, filtered task management and versioned writes. Confirm how users with task-write permission can discover eligible assignees. The existing workspace member list requires an administrator grant.
+3. Connect the committed project dashboard, filtered task management and versioned writes. Use the project-scoped eligible-assignee lookup for task writers and retain administrator authorization on membership lists.
 4. Visualize the server graph and impact results with React Flow and an accessible textual alternative. Keep potential risk distinct from official task status.
 5. Connect versioned evidence, project briefs, blocker clarification, saved-input retry and manual draft creation. Preserve exact source versions and original text offsets.
 6. Build proposal review and manager audit. Require explicit confirmation and the reviewed project version for approval. Handle stale proposals and unavailable evidence through the existing review lifecycle.
@@ -402,6 +402,10 @@ The owner approved 3.6-B and authorized 3.6-C. C1 adds native sign-in and logout
 C1 verification covered 12 frontend tests, production build, lint, formatting and TypeScript checks. Four Chromium journeys passed, including one against FastAPI and disposable PostgreSQL for native login, workspace creation and settings, final-administrator protection, expiration recovery and logout.
 
 C2 adds a project-scoped eligible-assignee API using the existing task-write permission and assignment criteria. Only active manager and contributor IDs and display names are returned. The backend regression suite passed 280 tests with 5 optional semantic skips and 93% application line coverage on disposable PostgreSQL. Ruff lint and formatting and mypy passed.
+
+C2 completes the native dashboard and tasks. The dashboard shows committed task counts, recently added tasks, a limited pending proposal preview where authorized, and manager-only recent activity. Task workflows use server filters and cursor pagination, provide an accessible inspection drawer, and support versioned create, edit, status, assignment and archival actions. Conflicts retain the draft, show the latest values and require a deliberate retry.
+
+Frontend lint, formatting, TypeScript, 16 Vitest tests and the production build passed. Six Playwright journeys passed, including live FastAPI and PostgreSQL checks for workspace administration, manager/contributor/viewer permissions, task reads and writes, assignee isolation and cross-user version-conflict recovery. The browser suite also covered validation and network failures, both themes, keyboard focus and reduced motion. Captures at 1440, 834 and 390 px were inspected against the saved approved design renders, with a separate 320 px overflow check. [Visual QA](VISUAL_QA_CHECKLIST.md#milestone-36-c-observed-checks)
 
 Completion gate: The complete MVP user workflow functions securely, including AI interpretation, deterministic impact analysis, evidence and human approval.
 
@@ -682,7 +686,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Complete the Milestone 3.6-C dashboard and task workflows after C1 verification and push. Later workflow increments and a live-provider experiment require separate owner approval.
+Milestone 3.6-C is complete on `feat/frontend-application`. Milestone 3.6-D, merging the branch and any live-provider experiment require separate owner approval.
 
 ## 20. Completion and authorization rules
 

@@ -96,6 +96,19 @@ export function workspaceOptions(actor: string, workspaceId: string) {
       try {
         const workspace = await readWorkspace(workspaceId, signal);
         if (!workspace.isAdmin) client.removeQueries({ queryKey: [...queryKey, "members"] });
+        if (workspace.role !== "manager") {
+          client.removeQueries({
+            queryKey: [...queryKey, "projects"],
+            predicate: (query) => {
+              const resource = query.queryKey[queryKey.length + 2];
+              return (
+                resource === "recent-activity" ||
+                (workspace.role === "viewer" &&
+                  (resource === "pending-proposals" || resource === "eligible-assignees"))
+              );
+            },
+          });
+        }
         return workspace;
       } catch (error) {
         if (error instanceof ApiError && (error.status === 403 || error.status === 404)) {

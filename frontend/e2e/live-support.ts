@@ -1,7 +1,7 @@
 import { expect, type APIRequestContext, type Page } from "@playwright/test";
 
 export const live = process.env.ORCHESTRIX_E2E_LIVE === "1";
-const origin = "http://127.0.0.1:5178";
+export const liveOrigin = "http://127.0.0.1:5178";
 
 export async function apiWrite(
   request: APIRequestContext,
@@ -16,7 +16,7 @@ export async function apiWrite(
   return request.fetch("/api/v1" + path, {
     method,
     data,
-    headers: { Origin: origin, "X-CSRF-Token": token, ...headers },
+    headers: { Origin: liveOrigin, "X-CSRF-Token": token, ...headers },
   });
 }
 

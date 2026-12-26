@@ -12,21 +12,28 @@ export function Dialog({
   children,
   open,
   onOpenChange,
+  onCloseAutoFocus,
+  className,
 }: {
-  trigger: ReactElement;
+  trigger?: ReactElement;
   title: string;
   description: string;
   placement?: "center" | "left" | "right";
   children: ReactNode;
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
+  onCloseAutoFocus?: (event: Event) => void;
+  className?: string;
 }) {
   return (
     <Primitive.Root open={open} onOpenChange={onOpenChange}>
-      <Primitive.Trigger asChild>{trigger}</Primitive.Trigger>
+      {trigger && <Primitive.Trigger asChild>{trigger}</Primitive.Trigger>}
       <Primitive.Portal>
         <Primitive.Overlay className="dialog-overlay" />
-        <Primitive.Content className={cn("dialog-surface", "dialog-" + placement)}>
+        <Primitive.Content
+          className={cn("dialog-surface", "dialog-" + placement, className)}
+          onCloseAutoFocus={onCloseAutoFocus}
+        >
           <div className="dialog-heading">
             <div>
               <Primitive.Title className="dialog-title">{title}</Primitive.Title>

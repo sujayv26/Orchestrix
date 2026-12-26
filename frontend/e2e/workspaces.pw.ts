@@ -70,6 +70,8 @@ async function fixture(page: Page, signedIn = false) {
               name: `${workspace.name} project`,
               description: null,
               version: 1,
+              status: "active",
+              updated_at: "2026-12-25T12:00:00Z",
             },
           ],
           meta: { next_cursor: null },
