@@ -24,3 +24,7 @@ Playwright used a real FastAPI session and synthetic resources in disposable Pos
 Inspected the Chromium captures in `frontend/test-results/milestone-3.6-c/`. The desktop paper overview at 1440 px keeps the approved masthead, workspace sidebar, reading column and context panel. The tablet graphite table at 834 px moves context to a sheet and retains the task columns. The 390 px paper overview follows the saved Concept B project and work-list hierarchy, with live task counts and the authorized review preview. The 390 px drawer shows the selected task's committed fields and permitted edit action. A separate 320 px check confirmed no page overflow.
 
 The live browser fixture seeded synthetic workspace, project, task and proposal data in disposable PostgreSQL through FastAPI. Keyboard coverage included opening a task, Escape, focus return and reduced-motion drawer behavior. Saved 3.6-A design renders supplied the comparison because the Figma MCP account had reached its call limit.
+
+## Milestone 3.6-D1 observed checks
+
+Inspected the dependency explorer at 1440, 834 and 390 px in `frontend/test-results/milestone-3.6-d/dependencies/`. The Systems Observatory reference informed the dotted graph canvas, directed paths and inspector. Tablet and mobile stack the inspector below the graph with a jump link, and mobile uses a vertical layout. The Chromium fixture confirmed graph selection, exact path text and reduced-motion behavior.

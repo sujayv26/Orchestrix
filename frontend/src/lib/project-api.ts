@@ -76,7 +76,7 @@ export interface Assignee {
 
 export type TaskCounts = Record<TaskStatus, number> & { total_active_tasks: number };
 
-function count(value: unknown) {
+export function count(value: unknown) {
   if (typeof value !== "number" || !Number.isSafeInteger(value) || value < 0) return invalid();
   return value;
 }
@@ -85,7 +85,7 @@ function nullableDate(value: unknown) {
   return value === null ? null : timestamp(value);
 }
 
-function projectEndpoint(projectId: string, child: string) {
+export function projectEndpoint(projectId: string, child: string) {
   return "/projects/" + id(projectId) + "/" + child;
 }
 
@@ -115,7 +115,7 @@ function decodeTaskResult(value: unknown, workspaceId: string, projectId: string
   return { task, version: planVersion(object(response.meta).project_version) };
 }
 
-function decodePage<T>(value: unknown, decode: (value: unknown) => T): Page<T> {
+export function decodePage<T>(value: unknown, decode: (value: unknown) => T): Page<T> {
   const response = object(value);
   const next = object(response.meta).next_cursor;
   if (next !== null && (typeof next !== "string" || !next)) return invalid();

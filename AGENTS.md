@@ -116,7 +116,7 @@ Identify conflicts, explain their consequences and request clarification when im
 
 Phases 1 and 2 and the approved offline scope of Milestones 3.1–3.5 are complete. Milestone 3.6-A approved Concept B — Intelligence Workspace and 3.6-B implemented its responsive shell. Milestone 3.6-C authorizes native sessions, workspace administration, a live project dashboard and task management on `feat/frontend-application`.
 
-Keyword retrieval and the mock planner remain the defaults. Live LLM execution, merging the feature branch and Milestone 3.6-D or later require separate owner approval.
+Milestone 3.6-D authorizes the dependency explorer, evidence workspace and AI planning studio in that order. Validate and push each increment before starting the next. Keyword retrieval and the mock planner remain the defaults. Milestone 3.6-E, live LLM execution, merging and deployment require separate owner approval.
 
 ## 8. Development phase control
 

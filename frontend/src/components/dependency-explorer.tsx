@@ -1,0 +1,610 @@
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, GitMerge, Plus } from "lucide-react";
+import { lazy, Suspense, useCallback, useState, type FormEvent } from "react";
+import { Link, useSearchParams } from "react-router";
+import { ApiError, isResourceId } from "@/lib/api";
+import {
+  createDependency,
+  readDependencies,
+  readGraph,
+  readTaskImpact,
+  removeDependency,
+  type AffectedTask,
+  type Dependency,
+  type GraphTask,
+  type TaskImpact,
+} from "@/lib/dependency-api";
+import { canvasGraph, compactCanvas } from "@/lib/dependency-layout";
+import {
+  canWriteTasks,
+  projectKey,
+  refreshProjectData,
+  type ProjectScope,
+} from "@/lib/project-queries";
+import { projectPath } from "@/lib/routes";
+import { useAction } from "@/lib/use-action";
+import { TaskStatusBadge } from "./project-status";
+import { Button } from "./ui/controls";
+import { CloseDialog, Dialog } from "./ui/dialog";
+import { ActionFeedback, LoadingState, StateCard } from "./ui/state";
+
+const DependencyCanvas = lazy(() => import("./dependency-canvas"));
+
+export function DependencyExplorer({ scope }: { scope: ProjectScope }) {
+  const { project } = scope;
+  const [params, setParams] = useSearchParams();
+  const task = params.get("task");
+  const selected = isResourceId(task) ? task.toLowerCase() : "";
+  const [textView, setTextView] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [highlight, setHighlight] = useState<{ source: string; target: string }>();
+  const editable = canWriteTasks(scope.role) && project.status !== "archived";
+  const graph = useQuery({
+    queryKey: [...projectKey(scope), "graph"],
+    queryFn: ({ signal }) => readGraph(project.id, signal),
+  });
+  const graphData = graph.isSuccess ? graph.data : undefined;
+  const impact = useQuery({
+    queryKey: [...projectKey(scope), "impact", selected],
+    queryFn: ({ signal }) => readTaskImpact(project.id, selected, signal),
+    enabled: Boolean(selected) && project.status !== "archived",
+  });
+  const mismatch = Boolean(graphData && impact.data && graphData.version !== impact.data.version);
+  const result = impact.isSuccess && !mismatch ? impact.data : undefined;
+  const currentTask = result?.startingTask ?? graphData?.nodes.find((node) => node.id === selected);
+  const focused = graphData && compactCanvas(graphData);
+  const showText = textView || graph.isError;
+  const select = useCallback(
+    (taskId: string) => {
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          if (taskId) next.set("task", taskId);
+          else next.delete("task");
+          return next;
+        },
+        { replace: true, preventScrollReset: true },
+      );
+    },
+    [setParams],
+  );
+
+  return (
+    <div className="intelligence-grid">
+      <div className="project-flow">
+        <section className="surface directory" aria-labelledby="dependency-title">
+          <div className="directory-heading">
+            <h2 id="dependency-title">Dependency explorer</h2>
+            {editable && graphData && graphData.nodes.length > 1 && graphData.version !== null && (
+              <DependencyEdit
+                scope={scope}
+                tasks={graphData.nodes}
+                version={graphData.version}
+                source={selected}
+              />
+            )}
+          </div>
+          <div className="dependency-toolbar">
+            <div className="dependency-segments" aria-label="Dependency view">
+              <Button
+                variant="ghost"
+                aria-pressed={!showText}
+                disabled={graph.isError}
+                onClick={() => setTextView(false)}
+              >
+                Graph
+              </Button>
+              <Button variant="ghost" aria-pressed={showText} onClick={() => setTextView(true)}>
+                Relationships
+              </Button>
+            </div>
+            {!!graphData?.nodes.length && (
+              <label className="dependency-select">
+                <span>Inspect task</span>
+                <select
+                  className="input"
+                  value={currentTask?.id ?? ""}
+                  onChange={(event) => select(event.target.value)}
+                >
+                  <option value="">Select a task</option>
+                  {graphData.nodes.map((node) => (
+                    <option key={node.id} value={node.id}>
+                      {node.title}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
+          </div>
+          {project.status === "archived" && (
+            <p className="dependency-note">Archived project · read-only dependency snapshot</p>
+          )}
+          {currentTask && (
+            <div className="dependency-jump">
+              <a className="text-action" href="#impact-title">
+                View task impact <ArrowRight size={14} aria-hidden="true" />
+              </a>
+            </div>
+          )}
+          {graph.isError && (
+            <div className="dependency-note workflow-stack">
+              <ActionFeedback
+                error={
+                  graph.error instanceof ApiError && graph.error.code === "GRAPH_TOO_LARGE"
+                    ? "The project exceeds the graph limit. Browse its stored relationships below."
+                    : "The dependency graph could not load."
+                }
+              />
+              <Button variant="secondary" onClick={() => void graph.refetch()}>
+                Retry graph
+              </Button>
+            </div>
+          )}
+          {notice && (
+            <div className="dependency-note">
+              <ActionFeedback success={notice} />
+            </div>
+          )}
+          {showText ? (
+            <Relationships
+              scope={scope}
+              tasks={graphData?.nodes ?? []}
+              editable={editable}
+              onSelect={select}
+              onRemove={() => setNotice("Dependency removed.")}
+            />
+          ) : graph.isPending ? (
+            <LoadingState label="Loading dependency graph…" />
+          ) : !graphData?.nodes.length ? (
+            <StateCard
+              icon={GitMerge}
+              title="No active tasks"
+              description="Add an active task to start exploring dependencies."
+            />
+          ) : focused && !currentTask ? (
+            <StateCard
+              icon={GitMerge}
+              title="Select a task to focus the graph"
+              description="This project has a large graph. Select a task to see nearby relationships, or browse the complete text list."
+            />
+          ) : (
+            <>
+              <Suspense fallback={<LoadingState label="Opening graph canvas…" />}>
+                <DependencyCanvas
+                  graph={canvasGraph(graphData, selected, result)}
+                  selected={selected}
+                  impact={result}
+                  selectedPath={highlight?.source === selected ? highlight.target : undefined}
+                  onSelect={select}
+                />
+              </Suspense>
+              <p className="dependency-note">
+                {focused
+                  ? "Focused graph view. Relationships includes the complete stored list."
+                  : graphData.edges.length
+                    ? "Arrows point from prerequisite to dependent."
+                    : "The active tasks have no dependencies."}
+              </p>
+            </>
+          )}
+        </section>
+      </div>
+      <section
+        className="surface workflow-panel dependency-inspector"
+        aria-labelledby="impact-title"
+      >
+        <h2 id="impact-title" tabIndex={-1}>
+          Task impact
+        </h2>
+        {currentTask && (
+          <div className="workflow-stack">
+            <h3>{currentTask.title}</h3>
+            <div>
+              <TaskStatusBadge status={currentTask.status} />
+            </div>
+          </div>
+        )}
+        {project.status === "archived" ? (
+          <p className="workflow-muted">Task impact is unavailable for archived projects.</p>
+        ) : !selected ? (
+          <p className="workflow-muted">Select a task to inspect its downstream relationships.</p>
+        ) : mismatch || impact.isError ? (
+          <>
+            <ActionFeedback
+              error={
+                mismatch
+                  ? "The graph and impact result are from different plan versions."
+                  : impact.error instanceof ApiError && impact.error.code === "IMPACT_TOO_LARGE"
+                    ? "This task has too many explanation paths. Explore a nearer dependent task or browse Relationships."
+                    : "Impact is unavailable for this task."
+              }
+            />
+            <Button
+              variant="secondary"
+              onClick={() => {
+                void graph.refetch();
+                void impact.refetch();
+              }}
+            >
+              Refresh impact
+            </Button>
+          </>
+        ) : result ? (
+          <ImpactList
+            key={selected + "/" + result.version}
+            result={result}
+            onHighlight={(target) =>
+              setHighlight(target ? { source: selected, target } : undefined)
+            }
+          />
+        ) : (
+          <LoadingState label="Loading task impact…" />
+        )}
+      </section>
+    </div>
+  );
+}
+
+function ImpactList({
+  result,
+  onHighlight,
+}: {
+  result: TaskImpact;
+  onHighlight: (id: string) => void;
+}) {
+  const [open, setOpen] = useState("");
+  const [limit, setLimit] = useState(10);
+  const [pathLimit, setPathLimit] = useState(35);
+  function toggle(task: AffectedTask) {
+    const target = open === task.id ? "" : task.id;
+    setOpen(target);
+    onHighlight(target);
+    setPathLimit(35);
+  }
+  return (
+    <div className="workflow-stack">
+      <div className="dependency-counts">
+        <span>
+          <strong>{result.downstream}</strong> downstream
+        </span>
+        <span>
+          <strong>{result.potential}</strong> potentially affected
+        </span>
+      </div>
+      <p className="workflow-muted">Schedule not assessed.</p>
+      {result.affected.length ? (
+        <ul className="impact-list">
+          {result.affected.slice(0, limit).map((task) => (
+            <li key={task.id}>
+              <button
+                className="impact-row"
+                aria-expanded={open === task.id}
+                onClick={() => toggle(task)}
+              >
+                <strong>{task.title}</strong>
+                <span className="workflow-muted">
+                  {task.distance} {task.distance === 1 ? "hop" : "hops"} ·{" "}
+                  {task.risk === "potential" ? "Potential impact" : "Structural relationship"}
+                </span>
+              </button>
+              <TaskStatusBadge status={task.status} />
+              {open === task.id && (
+                <div className="impact-path">
+                  <ol aria-label={`Explanation path to ${task.title}`}>
+                    {task.path.slice(0, pathLimit).map((step) => (
+                      <li key={step.id}>{step.title}</li>
+                    ))}
+                  </ol>
+                  {task.path.length > pathLimit && (
+                    <Button variant="secondary" onClick={() => setPathLimit(pathLimit + 35)}>
+                      Show more steps
+                    </Button>
+                  )}
+                </div>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>No downstream tasks are reachable from this task.</p>
+      )}
+      {result.affected.length > limit && (
+        <Button variant="secondary" onClick={() => setLimit(limit + 10)}>
+          Show more affected tasks
+        </Button>
+      )}
+      {!!result.assumptions.length && (
+        <details className="workflow-muted">
+          <summary>Analysis assumptions</summary>
+          <ul>
+            {result.assumptions.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+        </details>
+      )}
+    </div>
+  );
+}
+
+function Relationships({
+  scope,
+  tasks,
+  editable,
+  onSelect,
+  onRemove,
+}: {
+  scope: ProjectScope;
+  tasks: GraphTask[];
+  editable: boolean;
+  onSelect: (id: string) => void;
+  onRemove: () => void;
+}) {
+  const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const cursor = cursors.at(-1) ?? null;
+  const page = useQuery({
+    queryKey: [...projectKey(scope), "relationships", cursor],
+    queryFn: ({ signal }) => readDependencies(scope.project.id, cursor, signal),
+  });
+  const names = new Map(tasks.map((task) => [task.id, task.title]));
+  const taskLink = (id: string) =>
+    names.has(id) ? (
+      <button className="text-action" onClick={() => onSelect(id)}>
+        {names.get(id)}
+      </button>
+    ) : (
+      <Link
+        className="text-action"
+        to={projectPath(scope.project.workspaceId, scope.project.id, "tasks") + "?task=" + id}
+      >
+        Task {id.slice(0, 8)}
+      </Link>
+    );
+  if (page.isPending) return <LoadingState label="Loading relationships…" />;
+  if (page.isError)
+    return (
+      <div className="dependency-note workflow-stack">
+        <ActionFeedback error="Stored relationships could not load." />
+        <Button variant="secondary" onClick={() => void page.refetch()}>
+          Retry relationships
+        </Button>
+      </div>
+    );
+  return (
+    <div className="relationship-list">
+      <p className="workflow-muted">Prerequisite → dependent</p>
+      {page.data.items.length ? (
+        <ul className="project-read-list">
+          {page.data.items.map((edge) => (
+            <li key={edge.id}>
+              <div className="relationship-label">
+                {taskLink(edge.source)} <ArrowRight size={15} aria-hidden="true" />{" "}
+                {taskLink(edge.target)}
+              </div>
+              {editable && page.data.version !== null && (
+                <DependencyEdit
+                  scope={scope}
+                  tasks={tasks}
+                  version={page.data.version}
+                  edge={edge}
+                  onRemove={onRemove}
+                />
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p>No stored relationships on this page.</p>
+      )}
+      {(cursors.length > 1 || page.data.next) && (
+        <div className="workflow-actions">
+          <Button
+            variant="secondary"
+            disabled={cursors.length === 1}
+            onClick={() => setCursors(cursors.slice(0, -1))}
+          >
+            Previous
+          </Button>
+          <span role="status">Page {cursors.length}</span>
+          <Button
+            variant="secondary"
+            disabled={!page.data.next}
+            onClick={() => setCursors([...cursors, page.data.next])}
+          >
+            Next
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DependencyEdit(props: {
+  scope: ProjectScope;
+  tasks: GraphTask[];
+  version: number;
+  source?: string;
+  edge?: Dependency;
+  onRemove?: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [openingVersion, setOpeningVersion] = useState(props.version);
+  const removing = Boolean(props.edge);
+  return (
+    <Dialog
+      title={removing ? "Remove dependency" : "Add dependency"}
+      description={
+        removing
+          ? "Review the relationship before removing it from the official plan."
+          : "Choose the prerequisite first, then the task that depends on it."
+      }
+      open={open}
+      onOpenChange={(value) => {
+        if (value) setOpeningVersion(props.version);
+        setOpen(value);
+      }}
+      trigger={
+        removing ? (
+          <Button
+            variant="secondary"
+            aria-label={`Remove dependency ${props.edge?.id.slice(0, 8)}`}
+          >
+            Remove
+          </Button>
+        ) : (
+          <Button variant="secondary">
+            <Plus size={16} aria-hidden="true" /> Add dependency
+          </Button>
+        )
+      }
+    >
+      <DependencyForm {...props} version={openingVersion} />
+    </Dialog>
+  );
+}
+
+function DependencyForm({
+  scope,
+  tasks,
+  version,
+  source,
+  edge,
+  onRemove,
+}: {
+  scope: ProjectScope;
+  tasks: GraphTask[];
+  version: number;
+  source?: string;
+  edge?: Dependency;
+  onRemove?: () => void;
+}) {
+  const client = useQueryClient();
+  const action = useAction(scope.actorId, scope.project.workspaceId);
+  const [prerequisite, setPrerequisite] = useState(source ?? "");
+  const [dependent, setDependent] = useState("");
+  const [expected, setExpected] = useState<number | null>(version);
+  const [conflict, setConflict] = useState(false);
+  const [confirmed, setConfirmed] = useState(false);
+  const [validation, setValidation] = useState("");
+  const projectId = scope.project.id;
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (expected === null || conflict || confirmed) return;
+    if (!edge && prerequisite === dependent) {
+      setValidation("A task cannot be its own prerequisite.");
+      return;
+    }
+    setValidation("");
+    void action.run(async () => {
+      try {
+        if (edge) await removeDependency(projectId, edge.id, expected);
+        else await createDependency(projectId, prerequisite, dependent, expected);
+      } catch (error) {
+        if (error instanceof ApiError && error.code === "VERSION_CONFLICT") {
+          setConflict(true);
+          return;
+        }
+        throw error;
+      }
+      setConfirmed(true);
+      if (edge) onRemove?.();
+      await refreshProjectData(client, scope);
+    });
+  }
+
+  function refresh() {
+    void action.run(async () => {
+      const latest = await refreshProjectData(client, scope).then(async () => {
+        if (!edge)
+          return (
+            await client.fetchQuery({
+              queryKey: [...projectKey(scope), "graph"],
+              queryFn: ({ signal }) => readGraph(projectId, signal),
+            })
+          ).version;
+        // Any relationships page carries the current plan version.
+        return (
+          await client.fetchQuery({
+            queryKey: [...projectKey(scope), "relationships", null],
+            queryFn: ({ signal }) => readDependencies(projectId, null, signal),
+          })
+        ).version;
+      });
+      setExpected(latest);
+      setConflict(false);
+    }, "Latest plan loaded. Review the dependency before retrying.");
+  }
+
+  const options = tasks.map((task) => (
+    <option key={task.id} value={task.id}>
+      {task.title}
+    </option>
+  ));
+  const label = (id: string) =>
+    tasks.find((task) => task.id === id)?.title ?? `Task ${id.slice(0, 8)}`;
+  return (
+    <form className="workflow-form" onSubmit={submit}>
+      <p className="workflow-muted">
+        Plan {expected === null ? "version unavailable" : "v" + expected}
+      </p>
+      {edge ? (
+        <p>
+          {label(edge.source)} → {label(edge.target)}
+        </p>
+      ) : (
+        <>
+          <label>
+            Prerequisite task
+            <select
+              className="input"
+              required
+              disabled={confirmed || action.pending}
+              value={prerequisite}
+              onChange={(event) => setPrerequisite(event.target.value)}
+            >
+              <option value="">Select prerequisite</option>
+              {options}
+            </select>
+          </label>
+          <label>
+            Dependent task
+            <select
+              className="input"
+              required
+              disabled={confirmed || action.pending}
+              value={dependent}
+              onChange={(event) => setDependent(event.target.value)}
+            >
+              <option value="">Select dependent</option>
+              {options}
+            </select>
+          </label>
+        </>
+      )}
+      {conflict && (
+        <>
+          <ActionFeedback error="The project changed. Refresh the plan before retrying." />
+          <Button variant="secondary" disabled={action.pending} onClick={refresh}>
+            Refresh latest version
+          </Button>
+        </>
+      )}
+      <ActionFeedback
+        error={validation || action.error}
+        success={confirmed ? (edge ? "" : "Dependency added.") : action.success}
+      />
+      <div className="workflow-actions">
+        {confirmed ? (
+          <CloseDialog>
+            <Button>Done</Button>
+          </CloseDialog>
+        ) : (
+          <Button type="submit" disabled={expected === null || conflict || action.pending}>
+            {edge ? "Confirm removal" : "Save dependency"}
+          </Button>
+        )}
+      </div>
+    </form>
+  );
+}

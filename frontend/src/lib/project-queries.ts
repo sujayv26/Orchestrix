@@ -25,7 +25,7 @@ export function canWriteTasks(role: Role) {
   return role === "manager" || role === "contributor";
 }
 
-function projectKey({ actorId, project }: ProjectScope) {
+export function projectKey({ actorId, project }: ProjectScope) {
   return projectOptions(actorId, project.workspaceId, project.id).queryKey;
 }
 

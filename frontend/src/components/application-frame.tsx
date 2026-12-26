@@ -30,6 +30,7 @@ interface FrameProps extends Scope {
   context: string;
   description?: string | null;
   actions?: ReactNode;
+  featureCanvas?: boolean;
   children: ReactNode;
 }
 
@@ -154,10 +155,11 @@ export function ApplicationFrame({
   description,
   children,
   actions,
+  featureCanvas,
   ...scope
 }: FrameProps) {
   return (
-    <div className="app-frame">
+    <div className={featureCanvas ? "app-frame app-frame-feature" : "app-frame"}>
       <a className="skip-link" href="#main-content">
         Skip to main content
       </a>

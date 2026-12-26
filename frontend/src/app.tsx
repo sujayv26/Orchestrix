@@ -1,8 +1,9 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, ArrowUpRight, CircleAlert, FolderKanban, Network } from "lucide-react";
+import { ArrowRight, ArrowUpRight, CircleAlert, FolderKanban } from "lucide-react";
 import { useEffect } from "react";
 import { Link, Route, Routes, useParams } from "react-router";
 import { ApplicationFrame } from "@/components/application-frame";
+import { DependencyExplorer } from "@/components/dependency-explorer";
 import { Directory } from "@/components/directories";
 import { ProjectDashboard } from "@/components/project-dashboard";
 import { SignInForm } from "@/components/session-controls";
@@ -289,7 +290,9 @@ function ProjectRoute({
   projectId: string;
   section: ProjectSection;
 }) {
-  const query = useQuery(projectOptions(session.id, workspace.id, projectId));
+  const query = useQuery(
+    projectOptions(session.id, workspace.id, projectId, section.id === "dependencies"),
+  );
   const denied = query.error instanceof ApiError && [403, 404].includes(query.error.status ?? 0);
   if (!query.data || denied) {
     return (
@@ -319,6 +322,7 @@ function ProjectRoute({
       session={session}
       workspace={workspace}
       project={project}
+      featureCanvas={section.id === "dependencies"}
     >
       {query.isError && (
         <div className="project-refresh-error" role="status">
@@ -329,6 +333,8 @@ function ProjectRoute({
         <ProjectDashboard scope={scope} />
       ) : section.id === "tasks" ? (
         <TaskWorklist scope={scope} />
+      ) : section.id === "dependencies" ? (
+        <DependencyExplorer scope={scope} />
       ) : (
         <ProjectEntry project={project} section={section} />
       )}
@@ -337,12 +343,6 @@ function ProjectRoute({
 }
 
 const entryCopy = {
-  dependencies: {
-    title: "Dependency review",
-    description: "Inspect the dependency list and task impact in the review app.",
-    cta: "Open dependency review",
-    icon: Network,
-  },
   planning: {
     title: "Planning and proposals",
     description:
@@ -357,7 +357,7 @@ function ProjectEntry({
   section,
 }: {
   project: Project;
-  section: Extract<ProjectSection, { id: "dependencies" | "planning" }>;
+  section: Extract<ProjectSection, { id: "planning" }>;
 }) {
   const { title, description, cta, icon } = entryCopy[section.id];
   return (

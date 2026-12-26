@@ -14,6 +14,12 @@ The task table uses server search, filters, sorting and cursor pagination. On na
 
 Lock the expected plan version to the editor's starting snapshot. If a version conflict occurs, retain the draft and block another write until the user refreshes. Show the newer committed fields, keep edits, and require explicit save or archive confirmation. Use the task-writer assignee lookup for selection. A viewer sees whether a task is assigned without querying member names.
 
+## Dependency explorer
+
+The dependency canvas and inspector adapt the Systems Observatory graph composition to the approved paper and graphite shell. Arrows point from prerequisite to dependent. Violet identifies the selected node and teal identifies returned explanation paths. Committed task status, potential downstream impact and schedule assessment have separate labels.
+
+The Relationships view lists stored dependencies with cursor pagination. Large in-limit graphs use a focused neighborhood. If the graph API rejects the project size, the Relationships view remains available. Archived projects have a read-only graph and no impact analysis.
+
 ## Later workflow behavior
 
 - Show committed task status separately from potential downstream risk and separately from user-reported delay. The graph and equivalent text path use the same server result. Display when scheduling was not assessed.

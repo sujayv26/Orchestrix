@@ -228,6 +228,10 @@ export function actionError(error: unknown) {
         "This person is no longer eligible. Select another assignee or leave the task unassigned.",
       INVALID_TASK_DATES: "The due time must be at or after the start time.",
       PROJECT_ARCHIVED: "This project was archived. Its tasks can no longer be edited.",
+      CIRCULAR_DEPENDENCY: "This relationship would create a circular dependency.",
+      DUPLICATE_DEPENDENCY: "This relationship already exists.",
+      SELF_DEPENDENCY: "A task cannot be its own prerequisite.",
+      INVALID_TASK_REFERENCE: "Select two active tasks in this project.",
     };
     if (error.code && Object.hasOwn(messages, error.code)) return messages[error.code]!;
     if (error.status === 401) return "Sign in again to continue.";
@@ -380,9 +384,14 @@ export function readProjects(workspaceId: string, cursor: string | null, signal:
   );
 }
 
-export function readProject(workspaceId: string, projectId: string, signal: AbortSignal) {
+export function readProject(
+  workspaceId: string,
+  projectId: string,
+  signal: AbortSignal,
+  includeArchived = false,
+) {
   return read(
-    "/projects/" + id(projectId),
+    "/projects/" + id(projectId) + (includeArchived ? "?include_archived=true" : ""),
     (value) => {
       const project = decodeProject(object(value).data, workspaceId);
       return project.id === projectId ? project : invalid();

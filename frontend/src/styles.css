@@ -201,6 +201,226 @@ p {
   min-width: 0;
   scroll-margin-block: 16px;
 }
+.app-frame-feature .shell-layout {
+  grid-template-columns: clamp(172px, 16vw, 224px) minmax(0, 1fr);
+}
+.app-frame-feature .context-rail {
+  display: none;
+}
+.app-frame-feature .inspection-toggle {
+  display: inline-flex;
+}
+.intelligence-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(245px, 0.42fr);
+  align-items: start;
+  gap: 16px;
+}
+.intelligence-grid > * {
+  min-width: 0;
+}
+.dependency-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 16px 12px;
+}
+.dependency-segments {
+  display: inline-flex;
+  gap: 3px;
+  padding: 3px;
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  background: var(--subtle);
+}
+.dependency-segments [aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--primary);
+}
+.dependency-select {
+  display: grid;
+  flex: 1 1 156px;
+  max-width: 250px;
+  min-width: 0;
+  gap: 3px;
+  font-size: 12px;
+  font-weight: 580;
+}
+.dependency-canvas {
+  position: relative;
+  width: 100%;
+  height: clamp(360px, 57vh, 560px);
+  border-block: 1px solid var(--border);
+  background: var(--subtle);
+}
+.dependency-canvas .react-flow {
+  --xy-background-color: transparent;
+  --xy-controls-button-background-color: var(--surface);
+  --xy-controls-button-background-color-hover: var(--selected);
+  --xy-controls-button-color: var(--foreground);
+  --xy-controls-button-border-color: var(--border);
+}
+.dependency-canvas .react-flow__controls button {
+  width: 38px;
+  height: 38px;
+}
+.dependency-canvas .react-flow__controls {
+  margin-bottom: 23px;
+}
+.dependency-canvas .react-flow__attribution {
+  color: var(--muted-foreground);
+  background: var(--surface);
+}
+.dependency-canvas .react-flow__handle {
+  background: var(--control-border);
+  border-color: var(--surface);
+  width: 5px;
+  height: 5px;
+  pointer-events: none;
+}
+.dependency-node {
+  display: grid;
+  align-content: center;
+  gap: 5px;
+  width: 178px;
+  height: 76px;
+  padding: 8px;
+  text-align: start;
+  border: 1px solid var(--control-border);
+  background: var(--surface);
+  color: var(--foreground);
+  border-radius: var(--control-radius);
+  cursor: pointer;
+  transition:
+    border-color var(--motion-fast),
+    background var(--motion-fast);
+}
+.dependency-node strong {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+  line-height: 1.17;
+}
+.dependency-node[aria-pressed="true"] {
+  background: var(--selected);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--primary);
+}
+.dependency-node-state {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.dependency-node-state .status-indicator {
+  padding: 3px 4px;
+  gap: 3px;
+  font-size: 10px;
+}
+.dependency-node-state svg {
+  width: 11px;
+  height: 11px;
+}
+.dependency-risk {
+  font-size: 9px;
+  font-weight: 650;
+  color: var(--attention);
+}
+.dependency-note,
+.relationship-list {
+  padding: 12px 16px;
+}
+.dependency-note {
+  color: var(--muted-foreground);
+  font-size: 13px;
+}
+.dependency-inspector h3 {
+  overflow-wrap: anywhere;
+  font-size: 18px;
+  font-weight: 670;
+  letter-spacing: -0.025em;
+}
+.dependency-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 14px;
+  padding-block: 8px;
+  border-block: 1px solid var(--border);
+  font-size: 13px;
+}
+.dependency-counts strong {
+  color: var(--primary);
+  font-family: var(--font-mono);
+}
+.impact-list,
+.impact-path ol {
+  margin: 0;
+}
+.impact-list > li {
+  padding: 9px 0;
+  border-top: 1px solid var(--border);
+}
+.impact-row {
+  display: grid;
+  width: 100%;
+  text-align: start;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+.impact-row:hover strong {
+  color: var(--primary);
+  text-decoration: underline;
+}
+.impact-path {
+  margin-top: 8px;
+  padding: 8px 9px;
+  border-radius: var(--control-radius);
+  background: var(--subtle);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.impact-path ol {
+  padding-inline-start: 22px;
+  list-style: decimal;
+}
+.relationship-label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dependency-jump {
+  display: none;
+  padding: 0 16px 12px;
+}
+@media (max-width: 1080px) {
+  .intelligence-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dependency-jump,
+  .dependency-jump a {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+}
+@media (max-width: 720px) {
+  .dependency-canvas {
+    height: 360px;
+  }
+  .dependency-canvas .react-flow__controls button {
+    width: 44px;
+    height: 44px;
+  }
+}
 .page-heading-layout {
   display: flex;
   flex-wrap: wrap;

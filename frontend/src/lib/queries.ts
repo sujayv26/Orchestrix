@@ -141,9 +141,15 @@ export function projectsOptions(actor: string, workspaceId: string) {
   });
 }
 
-export function projectOptions(actor: string, workspaceId: string, projectId: string) {
+export function projectOptions(
+  actor: string,
+  workspaceId: string,
+  projectId: string,
+  includeArchived = false,
+) {
+  const key = [scopePrefix, actor, "workspace", workspaceId, "projects", projectId] as const;
   return queryOptions({
-    queryKey: [scopePrefix, actor, "workspace", workspaceId, "projects", projectId],
-    queryFn: ({ signal }) => readProject(workspaceId, projectId, signal),
+    queryKey: includeArchived ? [...key, "including-archived"] : key,
+    queryFn: ({ signal }) => readProject(workspaceId, projectId, signal, includeArchived),
   });
 }
