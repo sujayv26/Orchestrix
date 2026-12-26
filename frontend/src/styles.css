@@ -201,6 +201,93 @@ p {
   min-width: 0;
   scroll-margin-block: 16px;
 }
+.page-heading-layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 14px 24px;
+}
+.page-heading-layout > div {
+  min-width: 0;
+}
+.workflow-stack,
+.workflow-form {
+  display: grid;
+  gap: 12px;
+}
+.workflow-panel {
+  display: grid;
+  gap: 16px;
+  padding: clamp(18px, 2.3vw, 28px);
+}
+.workflow-panel h2 {
+  font-size: 20px;
+  line-height: 1.2;
+  font-weight: 690;
+  letter-spacing: -0.035em;
+}
+.sign-in-panel {
+  max-width: 480px;
+}
+.workflow-form {
+  gap: 8px;
+}
+.workflow-form label {
+  font-size: 14px;
+  font-weight: 620;
+}
+.workflow-form :is(input, textarea, select) + label {
+  margin-top: 6px;
+}
+.workflow-form textarea {
+  resize: vertical;
+}
+.workflow-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 5px;
+}
+.text-action {
+  width: fit-content;
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  font-size: 14px;
+}
+.form-feedback {
+  padding: 9px 12px;
+  border-radius: var(--control-radius);
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.form-error {
+  color: var(--error);
+  background: var(--error-surface);
+}
+.form-success {
+  color: var(--evidence);
+  background: var(--evidence-surface);
+}
+.member-list li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 10px;
+  align-items: center;
+  padding: 12px 16px;
+  border-top: 1px solid var(--border);
+}
+.member-identity {
+  overflow-wrap: anywhere;
+}
+.member-status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
 .surface,
 .state-card {
   background: var(--surface);

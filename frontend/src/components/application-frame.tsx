@@ -1,10 +1,11 @@
-import { ArrowUpRight, FolderKanban, LayoutGrid, Menu, PanelRight } from "lucide-react";
+import { ArrowUpRight, FolderKanban, LayoutGrid, Menu, PanelRight, Settings } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link, NavLink } from "react-router";
 import { Dialog, CloseDialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/controls";
 import { Status, type StatusTone } from "@/components/ui/state";
 import { ThemeSwitch } from "@/components/theme-switch";
+import { SignOutControl } from "@/components/session-controls";
 import type { Project, Session, Workspace } from "@/lib/api";
 import { projectPath, sections, workspacePath } from "@/lib/routes";
 
@@ -28,6 +29,7 @@ interface FrameProps extends Scope {
   title: string;
   context: string;
   description?: string | null;
+  actions?: ReactNode;
   children: ReactNode;
 }
 
@@ -45,8 +47,14 @@ function Navigation({ workspace, modal = false }: { workspace?: Workspace; modal
         )}
         {workspace &&
           item(
-            <NavLink to={workspacePath(workspace.id)} className="rail-link">
+            <NavLink end to={workspacePath(workspace.id)} className="rail-link">
               <FolderKanban size={16} aria-hidden="true" /> <span>{workspace.name}</span>
+            </NavLink>,
+          )}
+        {workspace?.isAdmin &&
+          item(
+            <NavLink to={workspacePath(workspace.id) + "/settings"} className="rail-link">
+              <Settings size={16} aria-hidden="true" /> Workspace settings
             </NavLink>,
           )}
       </nav>
@@ -132,7 +140,14 @@ function ProjectNavigation({ workspace, project }: Scope) {
   );
 }
 
-export function ApplicationFrame({ title, context, description, children, ...scope }: FrameProps) {
+export function ApplicationFrame({
+  title,
+  context,
+  description,
+  children,
+  actions,
+  ...scope
+}: FrameProps) {
   return (
     <div className="app-frame">
       <a className="skip-link" href="#main-content">
@@ -182,14 +197,18 @@ export function ApplicationFrame({ title, context, description, children, ...sco
               <Inspection {...scope} />
             </Dialog>
             <ThemeSwitch />
+            {scope.session && <SignOutControl key={scope.session.id} actorId={scope.session.id} />}
           </div>
         </div>
       </header>
       <div className="canvas">
-        <div className="page-heading">
-          <div className="section-label page-context">{context}</div>
-          <h1 id="page-title">{title}</h1>
-          {description && <p>{description}</p>}
+        <div className="page-heading page-heading-layout">
+          <div>
+            <div className="section-label page-context">{context}</div>
+            <h1 id="page-title">{title}</h1>
+            {description && <p>{description}</p>}
+          </div>
+          {actions}
         </div>
         <div className="shell-layout">
           <aside className="workspace-rail surface" aria-label="Workspace sidebar">

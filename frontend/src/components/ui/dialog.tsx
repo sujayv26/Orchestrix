@@ -10,15 +10,19 @@ export function Dialog({
   description,
   placement = "center",
   children,
+  open,
+  onOpenChange,
 }: {
   trigger: ReactElement;
   title: string;
   description: string;
   placement?: "center" | "left" | "right";
   children: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   return (
-    <Primitive.Root>
+    <Primitive.Root open={open} onOpenChange={onOpenChange}>
       <Primitive.Trigger asChild>{trigger}</Primitive.Trigger>
       <Primitive.Portal>
         <Primitive.Overlay className="dialog-overlay" />

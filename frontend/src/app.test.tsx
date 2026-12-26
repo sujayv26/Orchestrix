@@ -23,11 +23,12 @@ function renderApplication(path = "/") {
   };
 }
 
-it("protects a direct workspace link and delegates sign-in to the existing review app", async () => {
+it("protects a direct workspace link and offers native sign-in", async () => {
   const fetcher = vi.fn().mockResolvedValueOnce(new Response(null, { status: 401 }));
   vi.stubGlobal("fetch", fetcher);
   const dispose = renderApplication("/workspaces/1eb5bdfb-5864-4d07-8f1d-dd75d9069671");
-  expect(await screen.findByRole("link", { name: "Go to sign in" })).toHaveAttribute(
+  expect(await screen.findByRole("button", { name: "Sign in" })).toBeEnabled();
+  expect(screen.getByRole("link", { name: "Use the review app" })).toHaveAttribute(
     "href",
     "/app/login",
   );
@@ -45,7 +46,7 @@ it("offers a real retry when the session cannot be read", async () => {
   const dispose = renderApplication();
   expect(await screen.findByRole("alert")).toHaveTextContent("Cannot verify your session");
   await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-  expect(await screen.findByRole("link", { name: "Go to sign in" })).toBeVisible();
+  expect(await screen.findByRole("button", { name: "Sign in" })).toBeVisible();
   expect(fetcher).toHaveBeenCalledTimes(2);
   dispose();
 });
@@ -54,7 +55,7 @@ it("switches to the graphite theme and remembers only the selected appearance", 
   localStorage.clear();
   vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response(null, { status: 401 })));
   const dispose = renderApplication();
-  await screen.findByRole("link", { name: "Go to sign in" });
+  await screen.findByRole("button", { name: "Sign in" });
   const toggle = screen.getByRole("button", { name: "Switch to dark theme" });
   toggle.focus();
   await userEvent.keyboard("{Enter}");

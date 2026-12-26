@@ -23,6 +23,23 @@ export function Status({ tone = "neutral", children }: { tone?: StatusTone; chil
   );
 }
 
+export function ActionFeedback({ error, success }: { error?: string; success?: string }) {
+  return (
+    <>
+      {error && (
+        <p className="form-feedback form-error" role="alert">
+          {error}
+        </p>
+      )}
+      {success && (
+        <p className="form-feedback form-success" role="status">
+          {success}
+        </p>
+      )}
+    </>
+  );
+}
+
 export function StateCard({
   title,
   description,

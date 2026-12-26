@@ -1,0 +1,40 @@
+import { expect, type APIRequestContext, type Page } from "@playwright/test";
+
+export const live = process.env.ORCHESTRIX_E2E_LIVE === "1";
+const origin = "http://127.0.0.1:5178";
+
+export async function apiWrite(
+  request: APIRequestContext,
+  path: string,
+  method: string,
+  data?: object,
+  headers?: Record<string, string>,
+) {
+  const csrf = await request.get("/api/v1/auth/csrf");
+  expect(csrf.ok()).toBeTruthy();
+  const { csrf_token: token } = await csrf.json();
+  return request.fetch("/api/v1" + path, {
+    method,
+    data,
+    headers: { Origin: origin, "X-CSRF-Token": token, ...headers },
+  });
+}
+
+export async function register(page: Page, fullName: string) {
+  const { randomUUID } = await import("node:crypto");
+  const email = `${randomUUID()}@example.test`;
+  const password = randomUUID();
+  const response = await apiWrite(page.request, "/auth/register", "POST", {
+    full_name: fullName,
+    email,
+    password,
+  });
+  expect(response.status()).toBe(204);
+  return { email, password };
+}
+
+export async function signInViaForm(page: Page, account: { email: string; password: string }) {
+  await page.getByLabel("Email").fill(account.email);
+  await page.getByLabel("Password").fill(account.password);
+  await page.getByRole("button", { name: "Sign in", exact: true }).click();
+}

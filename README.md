@@ -309,7 +309,7 @@ docker exec orchestrix-backend-local uv run --no-sync python -m uvicorn app.main
 
 The versioned business API uses `/api/v1`. Settings use the `ORCHESTRIX_` prefix and can be set through the environment or `backend/.env`.
 
-### React application shell
+### React Intelligence Workspace
 
 Start the existing backend and migrate the local PostgreSQL database using the preceding setup steps. For the same-origin Vite proxy, include `http://127.0.0.1:5173` in the backend's local `ORCHESTRIX_AUTH_TRUSTED_ORIGINS` while retaining the origin used for direct backend access. Follow the existing local cookie policy for loopback HTTP development.
 
@@ -325,9 +325,11 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open `http://127.0.0.1:5173`. The shell reads the real session and authorized navigation data from the backend. Use **Go to sign in** to sign in through the existing review app, then return to the shell. Select **Check session** if it still shows you as signed out. Use `ORCHESTRIX_API_TARGET` in `frontend/.env.local` to override the default proxy target `http://127.0.0.1:8000` if needed. The proxy serves `/api/v1` and the existing `/app` from the same browser origin. Later authentication, project workflows, and deployment remain separate increments.
+Open `http://127.0.0.1:5173` and sign in with an existing Orchestrix account. Select a workspace and project. Workspace administrators can manage settings, roles and administrator grants. Adding a member requires the existing user's account UUID. The existing review app is available at `/app`. `ORCHESTRIX_API_TARGET` in `frontend/.env.local` overrides the default proxy target `http://127.0.0.1:8000`; `/api/v1` and `/app` share the browser origin.
 
 Run `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd test`, and `npm.cmd run build` from `frontend` to verify the application. See the [visual QA checklist](docs/VISUAL_QA_CHECKLIST.md) for the browser acceptance checks.
+
+Install Chromium with `npx.cmd playwright install chromium`, then run `npm.cmd run test:e2e`. The default browser tests use synthetic API fixtures. To include the live tests, start a disposable local FastAPI and PostgreSQL stack with registration enabled, local cookies and `http://127.0.0.1:5178` as a trusted origin. Set `ORCHESTRIX_E2E_LIVE=1` and point `ORCHESTRIX_API_TARGET` at the test API before running the same command. The live tests create synthetic accounts and resources.
 
 ### Browser review demo
 

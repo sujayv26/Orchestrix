@@ -33,8 +33,9 @@ export class ApiError extends Error {
   constructor(
     readonly kind: "http" | "network" | "contract",
     readonly status?: number,
+    readonly code?: string,
   ) {
-    super(kind === "http" ? "The API rejected the request." : "The API read did not complete.");
+    super(kind === "http" ? "The API rejected the request." : "The API request did not complete.");
     this.name = "ApiError";
   }
 }
@@ -117,7 +118,8 @@ function decodeProject(value: unknown, workspaceId: string): Project {
 async function read<T>(
   path: string,
   decode: (value: unknown) => T,
-  signal: AbortSignal,
+  signal?: AbortSignal,
+  init?: RequestInit,
 ): Promise<T> {
   let response: Response;
   try {
@@ -125,24 +127,100 @@ async function read<T>(
       credentials: "same-origin",
       cache: "no-store",
       redirect: "error",
-      headers: { Accept: "application/json" },
-      signal,
+      headers: { Accept: "application/json", ...init?.headers },
+      ...(signal ? { signal } : {}),
+      ...init,
     });
   } catch (error) {
-    if (signal.aborted) throw error;
+    if (signal?.aborted) throw error;
     throw new ApiError("network");
   }
-  if (!response.ok) throw new ApiError("http", response.status);
+  if (!response.ok) {
+    const body = (await response.json().catch(() => null)) as { error?: { code?: unknown } } | null;
+    const code = body?.error?.code;
+    throw new ApiError("http", response.status, typeof code === "string" ? code : undefined);
+  }
+  if (response.status === 204) return decode(undefined);
   if (!response.headers.get("content-type")?.includes("application/json")) return invalid();
 
   let value: unknown;
   try {
     value = await response.json();
   } catch (error) {
-    if (signal.aborted) throw error;
+    if (signal?.aborted) throw error;
     return invalid();
   }
   return decode(value);
+}
+
+type WriteMethod = "POST" | "PATCH" | "PUT" | "DELETE";
+
+// A CSRF read replaces the cookie. Keep each read and its write together in this tab.
+let writes = Promise.resolve();
+
+function write<T>(
+  path: string,
+  method: WriteMethod,
+  decode: (value: unknown) => T,
+  body?: object,
+  extraHeaders?: Record<string, string>,
+): Promise<T> {
+  const result = writes.then(async () => {
+    const token = await read("/auth/csrf", (value) => name(object(value).csrf_token));
+    return read(path, decode, undefined, {
+      method,
+      headers: {
+        Accept: "application/json",
+        "X-CSRF-Token": token,
+        ...(body ? { "Content-Type": "application/json" } : {}),
+        ...extraHeaders,
+      },
+      ...(body ? { body: JSON.stringify(body) } : {}),
+    });
+  });
+  writes = result.then(
+    () => undefined,
+    () => undefined,
+  );
+  return result;
+}
+
+function decodeEmpty(value: unknown) {
+  if (value !== undefined) return invalid();
+}
+
+export function signIn(email: string, password: string) {
+  return write("/auth/login", "POST", decodeSession, { email, password });
+}
+
+export function signOut() {
+  return write("/auth/logout", "POST", decodeEmpty);
+}
+
+export function actionError(error: unknown) {
+  if (error instanceof ApiError) {
+    if (error.kind === "network")
+      return "The connection was interrupted. Check the current state before trying again.";
+    if (error.kind === "contract")
+      return "The server returned an unexpected response. Refresh before trying again.";
+    const messages: Record<string, string> = {
+      INVALID_CREDENTIALS: "The email or password is incorrect.",
+      CSRF_REJECTED: "The security token changed. Try the action again.",
+      LAST_WORKSPACE_ADMIN: "The workspace needs at least one active administrator.",
+      ADMIN_REQUIRES_MANAGER: "Administrator access requires the manager role.",
+      MEMBERSHIP_EXISTS: "This user already belongs to the workspace.",
+    };
+    if (error.code && Object.hasOwn(messages, error.code)) return messages[error.code]!;
+    if (error.status === 401) return "Sign in again to continue.";
+    if (error.status === 403) return "You do not have permission for this action.";
+    if (error.status === 404) return "This resource or user is unavailable.";
+    if (error.status === 409)
+      return "The action conflicts with the current state. Refresh and review it.";
+    if (error.status === 422)
+      return "The server rejected the values. Review the form and try again.";
+    if (error.status === 429) return "Too many attempts. Wait a moment before trying again.";
+  }
+  return "The action could not be confirmed. Try again when the service is available.";
 }
 
 export async function readSession(signal: AbortSignal) {
@@ -178,6 +256,94 @@ export function readWorkspace(workspaceId: string, signal: AbortSignal) {
     },
     signal,
   );
+}
+
+export interface WorkspaceFields {
+  name: string;
+  description: string | null;
+}
+
+export function saveWorkspace(fields: WorkspaceFields, workspaceId?: string) {
+  return workspaceId
+    ? write(
+        "/workspaces/" + id(workspaceId),
+        "PATCH",
+        (value) => {
+          const workspace = decodeWorkspace(value);
+          return workspace.id === workspaceId ? workspace : invalid();
+        },
+        fields,
+      )
+    : write("/workspaces", "POST", decodeWorkspace, fields);
+}
+
+export interface Member {
+  userId: string;
+  fullName: string;
+  role: Role;
+  isAdmin: boolean;
+  isActive: boolean;
+}
+
+function decodeMember(value: unknown): Member {
+  const response = object(value);
+  const { role, is_workspace_admin: isAdmin, is_active: isActive } = response;
+  if (
+    (role !== "manager" && role !== "contributor" && role !== "viewer") ||
+    typeof isAdmin !== "boolean" ||
+    typeof isActive !== "boolean"
+  )
+    return invalid();
+  return {
+    userId: id(response.user_id),
+    fullName: name(response.full_name),
+    role,
+    isAdmin,
+    isActive,
+  };
+}
+
+function memberPath(workspaceId: string, userId?: string) {
+  return "/workspaces/" + id(workspaceId) + "/members" + (userId ? "/" + id(userId) : "");
+}
+
+export function readMembers(workspaceId: string, after: string | null, signal: AbortSignal) {
+  const params = new URLSearchParams({ limit: String(pageLimit) });
+  if (after) params.set("after", id(after));
+  return read(
+    memberPath(workspaceId) + "?" + params,
+    (value): Page<Member> => {
+      const items = list(value, decodeMember);
+      return { items, next: items.length === pageLimit ? (items.at(-1)?.userId ?? null) : null };
+    },
+    signal,
+  );
+}
+
+export type MembershipChange =
+  | { action: "add" | "role"; userId: string; role: Role }
+  | { action: "remove" | "grant" | "revoke"; userId: string };
+
+export function changeMember(workspaceId: string, change: MembershipChange) {
+  const path = memberPath(workspaceId, change.userId);
+  switch (change.action) {
+    case "add":
+      return write(memberPath(workspaceId), "POST", decodeMember, {
+        user_id: change.userId,
+        role: change.role,
+      });
+    case "role":
+      return write(path, "PATCH", decodeMember, { role: change.role });
+    case "remove":
+      return write(path, "DELETE", decodeEmpty);
+    case "grant":
+    case "revoke":
+      return write(
+        path + "/administrator",
+        change.action === "grant" ? "PUT" : "DELETE",
+        decodeEmpty,
+      );
+  }
 }
 
 export function readProjects(workspaceId: string, cursor: string | null, signal: AbortSignal) {

@@ -1,5 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, readProject, readProjects, readSession, readWorkspace } from "./api";
+import {
+  ApiError,
+  readProject,
+  readProjects,
+  readSession,
+  readWorkspace,
+  signIn,
+  signOut,
+} from "./api";
 
 const workspaceId = "1eb5bdfb-5864-4d07-8f1d-dd75d9069671";
 const otherWorkspaceId = "d34301f8-e99a-49a6-a8a3-cdf11dfbf744";
@@ -74,5 +82,35 @@ describe("API reads", () => {
     vi.stubGlobal("fetch", fetcher);
     expect(() => readWorkspace("../auth/me", new AbortController().signal)).toThrow(ApiError);
     expect(fetcher).not.toHaveBeenCalled();
+  });
+});
+
+it("uses a fresh same-origin CSRF token for each authentication write", async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(json({ csrf_token: "pre-auth" }))
+    .mockResolvedValueOnce(json({ id: workspaceId, full_name: "Test account" }))
+    .mockResolvedValueOnce(json({ csrf_token: "signed-in" }))
+    .mockResolvedValueOnce(new Response(null, { status: 204 }));
+  vi.stubGlobal("fetch", fetcher);
+  await expect(signIn("test@example.test", "test password")).resolves.toMatchObject({
+    id: workspaceId,
+  });
+  await expect(signOut()).resolves.toBeUndefined();
+  expect(fetcher.mock.calls.map(([path]) => path)).toEqual([
+    "/api/v1/auth/csrf",
+    "/api/v1/auth/login",
+    "/api/v1/auth/csrf",
+    "/api/v1/auth/logout",
+  ]);
+  expect(fetcher.mock.calls[1]?.[1]).toMatchObject({
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "X-CSRF-Token": "pre-auth" },
+  });
+  expect(fetcher.mock.calls[3]?.[1]).toMatchObject({
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "X-CSRF-Token": "signed-in" },
   });
 });

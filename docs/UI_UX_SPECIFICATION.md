@@ -4,7 +4,7 @@
 
 Use a project masthead, a workspace sidebar, a main reading column, and a contextual inspection pane. The masthead carries the wordmark and project destinations when a real project is selected. The sidebar links to permitted workspace/project destinations and the existing review interface. At medium widths open context in a sheet. At narrow widths open navigation and context in separate modal sheets with named controls, Escape, focus containment and focus return. Keep the mobile reading order header, project navigation, main content.
 
-Use the server's session and resource reads. Distinguish checking, signed out, unavailable and signed-in states. Clear scoped query data on session loss and account change, and clear the old project scope on workspace change. A selected resource gives context only after an authorized response. Keep the legacy review app as the sign-in and workflow surface during 3.6-B.
+Use the server's session and resource reads. Distinguish checking, signed out, expired, unavailable and signed-in states. Clear scoped query data on session loss and account change, and clear the old project scope on workspace change. A selected resource gives context only after an authorized response. Use the native sign-in form to resume the current location on expiration. Show workspace settings and membership actions only for a confirmed administrator. Keep the review app available through the workspace navigation.
 
 ## Later workflow behavior
 

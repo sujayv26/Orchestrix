@@ -1,16 +1,11 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowRight,
-  ArrowUpRight,
-  CircleAlert,
-  FolderKanban,
-  LockKeyhole,
-  Network,
-} from "lucide-react";
+import { ArrowRight, ArrowUpRight, CircleAlert, FolderKanban, Network } from "lucide-react";
 import { useEffect } from "react";
 import { Link, Route, Routes, useParams } from "react-router";
 import { ApplicationFrame } from "@/components/application-frame";
 import { Directory } from "@/components/directories";
+import { SignInForm } from "@/components/session-controls";
+import { CreateWorkspace, WorkspaceSettings } from "@/components/workspace-settings";
 import { Button } from "@/components/ui/controls";
 import { LoadingState, StateCard } from "@/components/ui/state";
 import { ApiError, isResourceId, type Project, type Session, type Workspace } from "@/lib/api";
@@ -18,17 +13,19 @@ import {
   clearOtherScopes,
   projectOptions,
   projectsOptions,
+  sessionExpired,
   sessionOptions,
   workspaceOptions,
   workspacesOptions,
 } from "@/lib/queries";
-import { legacyLogin, legacyProject, sections, type ProjectSection } from "@/lib/routes";
+import { legacyProject, sections, type ProjectSection } from "@/lib/routes";
 
 export function OrchestrixApplication() {
   return (
     <Routes>
       <Route path="/" element={<ApplicationRoute />} />
       <Route path="/workspaces/:workspaceId" element={<ApplicationRoute />} />
+      <Route path="/workspaces/:workspaceId/settings" element={<ApplicationRoute settings />} />
       <Route
         path="/workspaces/:workspaceId/projects/:projectId/:section?"
         element={<ApplicationRoute />}
@@ -38,7 +35,13 @@ export function OrchestrixApplication() {
   );
 }
 
-function ApplicationRoute({ missing = false }: { missing?: boolean }) {
+function ApplicationRoute({
+  missing = false,
+  settings = false,
+}: {
+  missing?: boolean;
+  settings?: boolean;
+}) {
   const params = useParams();
   const session = useQuery(sessionOptions);
   const client = useQueryClient();
@@ -86,24 +89,7 @@ function ApplicationRoute({ missing = false }: { missing?: boolean }) {
         context="Engineering workspace"
         sessionState="signed-out"
       >
-        <StateCard
-          icon={LockKeyhole}
-          title="Sign in to your workspace"
-          description="Use the review app to sign in, then return here to browse your workspaces and projects."
-        >
-          <Button asChild>
-            <a href={legacyLogin}>
-              Go to sign in <ArrowUpRight size={16} aria-hidden="true" />
-            </a>
-          </Button>
-          <Button
-            variant="secondary"
-            disabled={session.isFetching}
-            onClick={() => void session.refetch()}
-          >
-            Check session
-          </Button>
-        </StateCard>
+        <SignInForm expired={sessionExpired(client)} />
       </ApplicationFrame>
     );
   }
@@ -129,13 +115,15 @@ function ApplicationRoute({ missing = false }: { missing?: boolean }) {
   if (scopeId)
     return (
       <WorkspaceRoute
+        key={`${actor.id}/${scopeId}`}
         session={actor}
         workspaceId={scopeId}
         projectId={params.projectId?.toLowerCase()}
         section={section}
+        settings={settings}
       />
     );
-  return <WorkspacesRoute session={actor} />;
+  return <WorkspacesRoute key={actor.id} session={actor} />;
 }
 
 function MissingLocation() {
@@ -143,7 +131,7 @@ function MissingLocation() {
     <StateCard
       icon={FolderKanban}
       title="This location is unavailable"
-      description="Choose an available workspace or project."
+      description="You may have lost access or the location may no longer exist. Choose an available workspace or project."
     >
       <Button asChild>
         <Link to="/">
@@ -177,6 +165,7 @@ function WorkspacesRoute({ session }: { session: Session }) {
       context="Engineering workspace"
       sessionState="authenticated"
       session={session}
+      actions={<CreateWorkspace actorId={session.id} />}
     >
       {query.isError && !query.isFetchNextPageError ? (
         <ResourceError error={query.error} retry={() => void query.refetch()} />
@@ -201,11 +190,13 @@ function WorkspaceRoute({
   workspaceId,
   projectId,
   section,
+  settings,
 }: {
   session: Session;
   workspaceId: string;
   projectId?: string;
   section: ProjectSection;
+  settings: boolean;
 }) {
   const query = useQuery(workspaceOptions(session.id, workspaceId));
   if (!query.isSuccess) {
@@ -220,6 +211,24 @@ function WorkspaceRoute({
           <ResourceError error={query.error} retry={() => void query.refetch()} />
         ) : (
           <LoadingState label="Loading workspace…" />
+        )}
+      </ApplicationFrame>
+    );
+  }
+  if (settings) {
+    const workspace = query.data;
+    return (
+      <ApplicationFrame
+        title="Workspace settings"
+        context={workspace.name}
+        sessionState="authenticated"
+        session={session}
+        workspace={workspace}
+      >
+        {workspace.isAdmin ? (
+          <WorkspaceSettings actorId={session.id} workspace={workspace} />
+        ) : (
+          <MissingLocation />
         )}
       </ApplicationFrame>
     );

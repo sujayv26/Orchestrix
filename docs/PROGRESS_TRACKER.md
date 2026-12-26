@@ -6,7 +6,7 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.6-B — Approved Design System and Application Shell.
+- Current milestone: Milestone 3.6-C — Interactive Dashboard and Project Management.
 - Application implementation: Phases 1 and 2 and Milestones 3.1–3.5 are complete within their approved scope. Live OpenAI verification requires separate owner approval.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
@@ -366,8 +366,8 @@ The owner approved Concept B — Intelligence Workspace in Milestone 3.6-A and a
 
 - [x] Initialize approved React frontend.
 - [x] Implement application shell.
-- [ ] Implement authentication interface.
-- [ ] Implement workspace selection.
+- [x] Implement authentication interface.
+- [x] Implement workspace selection.
 - [ ] Implement project dashboard.
 - [ ] Implement task management screens.
 - [ ] Implement dependency visualization.
@@ -397,7 +397,9 @@ Frontend lint, formatting, TypeScript checks, 11 tests and the production build 
 
 Playwright verified a real session and authorized workspace/project navigation, the existing proposal route, loss of scoped content after logout, both self-hosted fonts, the two themes, keyboard focus return, and reduced-motion behavior. Desktop (1440 × 900), tablet (834 × 1194), and mobile (390 × 844) screenshots are local QA artifacts. A 320 px mobile check also found no horizontal overflow.
 
-The shell is the only authorized implementation increment. [Frontend implementation plan](FRONTEND_IMPLEMENTATION_PLAN.md) · [UI acceptance criteria](UI_UX_DESIGN.md#32-uiux-acceptance-criteria) · [End-to-end cases](TESTING_STRATEGY.md#18-end-to-end-testing)
+The owner approved 3.6-B and authorized 3.6-C. C1 adds native sign-in and logout, session restoration and expiration recovery, workspace creation, settings, membership administration and administrator grants. FastAPI still controls cookie sessions, CSRF and permissions. The browser removes confidential query state on logout, session loss and workspace changes. The existing `/app` is available from the workspace navigation. [Frontend implementation plan](FRONTEND_IMPLEMENTATION_PLAN.md) · [UI acceptance criteria](UI_UX_DESIGN.md#32-uiux-acceptance-criteria) · [End-to-end cases](TESTING_STRATEGY.md#18-end-to-end-testing)
+
+C1 verification covered 12 frontend tests, production build, lint, formatting and TypeScript checks. Four Chromium journeys passed, including one against FastAPI and disposable PostgreSQL for native login, workspace creation and settings, final-administrator protection, expiration recovery and logout.
 
 Completion gate: The complete MVP user workflow functions securely, including AI interpretation, deterministic impact analysis, evidence and human approval.
 
@@ -678,7 +680,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the verified Milestone 3.6-B shell. Later workflow increments and a live-provider experiment require separate owner approval.
+Complete the Milestone 3.6-C dashboard and task workflows after C1 verification and push. Later workflow increments and a live-provider experiment require separate owner approval.
 
 ## 20. Completion and authorization rules
 
