@@ -324,6 +324,8 @@ On provider failure return HTTP 503 AI_PROVIDER_UNAVAILABLE with the authorized 
 
 A retry body requires `source_version_id`. It can replace `source_version_ids`. Blocker retries also accept `task_id`, `reported_delay` and `create_proposal` overrides. Omitted fields retain the previous attempt's values. A matching key replays the original generation status and response. Read `GET /plans/{proposal_id}` for the proposal's current state. Retrying a successful source with a fresh key returns HTTP 409 `PLANNING_ALREADY_COMPLETED`.
 
+Planning and retry requests also accept an optional `evidence_mode` of `keyword`, `semantic` or `hybrid`. The requested mode participates in idempotency checks and is retained across retries unless explicitly changed. When omitted, the backend retains its configured default for new inputs and compatibility with existing receipts. The planner uses keyword fallback when optional retrieval is unavailable. `data.evidence_mode` reports the delivered mode. These endpoints use the offline mock planning provider.
+
 Invalid structured output returns HTTP 422 `INVALID_AI_OUTPUT`. Unknown or restricted evidence returns `INVALID_SOURCE_REFERENCE`. Invalid task references, unsupported operations and circular dependencies return HTTP 422 with their corresponding validation codes and the saved original reference. An edit during generation returns HTTP 409 `VERSION_CONFLICT` with the authorized current version and saved source reference. Retry that source to analyze the current plan. Use linked proposal refresh when an edit makes an existing draft or review stale.
 
 ## 11. Blocker reporting and impact analysis

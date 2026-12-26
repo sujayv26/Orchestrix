@@ -32,3 +32,9 @@ Inspected the dependency explorer at 1440, 834 and 390 px in `frontend/test-resu
 ## Milestone 3.6-D2 observed checks
 
 Reviewed the evidence search and inspection captures at 1440, 834 and 390 px in `frontend/test-results/milestone-3.6-d/evidence/`. The source excerpt treatment follows the approved Intelligence Workspace evidence panel. The drawer keeps version labels, original text and the matching range readable in both themes. Live fixtures checked an astral Unicode character before the excerpt, historical-version inspection, and access after archival.
+
+## Milestone 3.6-D3 observed checks
+
+Compared the Planning Studio with the approved Concept B desktop and mobile renders saved during 3.6-A. The 1440 px paper layout uses the project masthead, workspace rail, primary planning column and side evidence panel. The 834 px graphite and 390 px paper layouts keep the draft and validation controls in reading order, with the evidence panel in the main column. All project tabs stay reachable at 390 px. Captures are in `frontend/test-results/milestone-3.6-d/planning/`.
+
+The final 11 Chromium journeys used live disposable FastAPI and PostgreSQL fixtures for five cases and controlled browser responses for failure and boundary cases. The live planning journey covered saved input, exact evidence, a validated draft, blocker clarification and an unchanged official plan. Controlled responses covered provider failure, safe retry and manual drafting. Keyboard, focus and reduced-motion checks ran across the shell and engineering workflows. The Figma MCP account had reached its call limit, so the comparison used the saved approved renders.

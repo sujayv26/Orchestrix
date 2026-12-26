@@ -15,7 +15,6 @@ import type { GraphTask, ProjectGraph, TaskImpact } from "@/lib/dependency-api";
 import { edgePair, highlightedEdges, placeGraph } from "@/lib/dependency-layout";
 import { useMedia } from "@/lib/use-media";
 import { TaskStatusBadge } from "./project-status";
-import "@xyflow/react/dist/style.css";
 
 type TaskNode = Node<
   {

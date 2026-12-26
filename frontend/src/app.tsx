@@ -1,9 +1,8 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, ArrowUpRight, CircleAlert, FolderKanban } from "lucide-react";
+import { ArrowRight, CircleAlert, FolderKanban } from "lucide-react";
 import { lazy, Suspense, useEffect } from "react";
 import { Link, Route, Routes, useParams } from "react-router";
 import { ApplicationFrame } from "@/components/application-frame";
-import { DependencyExplorer } from "@/components/dependency-explorer";
 import { Directory } from "@/components/directories";
 import { ProjectDashboard } from "@/components/project-dashboard";
 import { SignInForm } from "@/components/session-controls";
@@ -11,7 +10,7 @@ import { TaskWorklist } from "@/components/task-worklist";
 import { CreateWorkspace, WorkspaceSettings } from "@/components/workspace-settings";
 import { Button } from "@/components/ui/controls";
 import { LoadingState, StateCard } from "@/components/ui/state";
-import { ApiError, isResourceId, type Project, type Session, type Workspace } from "@/lib/api";
+import { ApiError, isResourceId, type Session, type Workspace } from "@/lib/api";
 import {
   clearOtherScopes,
   projectOptions,
@@ -21,9 +20,11 @@ import {
   workspaceOptions,
   workspacesOptions,
 } from "@/lib/queries";
-import { legacyProject, sections, type ProjectSection } from "@/lib/routes";
+import { sections, type ProjectSection } from "@/lib/routes";
 
 const EvidenceWorkspace = lazy(() => import("@/components/evidence-workspace"));
+const PlanningStudio = lazy(() => import("@/components/planning-studio"));
+const DependencyExplorer = lazy(() => import("@/components/dependency-explorer"));
 
 export function OrchestrixApplication() {
   return (
@@ -297,7 +298,7 @@ function ProjectRoute({
       session.id,
       workspace.id,
       projectId,
-      section.id === "dependencies" || section.id === "evidence",
+      ["dependencies", "evidence", "planning"].includes(section.id),
     ),
   );
   const denied = query.error instanceof ApiError && [403, 404].includes(query.error.status ?? 0);
@@ -322,14 +323,20 @@ function ProjectRoute({
   const scope = { actorId: session.id, project, role: workspace.role };
   return (
     <ApplicationFrame
-      title={section.id === "overview" ? project.name : section.label}
+      title={
+        section.id === "overview"
+          ? project.name
+          : section.id === "planning"
+            ? "Planning studio"
+            : section.label
+      }
       context={section.id === "overview" ? workspace.name : workspace.name + " / " + project.name}
       description={section.id === "overview" ? project.description : undefined}
       sessionState="authenticated"
       session={session}
       workspace={workspace}
       project={project}
-      featureCanvas={section.id === "dependencies"}
+      featureCanvas={section.id === "dependencies" || section.id === "planning"}
     >
       {query.isError && (
         <div className="project-refresh-error" role="status">
@@ -341,43 +348,18 @@ function ProjectRoute({
       ) : section.id === "tasks" ? (
         <TaskWorklist scope={scope} />
       ) : section.id === "dependencies" ? (
-        <DependencyExplorer scope={scope} />
+        <Suspense fallback={<LoadingState label="Opening dependency explorer…" />}>
+          <DependencyExplorer scope={scope} />
+        </Suspense>
       ) : section.id === "evidence" ? (
         <Suspense fallback={<LoadingState label="Opening evidence workspace…" />}>
           <EvidenceWorkspace scope={scope} />
         </Suspense>
       ) : (
-        <ProjectEntry project={project} section={section} />
+        <Suspense fallback={<LoadingState label="Opening planning studio…" />}>
+          <PlanningStudio scope={scope} />
+        </Suspense>
       )}
     </ApplicationFrame>
-  );
-}
-
-const entryCopy = {
-  planning: {
-    title: "Planning and proposals",
-    description:
-      "Open the review app to view proposals or work with a project brief or blocker report.",
-    cta: "Open proposals",
-    icon: FolderKanban,
-  },
-} as const;
-
-function ProjectEntry({
-  project,
-  section,
-}: {
-  project: Project;
-  section: Extract<ProjectSection, { id: "planning" }>;
-}) {
-  const { title, description, cta, icon } = entryCopy[section.id];
-  return (
-    <StateCard icon={icon} title={title} description={description}>
-      <Button asChild>
-        <a href={legacyProject(project.id, section)}>
-          {cta} <ArrowUpRight size={16} aria-hidden="true" />
-        </a>
-      </Button>
-    </StateCard>
   );
 }

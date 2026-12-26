@@ -15,10 +15,12 @@ from app.proposal_models import ProposalRequest
 RequestOperation = Literal["create", "submit", "refresh", "revision"]
 
 
-def fingerprint(data: BaseModel | None, target: UUID | None) -> str:
+def fingerprint(
+    data: BaseModel | None, target: UUID | None, *, exclude: set[str] | None = None
+) -> str:
     material = {
         "target": str(target) if target is not None else None,
-        "body": data.model_dump(mode="json") if data is not None else None,
+        "body": data.model_dump(mode="json", exclude=exclude) if data is not None else None,
     }
     return sha256(dumps(material, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 

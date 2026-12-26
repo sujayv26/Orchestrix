@@ -8,6 +8,11 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ### Added
 
+- Added the Intelligence Workspace dependency explorer with graph navigation, server-derived explanation paths, and versioned relationship editing.
+- Added a native evidence workspace with immutable history, Unicode original-text highlighting, and capability-gated retrieval and indexing.
+- Added an offline Planning Studio with saved briefs and blocker reports, task clarification, manual drafts, deterministic validation, and handoff to the existing proposal review interface.
+- Added authorized evidence capability discovery and optional per-attempt planning retrieval selection with delivered-mode reporting.
+
 - Added versioned offline planning and retrieval evaluations with scoped citation, safety and approval checks, JSON reporting and a deterministic CI profile.
 - Added opt-in CPU BGE embeddings, scoped pgvector search and hybrid ranking with keyword fallback.
 - Added an optional migration track for derived chunk vectors and a repeatable labelled retrieval comparison.

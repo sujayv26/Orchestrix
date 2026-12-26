@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.evidence.schemas import EvidenceReference
+from app.evidence.schemas import EvidenceMode, EvidenceReference
 from app.llm.contracts import StructuredOutput
 from app.planning.context import OriginalText
 from app.plans.dependency_schemas import TaskLabel
@@ -37,6 +37,7 @@ class PlanningOptions(PlanInput):
     task_id: UUID | None = None
     reported_delay: UserDelay | None = None
     create_proposal: bool = True
+    evidence_mode: EvidenceMode | None = None
 
     @field_validator("source_version_ids")
     @classmethod
@@ -49,6 +50,7 @@ class PlanningOptions(PlanInput):
 class PlanningRequest(PlanInput):
     project_id: UUID
     source_version_ids: SelectedSources = Field(default_factory=list)
+    evidence_mode: EvidenceMode | None = None
 
     @field_validator("source_version_ids")
     @classmethod
@@ -79,6 +81,7 @@ class BlockerRequest(PlanningRequest):
 class BriefRetry(PlanInput):
     source_version_id: UUID
     source_version_ids: SelectedSources | None = None
+    evidence_mode: EvidenceMode | None = None
 
     @field_validator("source_version_ids")
     @classmethod
@@ -137,6 +140,7 @@ class PlanningResult(BaseModel):
     assumptions: list[str] = Field(default_factory=list)
     missing_information: list[str] = Field(default_factory=list)
     evidence: list[EvidenceReference] = Field(default_factory=list)
+    evidence_mode: EvidenceMode = "keyword"
     schedule_assessment: Literal["not_assessed"] = "not_assessed"
 
 

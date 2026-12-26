@@ -26,7 +26,13 @@ Search current authorized notes and inspect the exact returned source version in
 
 Managers and contributors create notes and append immutable versions. Managers archive notes with confirmation. Index the current version only when the project capability response permits it. Keyword is the default even when semantic and hybrid modes are available. Label search results with the actual response mode.
 
-## Later workflow behavior
+## Planning studio
+
+The input column holds the project brief or blocker report, selectable current notes and the preserved original. The context and evidence column links to the dependency explorer and the exact authorized source versions. The results continue in the main column with proposed operations, deterministic validation and the existing proposal review handoff. On small screens the sections follow the same reading order.
+
+During requests, show an honest pending state. Keep the original brief or report available by its authorized source ID on clarification or recoverable failure. Let users choose a candidate task, specify a delay with a unit, retry the saved original, or create a manual draft. A timeout or uncertain network response reuses the same idempotency key for the same request. A deliberate retry after a definitive failure uses a fresh key.
+
+## Later review behavior
 
 - Show committed task status separately from potential downstream risk and separately from user-reported delay. The graph and equivalent text path use the same server result. Display when scheduling was not assessed.
 - Connect labelled project briefs and blocker forms to typed results. Preserve the original source and require input clarification when necessary. Expose authorized retry and manual fallback when planning fails.

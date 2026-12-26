@@ -27,10 +27,11 @@ import { TaskStatusBadge } from "./project-status";
 import { Button } from "./ui/controls";
 import { CloseDialog, Dialog } from "./ui/dialog";
 import { ActionFeedback, LoadingState, StateCard } from "./ui/state";
+import "@xyflow/react/dist/style.css";
 
 const DependencyCanvas = lazy(() => import("./dependency-canvas"));
 
-export function DependencyExplorer({ scope }: { scope: ProjectScope }) {
+export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
   const { project } = scope;
   const [params, setParams] = useSearchParams();
   const task = params.get("task");
@@ -202,6 +203,18 @@ export function DependencyExplorer({ scope }: { scope: ProjectScope }) {
             <div>
               <TaskStatusBadge status={currentTask.status} />
             </div>
+            {editable && (
+              <Link
+                className="text-action"
+                to={
+                  projectPath(project.workspaceId, project.id, "planning") +
+                  "?task=" +
+                  currentTask.id
+                }
+              >
+                Report this task in Planning
+              </Link>
+            )}
           </div>
         )}
         {project.status === "archived" ? (

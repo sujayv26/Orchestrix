@@ -8,7 +8,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage** Milestone 3.6-C adds native sessions, workspace administration, a live project overview and task management to the approved Intelligence Workspace. [Frontend implementation plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md)
+**Current stage** Milestone 3.6-D adds dependency exploration, versioned evidence and offline planning to the approved Intelligence Workspace. [Frontend implementation plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md)
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
@@ -328,6 +328,8 @@ npm.cmd run dev
 Open `http://127.0.0.1:5173` and sign in with an existing Orchestrix account. Select a workspace and project. Workspace administrators can manage settings, roles and administrator grants. Adding a member requires the existing user's account UUID. The existing review app is available at `/app`. `ORCHESTRIX_API_TARGET` in `frontend/.env.local` overrides the default proxy target `http://127.0.0.1:8000`; `/api/v1` and `/app` share the browser origin.
 
 Open **Tasks** to search, filter and inspect committed work. Managers and contributors can create, assign, edit and archive tasks. When another person changes the plan during an edit, choose **Refresh latest version**, review the changed committed fields, then save again. The editor keeps your changes and incorporates newer values for the fields you left untouched.
+
+For a local engineering intelligence demonstration, use the synthetic project from the [browser review demo](#browser-review-demo). Open **Dependencies** and select Authentication to inspect the downstream path. In **Evidence**, search the project notes and open a result to inspect its original version. In **Planning**, enter `Create tasks: Validate gateway and Run canary.` as a project brief, generate a draft and validate it. Use **Open in proposal review** to continue in the existing review app. The planner uses the offline mock provider.
 
 Run `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd test`, and `npm.cmd run build` from `frontend` to verify the application. See the [visual QA checklist](docs/VISUAL_QA_CHECKLIST.md) for the browser acceptance checks.
 

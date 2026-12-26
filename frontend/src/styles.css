@@ -480,9 +480,112 @@ p {
 .evidence-drawer {
   width: min(520px, calc(100vw - 24px));
 }
+.planning-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(245px, 0.42fr);
+  grid-template-areas: "intake context" "results context";
+  align-items: start;
+  gap: 16px;
+  animation: appear var(--motion-fast) var(--motion-ease);
+}
+.planning-intake {
+  grid-area: intake;
+  min-width: 0;
+}
+.planning-summary {
+  grid-area: context;
+  min-width: 0;
+}
+.planning-results {
+  grid-area: results;
+  min-width: 0;
+}
+.planning-input .dependency-segments {
+  justify-self: start;
+}
+.planning-input textarea,
+.planning-operations dd {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.planning-context,
+.planning-handoff {
+  background: var(--subtle);
+}
+.planning-source-picker {
+  border: 1px solid var(--border);
+  border-radius: var(--control-radius);
+  overflow-wrap: anywhere;
+}
+.planning-source-picker summary {
+  min-height: 42px;
+  padding: 10px 12px;
+  cursor: pointer;
+  font-size: 14px;
+  font-weight: 620;
+}
+.planning-source-picker > div {
+  padding: 8px 12px 12px;
+  border-top: 1px solid var(--border);
+}
+.planning-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 36px;
+  overflow-wrap: anywhere;
+}
+.planning-check input {
+  accent-color: var(--primary);
+  inline-size: 16px;
+  block-size: 16px;
+  flex: none;
+}
+.planning-list {
+  list-style: disc;
+  padding-inline-start: 20px;
+}
+.planning-operations {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+.planning-operations li {
+  background: var(--subtle);
+  padding: 12px;
+  border-radius: var(--control-radius);
+  overflow-wrap: anywhere;
+}
+.planning-operations dl {
+  display: grid;
+  gap: 5px;
+  margin: 8px 0 0;
+}
+.planning-operations dl > div {
+  display: grid;
+  grid-template-columns: minmax(76px, 0.6fr) minmax(0, 1fr);
+  gap: 6px;
+  font-size: 13px;
+}
+.planning-operations dt {
+  color: var(--muted-foreground);
+  text-transform: capitalize;
+}
+.planning-operations dd {
+  margin: 0;
+}
+.planning-citation {
+  overflow-wrap: anywhere;
+}
 @media (max-width: 1080px) {
   .intelligence-grid {
     grid-template-columns: minmax(0, 1fr);
+  }
+  .planning-layout {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "intake" "context" "results";
   }
   .dependency-jump,
   .dependency-jump a {
@@ -1282,7 +1385,7 @@ p {
   top: 9px;
   left: 9px;
   z-index: 50;
-  transform: translateY(-150%);
+  clip-path: inset(50%);
   color: var(--primary-foreground);
   background: var(--primary);
   padding: 10px 14px;
@@ -1290,7 +1393,7 @@ p {
   font-weight: 640;
 }
 .skip-link:focus {
-  transform: translateY(0);
+  clip-path: none;
 }
 .mobile-navigation,
 .inspection-toggle {
@@ -1306,6 +1409,19 @@ p {
   }
   .inspection-toggle {
     display: inline-flex;
+  }
+}
+@media (min-width: 721px) and (max-width: 1050px) {
+  .masthead-inner {
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+    gap: 12px;
+  }
+  .top-nav {
+    gap: 4px;
+    overflow-x: auto;
+  }
+  .top-nav a {
+    padding-inline: 10px;
   }
 }
 @media (max-width: 720px) {
@@ -1330,12 +1446,12 @@ p {
     grid-column: 1 / -1;
     margin-inline: -4px;
     padding: 4px 4px 9px;
-    gap: 4px;
+    gap: 3px;
     overflow-x: auto;
   }
   .top-nav a {
     min-height: 44px;
-    padding-inline: 8px;
+    padding-inline: 6px;
     font-size: 13px;
   }
   .mobile-navigation {

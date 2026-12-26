@@ -1,6 +1,6 @@
 import { ArrowUpRight, FolderKanban, LayoutGrid, Menu, PanelRight, Settings } from "lucide-react";
-import type { ReactNode } from "react";
-import { Link, NavLink } from "react-router";
+import { useEffect, useRef, type ReactNode } from "react";
+import { Link, NavLink, useLocation } from "react-router";
 import { Dialog, CloseDialog } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/controls";
 import { Status, type StatusTone } from "@/components/ui/state";
@@ -128,6 +128,24 @@ function Inspection({ sessionState, session, workspace, project }: Scope) {
 }
 
 function ProjectNavigation({ workspace, project }: Scope) {
+  const node = useRef<HTMLElement>(null);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    const nav = node.current;
+    if (!nav) return;
+    function revealSelection() {
+      const active = nav?.querySelector('[aria-current="page"]');
+      if (!nav || !active) return;
+      const bounds = nav.getBoundingClientRect();
+      const tab = active.getBoundingClientRect();
+      if (tab.right > bounds.right) nav.scrollLeft += tab.right - bounds.right + 4;
+      else if (tab.left < bounds.left) nav.scrollLeft += tab.left - bounds.left - 4;
+    }
+    revealSelection();
+    const observer = new ResizeObserver(revealSelection);
+    observer.observe(nav);
+    return () => observer.disconnect();
+  }, [pathname]);
   if (!workspace || !project) {
     return (
       <nav className="top-nav" aria-label="Application navigation">
@@ -139,7 +157,7 @@ function ProjectNavigation({ workspace, project }: Scope) {
   }
 
   return (
-    <nav className="top-nav" aria-label="Project navigation">
+    <nav className="top-nav" aria-label="Project navigation" ref={node}>
       {sections.map((section) => (
         <NavLink key={section.id} end to={projectPath(workspace.id, project.id, section.id)}>
           {section.label}

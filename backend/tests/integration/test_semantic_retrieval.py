@@ -145,11 +145,16 @@ async def test_scoped_indexing_fallback_and_pinned_manager_review(
             author,
             "POST",
             "/updates",
-            {"project_id": plan.project, "note": "Authentication is blocked."},
+            {
+                "project_id": plan.project,
+                "note": "Authentication is blocked.",
+                "evidence_mode": "semantic",
+            },
             key="semantic-review",
         )
         assert draft.status_code == 201, draft.text
         data = draft.json()["data"]
+        assert data["evidence_mode"] == "semantic"
         assert data["evidence"][0]["chunk_id"] == str(match.chunk_id)
         proposal = f"/plans/{data['proposal_id']}"
         await validate(author, proposal)

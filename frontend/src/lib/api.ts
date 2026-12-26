@@ -39,6 +39,7 @@ export class ApiError extends Error {
     readonly kind: "http" | "network" | "contract",
     readonly status?: number,
     readonly code?: string,
+    readonly details?: Record<string, unknown>,
   ) {
     super(kind === "http" ? "The API rejected the request." : "The API request did not complete.");
     this.name = "ApiError";
@@ -151,9 +152,19 @@ async function read<T>(
     throw new ApiError("network");
   }
   if (!response.ok) {
-    const body = (await response.json().catch(() => null)) as { error?: { code?: unknown } } | null;
+    const body = (await response.json().catch(() => null)) as {
+      error?: { code?: unknown; details?: unknown };
+    } | null;
     const code = body?.error?.code;
-    throw new ApiError("http", response.status, typeof code === "string" ? code : undefined);
+    const details = body?.error?.details;
+    throw new ApiError(
+      "http",
+      response.status,
+      typeof code === "string" ? code : undefined,
+      details && typeof details === "object" && !Array.isArray(details)
+        ? (details as Record<string, unknown>)
+        : undefined,
+    );
   }
   if (response.status === 204) return decode(undefined, response.headers);
   if (!response.headers.get("content-type")?.includes("application/json")) return invalid();
@@ -235,6 +246,15 @@ export function actionError(error: unknown) {
       SEMANTIC_RETRIEVAL_UNAVAILABLE:
         "Semantic indexing is unavailable. Keyword search is still available.",
       DOCUMENT_PAYLOAD_TOO_LARGE: "The note is too large to save.",
+      AI_PROVIDER_UNAVAILABLE:
+        "The planner is unavailable. Retry your saved input or continue with a manual draft.",
+      INVALID_AI_OUTPUT: "The generated output did not pass validation.",
+      PLANNING_CONTEXT_TOO_LARGE: "The project context exceeds the planner’s limit.",
+      PLANNING_ALREADY_COMPLETED: "This saved input already has a completed planning result.",
+      PLANNING_EVIDENCE_CHANGED:
+        "Evidence changed during planning. Review your evidence selection before retrying.",
+      INVALID_SOURCE_REFERENCE: "A selected source is no longer available to this project.",
+      REQUEST_IN_PROGRESS: "This request is still in progress. Check the same request again.",
     };
     if (error.code && Object.hasOwn(messages, error.code)) return messages[error.code]!;
     if (error.status === 401) return "Sign in again to continue.";

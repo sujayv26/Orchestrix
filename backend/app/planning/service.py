@@ -81,6 +81,7 @@ class PreparedRun:
     options: PlanningOptions = field(repr=False)
     context: PlanningContext = field(repr=False)
     graph: PlanResult[ProjectGraph] = field(repr=False)
+    evidence_mode: EvidenceMode = "keyword"
 
 
 def _source(db: Session, project: Project, source_id: UUID) -> tuple[DocumentVersion, PlanningKind]:
@@ -216,7 +217,9 @@ def reserve(
             include_archived=True,
         )
         identity: AttemptKey = (project.id, actor.actor_id, operation, key)
-        digest = fingerprint(data, None)
+        # Preserve canonical fingerprints from before the optional mode was introduced.
+        excluded = {"evidence_mode"} if data.evidence_mode is None else None
+        digest = fingerprint(data, None, exclude=excluded)
         now = datetime.now(UTC)
         prior = db.get(PlanningAttempt, identity)
         if prior is not None:
@@ -309,7 +312,7 @@ def enrich_evidence(
     """Retrieve optional evidence after the original input and keyword snapshot are committed."""
     query, terms = evidence_query(run.context, run.raw)
     try:
-        matches, _ = ranked_search(
+        matches, delivered_mode = ranked_search(
             db,
             run.key[0],
             actor.actor_id,
@@ -329,7 +332,7 @@ def enrich_evidence(
             _source(db, project, run.source_id)
             require_sources(db, project, context.evidence_ids)
             verify_retrieved(db, project, context.evidence)
-        return replace(run, context=context)
+        return replace(run, context=context, evidence_mode=delivered_mode)
     except APIError as error:
         return error
 
@@ -372,6 +375,7 @@ def finish(
                 intent="project_plan" if run.kind == "project_brief" else "blocker_report",
                 source_version_id=run.source_id,
                 base_version=attempt.base_version,
+                evidence_mode=run.evidence_mode,
             )
             if isinstance(generated, BriefOutput) and run.kind == "project_brief":
                 draft = interpretation.interpret_brief(
