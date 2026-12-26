@@ -545,6 +545,8 @@ Equivalent retries by the same authorized reviewer return the original decision 
 | POST | /projects/{project_id}/reports | Generate project report | Enhanced |
 | GET | /projects/{project_id}/reports | Retrieve reports | Enhanced |
 
+The aggregate `GET /projects/{project_id}/risk` entry is planned and currently has no registered route. The frontend shell does not call it. Use the existing `GET /projects/{project_id}/tasks/{task_id}/impact` for task-scoped impact when that workflow is authorized.
+
 Reports and AI answers must use appropriately authorized information.
 
 Project audit history is manager-only and remains available for archived projects. `GET /api/v1/projects/{project_id}/audit` includes manual project and task changes, membership-driven task unassignment, dependency changes, and proposal lifecycle events. Dependency events identify the edge and include its endpoints and creation timestamp in the applicable before or after state. Proposal events expose lifecycle state, base version, predecessor and issue count where applicable. The official project version remains the same before and after proposal-only events. Filter by `action`, `actor_id`, `from` and `to` with bounded cursor pagination. The API returns actor, workspace and project IDs, safe before-and-after values, both project versions, timestamp and correlation identifier.

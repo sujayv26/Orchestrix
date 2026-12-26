@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.5 — AI Evaluation and Quality Assurance (REVIEW REQUIRED).
-- Application implementation: Phases 1 and 2 and Milestones 3.1–3.4 are complete. Live OpenAI verification requires separate owner approval.
+- Current milestone: Milestone 3.6-B — Approved Design System and Application Shell.
+- Application implementation: Phases 1 and 2 and Milestones 3.1–3.5 are complete within their approved scope. Live OpenAI verification requires separate owner approval.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -358,7 +358,11 @@ The planning evaluation matched all labels in 8/11 cases and returned 11/11 sche
 
 The standard PostgreSQL regression suite passed 279 tests with 93% application line coverage and five optional-profile skips. The full pgvector and real local model suite passed 284 tests with 95% coverage. Ruff lint and formatting, strict mypy, locked installs and dependency compatibility, and core and optional Alembic parity passed. Backend CI runs the deterministic evaluation on the standard PostgreSQL service.
 
+Owner-approved [PR #14](https://github.com/sujayv26/Orchestrix/pull/14) passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/51053937505) at `cef0fdf`. Merge commit `8b9119c9b48e52a638dbe2ad942c686e1acebb78` preserves all four feature commits. Local `main` fast-forwarded to the verified merge. [Post-merge Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/51062372237) passed with 279 regression tests, five optional-profile skips, 93% application line coverage and 32 deterministic evaluation tests. The approved offline scope of Milestone 3.5 is complete.
+
 ### Milestone 3.6: Frontend application
+
+The owner approved Concept B — Intelligence Workspace in Milestone 3.6-A and authorized the design system and application shell in Milestone 3.6-B. Use the [approved Figma file](https://www.figma.com/design/nmz9ZsCI0MCvRQhySFsg10) and [frontend design system](FRONTEND_DESIGN_SYSTEM.md). Concept A contributes operational clarity; Concept C informs later dependency visualization.
 
 - [ ] Initialize approved React frontend.
 - [ ] Implement application shell.
@@ -369,11 +373,25 @@ The standard PostgreSQL regression suite passed 279 tests with 93% application l
 - [ ] Implement dependency visualization.
 - [ ] Implement project planner.
 - [ ] Implement blocker reporting.
+- [ ] Expose saved-input retry and authorized manual fallback.
 - [ ] Implement proposal review.
 - [ ] Implement evidence browser.
 - [ ] Implement audit history.
+- [ ] Add frontend CI.
 - [ ] Verify responsive layouts and accessibility.
 - [ ] Execute applicable frontend and end-to-end tests.
+
+#### Planned implementation sequence
+
+1. Set up the approved React, TypeScript, Vite and Tailwind frontend with React Router, TanStack Query and a same-origin API proxy. Keep the existing `/app` review interface available during development.
+2. Connect session and CSRF handling, workspace selection, and administrator controls. Separate workspace role from the administrator grant and clear scoped client caches on logout or workspace changes.
+3. Connect the committed project dashboard, filtered task management and versioned writes. Confirm how users with task-write permission can discover eligible assignees. The existing workspace member list requires an administrator grant.
+4. Visualize the server graph and impact results with React Flow and an accessible textual alternative. Keep potential risk distinct from official task status.
+5. Connect versioned evidence, project briefs, blocker clarification, saved-input retry and manual draft creation. Preserve exact source versions and original text offsets.
+6. Build proposal review and manager audit. Require explicit confirmation and the reviewed project version for approval. Handle stale proposals and unavailable evidence through the existing review lifecycle.
+7. Verify the primary workflow, permissions, concurrent edits and failure recovery with frontend CI and Playwright on disposable PostgreSQL. Validate keyboard use, focus, mobile layouts and applicable WCAG 2.2 AA requirements.
+
+The shell is the only authorized implementation increment. [Frontend implementation plan](FRONTEND_IMPLEMENTATION_PLAN.md) · [UI acceptance criteria](UI_UX_DESIGN.md#32-uiux-acceptance-criteria) · [End-to-end cases](TESTING_STRATEGY.md#18-end-to-end-testing)
 
 Completion gate: The complete MVP user workflow functions securely, including AI interpretation, deterministic impact analysis, evidence and human approval.
 
@@ -568,9 +586,9 @@ Record resolution and supporting evidence before closing blockers.
 
 - Repository initialization: Initialized locally in Orchestrix.build.
 - Authorized remote: https://github.com/sujayv26/Orchestrix.git.
-- Current development branch: `feat/ai-evaluation`.
+- Current development branch: `feat/frontend-application`, based on the verified Milestone 3.5 merge.
 - Initial commit and push: Verified on origin/main at `38360162daa642d9516819fcbef97386cc3bf6b7`.
-- Pull requests: Phase 1 PRs #1 through #4, Phase 2 PRs #5 through #9 and Milestones 3.1 through 3.4 PRs #10 through #13 are merged.
+- Pull requests: Phase 1 PRs #1 through #4, Phase 2 PRs #5 through #9 and Milestones 3.1 through 3.5 PRs #10 through #14 are merged.
 - Release tags: None verified.
 
 Inspect repository state before modifying these values.
@@ -626,13 +644,13 @@ Add entries for meaningful completed development tasks, not every individual fil
 ### Milestone 3.5 — AI Evaluation and Quality Assurance
 
 - Date: 2026-12-22.
-- Status: Offline evaluation implemented and locally validated. Owner review and separate live-provider approval are pending.
+- Status: Approved offline scope complete. PR #14 merged with owner approval and post-merge CI passed. Live-provider approval remains pending.
 - Requirements addressed: FR-01, FR-06 through FR-11, FR-13, NFR-03 and NFR-11.
 - Main files: `backend/tests/evaluation/`, planning and retrieval evaluation tests, versioned synthetic fixtures and the Backend CI workflow.
 - Validation: Both 32-test evaluation profiles passed. Full PostgreSQL, optional pgvector, migration and static checks passed. [Method and metrics](TESTING_STRATEGY.md#milestone-35-offline-evaluation)
 - Known limitations: Synthetic mock and English retrieval labels, two scripted workflow pairs, and serial in-process timings. The proposed release thresholds await approval.
-- Git branch: `feat/ai-evaluation`.
-- Next task: Owner review of Milestone 3.5.
+- Git branch: `feat/ai-evaluation`. The reviewed head was `cef0fdf` and the verified merge was `8b9119c`.
+- Next task: Owner authorization to begin the planned Milestone 3.6 implementation.
 
 ## 18. Progress update policy
 
@@ -654,7 +672,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the Milestone 3.5 pull request. Owner approval is required to merge, begin Milestone 3.6 or run a live provider.
+Implement and verify the approved Milestone 3.6-B shell. Later workflow increments and a live-provider experiment require separate owner approval.
 
 ## 20. Completion and authorization rules
 

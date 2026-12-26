@@ -114,9 +114,9 @@ Identify conflicts, explain their consequences and request clarification when im
 
 ## 7. Current development restriction
 
-Phases 1 and 2 and Milestones 3.1–3.4 are complete. Phase 3, Milestone 3.5 — AI Evaluation and Quality Assurance is authorized for implementation and verification.
+Phases 1 and 2 and the approved offline scope of Milestones 3.1–3.5 are complete. Milestone 3.6-A approved Concept B — Intelligence Workspace. Milestone 3.6-B authorizes the frontend foundation, design system, and responsive application shell on `feat/frontend-application`.
 
-Work on `feat/ai-evaluation` under the standing feature-branch authorization. Keyword retrieval and the mock planner remain the defaults. The approved local CPU BGE model and disposable PostgreSQL 17 pgvector profile may be used for optional evaluation. Live LLM execution, merging this milestone and starting Milestone 3.6 require separate owner approval.
+Keyword retrieval and the mock planner remain the defaults. Live LLM execution, merging the feature branch, full authentication and workspace management, project workflows, and later frontend increments require separate owner approval.
 
 ## 8. Development phase control
 
