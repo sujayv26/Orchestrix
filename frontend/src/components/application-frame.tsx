@@ -1,0 +1,214 @@
+import { ArrowUpRight, FolderKanban, LayoutGrid, Menu, PanelRight } from "lucide-react";
+import type { ReactNode } from "react";
+import { Link, NavLink } from "react-router";
+import { Dialog, CloseDialog } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/controls";
+import { Status, type StatusTone } from "@/components/ui/state";
+import { ThemeSwitch } from "@/components/theme-switch";
+import type { Project, Session, Workspace } from "@/lib/api";
+import { projectPath, sections, workspacePath } from "@/lib/routes";
+
+type SessionState = "checking" | "signed-out" | "unavailable" | "authenticated";
+
+const sessionLabels = {
+  checking: { label: "Checking session", tone: "pending" },
+  "signed-out": { label: "Signed out", tone: "neutral" },
+  unavailable: { label: "Unavailable", tone: "error" },
+  authenticated: { label: "Signed in", tone: "active" },
+} satisfies Record<SessionState, { label: string; tone: StatusTone }>;
+
+interface Scope {
+  sessionState: SessionState;
+  session?: Session;
+  workspace?: Workspace;
+  project?: Project;
+}
+
+interface FrameProps extends Scope {
+  title: string;
+  context: string;
+  description?: string | null;
+  children: ReactNode;
+}
+
+function Navigation({ workspace, modal = false }: { workspace?: Workspace; modal?: boolean }) {
+  const item = (node: React.ReactElement) => (modal ? <CloseDialog>{node}</CloseDialog> : node);
+
+  return (
+    <div className="navigation-contents">
+      <nav aria-label="Workspace navigation">
+        <div className="section-label">Workspace</div>
+        {item(
+          <NavLink end to="/" className="rail-link">
+            <LayoutGrid size={16} aria-hidden="true" /> All workspaces
+          </NavLink>,
+        )}
+        {workspace &&
+          item(
+            <NavLink to={workspacePath(workspace.id)} className="rail-link">
+              <FolderKanban size={16} aria-hidden="true" /> <span>{workspace.name}</span>
+            </NavLink>,
+          )}
+      </nav>
+      <a className="rail-link legacy-link" href="/app">
+        Review app <ArrowUpRight size={15} aria-hidden="true" />
+      </a>
+    </div>
+  );
+}
+
+function Inspection({ sessionState, session, workspace, project }: Scope) {
+  const status = sessionLabels[sessionState];
+
+  return (
+    <dl className="inspection-list">
+      <div>
+        <dt>Session</dt>
+        <dd>
+          <Status tone={status.tone}>{status.label}</Status>
+        </dd>
+      </div>
+      {session && (
+        <div>
+          <dt>Account</dt>
+          <dd>{session.fullName}</dd>
+        </div>
+      )}
+      {workspace && (
+        <>
+          <div>
+            <dt>Workspace</dt>
+            <dd>{workspace.name}</dd>
+          </div>
+          <div>
+            <dt>Role</dt>
+            <dd className="capitalize">{workspace.role}</dd>
+          </div>
+          {workspace.isAdmin && (
+            <div>
+              <dt>Workspace administration</dt>
+              <dd>Granted</dd>
+            </div>
+          )}
+        </>
+      )}
+      {project && (
+        <>
+          <div>
+            <dt>Project</dt>
+            <dd>{project.name}</dd>
+          </div>
+          <div>
+            <dt>Committed plan</dt>
+            <dd className="font-mono">
+              {project.version === null ? "Version unavailable" : "v" + project.version}
+            </dd>
+          </div>
+        </>
+      )}
+    </dl>
+  );
+}
+
+function ProjectNavigation({ workspace, project }: Scope) {
+  if (!workspace || !project) {
+    return (
+      <nav className="top-nav" aria-label="Application navigation">
+        <NavLink to="/" end>
+          Workspaces
+        </NavLink>
+      </nav>
+    );
+  }
+
+  return (
+    <nav className="top-nav" aria-label="Project navigation">
+      {sections.map((section) => (
+        <NavLink key={section.id} end to={projectPath(workspace.id, project.id, section.id)}>
+          {section.label}
+        </NavLink>
+      ))}
+    </nav>
+  );
+}
+
+export function ApplicationFrame({ title, context, description, children, ...scope }: FrameProps) {
+  return (
+    <div className="app-frame">
+      <a className="skip-link" href="#main-content">
+        Skip to main content
+      </a>
+      <header className="masthead">
+        <div className="masthead-inner">
+          <div className="identity">
+            <Dialog
+              placement="left"
+              title="Workspace navigation"
+              description="Browse workspaces or open the review application."
+              trigger={
+                <Button
+                  className="mobile-navigation"
+                  size="icon"
+                  variant="ghost"
+                  aria-label="Open navigation"
+                >
+                  <Menu size={19} aria-hidden="true" />
+                </Button>
+              }
+            >
+              <Navigation workspace={scope.workspace} modal />
+            </Dialog>
+            <Link className="wordmark" to="/" aria-label="Orchestrix workspaces">
+              Orchestrix
+            </Link>
+          </div>
+          <ProjectNavigation {...scope} />
+          <div className="masthead-actions">
+            <Dialog
+              placement="right"
+              title="Workspace context"
+              description="Session and selected resource details."
+              trigger={
+                <Button
+                  className="inspection-toggle"
+                  size="icon"
+                  variant="secondary"
+                  aria-label="Open context"
+                >
+                  <PanelRight size={17} aria-hidden="true" />
+                </Button>
+              }
+            >
+              <Inspection {...scope} />
+            </Dialog>
+            <ThemeSwitch />
+          </div>
+        </div>
+      </header>
+      <div className="canvas">
+        <div className="page-heading">
+          <div className="section-label page-context">{context}</div>
+          <h1 id="page-title">{title}</h1>
+          {description && <p>{description}</p>}
+        </div>
+        <div className="shell-layout">
+          <aside className="workspace-rail surface" aria-label="Workspace sidebar">
+            <Navigation workspace={scope.workspace} />
+          </aside>
+          <main
+            className="workspace-content"
+            id="main-content"
+            tabIndex={-1}
+            aria-labelledby="page-title"
+          >
+            {children}
+          </main>
+          <aside className="context-rail surface" aria-label="Workspace context">
+            <h2 className="section-label">Workspace context</h2>
+            <Inspection {...scope} />
+          </aside>
+        </div>
+      </div>
+    </div>
+  );
+}

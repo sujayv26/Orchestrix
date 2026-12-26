@@ -1,0 +1,347 @@
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  ArrowRight,
+  ArrowUpRight,
+  CircleAlert,
+  FolderKanban,
+  LockKeyhole,
+  Network,
+} from "lucide-react";
+import { useEffect } from "react";
+import { Link, Route, Routes, useParams } from "react-router";
+import { ApplicationFrame } from "@/components/application-frame";
+import { Directory } from "@/components/directories";
+import { Button } from "@/components/ui/controls";
+import { LoadingState, StateCard } from "@/components/ui/state";
+import { ApiError, isResourceId, type Project, type Session, type Workspace } from "@/lib/api";
+import {
+  clearOtherScopes,
+  projectOptions,
+  projectsOptions,
+  sessionOptions,
+  workspaceOptions,
+  workspacesOptions,
+} from "@/lib/queries";
+import { legacyLogin, legacyProject, sections, type ProjectSection } from "@/lib/routes";
+
+export function OrchestrixApplication() {
+  return (
+    <Routes>
+      <Route path="/" element={<ApplicationRoute />} />
+      <Route path="/workspaces/:workspaceId" element={<ApplicationRoute />} />
+      <Route
+        path="/workspaces/:workspaceId/projects/:projectId/:section?"
+        element={<ApplicationRoute />}
+      />
+      <Route path="*" element={<ApplicationRoute missing />} />
+    </Routes>
+  );
+}
+
+function ApplicationRoute({ missing = false }: { missing?: boolean }) {
+  const params = useParams();
+  const session = useQuery(sessionOptions);
+  const client = useQueryClient();
+  const actor = session.isSuccess ? session.data : null;
+  const actorId = actor?.id ?? null;
+  const scopeId = isResourceId(params.workspaceId) ? params.workspaceId.toLowerCase() : null;
+
+  useEffect(() => {
+    clearOtherScopes(client, actorId, scopeId);
+  }, [client, actorId, scopeId]);
+
+  if (session.isPending) {
+    return (
+      <ApplicationFrame title="Workspaces" context="Engineering workspace" sessionState="checking">
+        <LoadingState label="Checking your session…" />
+      </ApplicationFrame>
+    );
+  }
+
+  if (session.isError) {
+    return (
+      <ApplicationFrame
+        title="Workspaces"
+        context="Engineering workspace"
+        sessionState="unavailable"
+      >
+        <StateCard
+          icon={CircleAlert}
+          title="Cannot verify your session"
+          description="Check your connection and try again."
+          tone="error"
+        >
+          <Button disabled={session.isFetching} onClick={() => void session.refetch()}>
+            Try again
+          </Button>
+        </StateCard>
+      </ApplicationFrame>
+    );
+  }
+
+  if (!actor) {
+    return (
+      <ApplicationFrame
+        title="Workspaces"
+        context="Engineering workspace"
+        sessionState="signed-out"
+      >
+        <StateCard
+          icon={LockKeyhole}
+          title="Sign in to your workspace"
+          description="Use the review app to sign in, then return here to browse your workspaces and projects."
+        >
+          <Button asChild>
+            <a href={legacyLogin}>
+              Go to sign in <ArrowUpRight size={16} aria-hidden="true" />
+            </a>
+          </Button>
+          <Button
+            variant="secondary"
+            disabled={session.isFetching}
+            onClick={() => void session.refetch()}
+          >
+            Check session
+          </Button>
+        </StateCard>
+      </ApplicationFrame>
+    );
+  }
+
+  const section = sections.find((item) => item.id === (params.section ?? "overview"));
+  if (
+    missing ||
+    !section ||
+    (params.workspaceId && !scopeId) ||
+    (params.projectId && !isResourceId(params.projectId))
+  ) {
+    return (
+      <ApplicationFrame
+        title="Location unavailable"
+        context="Orchestrix"
+        sessionState="authenticated"
+        session={actor}
+      >
+        <MissingLocation />
+      </ApplicationFrame>
+    );
+  }
+  if (scopeId)
+    return (
+      <WorkspaceRoute
+        session={actor}
+        workspaceId={scopeId}
+        projectId={params.projectId?.toLowerCase()}
+        section={section}
+      />
+    );
+  return <WorkspacesRoute session={actor} />;
+}
+
+function MissingLocation() {
+  return (
+    <StateCard
+      icon={FolderKanban}
+      title="This location is unavailable"
+      description="Choose an available workspace or project."
+    >
+      <Button asChild>
+        <Link to="/">
+          Browse workspaces <ArrowRight size={16} aria-hidden="true" />
+        </Link>
+      </Button>
+    </StateCard>
+  );
+}
+
+function ResourceError({ error, retry }: { error: Error; retry: () => void }) {
+  if (error instanceof ApiError && (error.status === 403 || error.status === 404))
+    return <MissingLocation />;
+  return (
+    <StateCard
+      icon={CircleAlert}
+      title="Could not load this view"
+      description="Try refreshing the current request."
+      tone="error"
+    >
+      <Button onClick={retry}>Try again</Button>
+    </StateCard>
+  );
+}
+
+function WorkspacesRoute({ session }: { session: Session }) {
+  const query = useInfiniteQuery(workspacesOptions(session.id));
+  return (
+    <ApplicationFrame
+      title="Workspaces"
+      context="Engineering workspace"
+      sessionState="authenticated"
+      session={session}
+    >
+      {query.isError && !query.isFetchNextPageError ? (
+        <ResourceError error={query.error} retry={() => void query.refetch()} />
+      ) : query.data ? (
+        <Directory
+          kind="workspace"
+          items={query.data.pages.flatMap((page) => page.items)}
+          hasMore={query.hasNextPage}
+          fetchingMore={query.isFetchingNextPage}
+          pageError={query.isFetchNextPageError}
+          onMore={() => void query.fetchNextPage()}
+        />
+      ) : (
+        <LoadingState label="Loading workspaces…" />
+      )}
+    </ApplicationFrame>
+  );
+}
+
+function WorkspaceRoute({
+  session,
+  workspaceId,
+  projectId,
+  section,
+}: {
+  session: Session;
+  workspaceId: string;
+  projectId?: string;
+  section: ProjectSection;
+}) {
+  const query = useQuery(workspaceOptions(session.id, workspaceId));
+  if (!query.isSuccess) {
+    return (
+      <ApplicationFrame
+        title="Workspace"
+        context="Workspaces"
+        sessionState="authenticated"
+        session={session}
+      >
+        {query.isError ? (
+          <ResourceError error={query.error} retry={() => void query.refetch()} />
+        ) : (
+          <LoadingState label="Loading workspace…" />
+        )}
+      </ApplicationFrame>
+    );
+  }
+  return projectId ? (
+    <ProjectRoute
+      session={session}
+      workspace={query.data}
+      projectId={projectId}
+      section={section}
+    />
+  ) : (
+    <ProjectsRoute session={session} workspace={query.data} />
+  );
+}
+
+function ProjectsRoute({ session, workspace }: { session: Session; workspace: Workspace }) {
+  const query = useInfiniteQuery(projectsOptions(session.id, workspace.id));
+  return (
+    <ApplicationFrame
+      title={workspace.name}
+      context="Workspaces"
+      description={workspace.description}
+      sessionState="authenticated"
+      session={session}
+      workspace={workspace}
+    >
+      {query.isError && !query.isFetchNextPageError ? (
+        <ResourceError error={query.error} retry={() => void query.refetch()} />
+      ) : query.data ? (
+        <Directory
+          kind="project"
+          workspaceId={workspace.id}
+          items={query.data.pages.flatMap((page) => page.items)}
+          hasMore={query.hasNextPage}
+          fetchingMore={query.isFetchingNextPage}
+          pageError={query.isFetchNextPageError}
+          onMore={() => void query.fetchNextPage()}
+        />
+      ) : (
+        <LoadingState label="Loading projects…" />
+      )}
+    </ApplicationFrame>
+  );
+}
+
+function ProjectRoute({
+  session,
+  workspace,
+  projectId,
+  section,
+}: {
+  session: Session;
+  workspace: Workspace;
+  projectId: string;
+  section: ProjectSection;
+}) {
+  const query = useQuery(projectOptions(session.id, workspace.id, projectId));
+  if (!query.isSuccess) {
+    return (
+      <ApplicationFrame
+        title={section.label}
+        context={workspace.name}
+        sessionState="authenticated"
+        session={session}
+        workspace={workspace}
+      >
+        {query.isError ? (
+          <ResourceError error={query.error} retry={() => void query.refetch()} />
+        ) : (
+          <LoadingState label="Loading project…" />
+        )}
+      </ApplicationFrame>
+    );
+  }
+  const project = query.data;
+  return (
+    <ApplicationFrame
+      title={section.id === "overview" ? project.name : section.label}
+      context={section.id === "overview" ? workspace.name : workspace.name + " / " + project.name}
+      description={section.id === "overview" ? project.description : undefined}
+      sessionState="authenticated"
+      session={session}
+      workspace={workspace}
+      project={project}
+    >
+      <ProjectEntry project={project} section={section} />
+    </ApplicationFrame>
+  );
+}
+
+const entryCopy = {
+  overview: {
+    title: "Project review",
+    description: "Open the review app to work with tasks, evidence and proposals.",
+    cta: "Open project",
+    icon: FolderKanban,
+  },
+  dependencies: {
+    title: "Dependency review",
+    description: "Inspect the dependency list and task impact in the review app.",
+    cta: "Open dependency review",
+    icon: Network,
+  },
+  planning: {
+    title: "Planning and proposals",
+    description:
+      "Open the review app to view proposals or work with a project brief or blocker report.",
+    cta: "Open proposals",
+    icon: FolderKanban,
+  },
+} as const;
+
+function ProjectEntry({ project, section }: { project: Project; section: ProjectSection }) {
+  const { title, description, cta, icon } = entryCopy[section.id];
+  return (
+    <StateCard icon={icon} title={title} description={description}>
+      <Button asChild>
+        <a href={legacyProject(project.id, section)}>
+          {cta} <ArrowUpRight size={16} aria-hidden="true" />
+        </a>
+      </Button>
+    </StateCard>
+  );
+}

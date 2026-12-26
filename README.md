@@ -8,7 +8,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Milestone 3.4 is complete. Milestone 3.5 adds a reproducible offline evaluation of planning, evidence retrieval and manager approval. [Evaluation results](docs/TESTING_STRATEGY.md#milestone-35-offline-evaluation)
+**Current stage:** The approved offline scope of Milestone 3.5 is complete. Milestone 3.6-B adds the approved [Intelligence Workspace shell](docs/FRONTEND_DESIGN_SYSTEM.md) and [frontend implementation foundation](docs/FRONTEND_IMPLEMENTATION_PLAN.md). [Evaluation results](docs/TESTING_STRATEGY.md#milestone-35-offline-evaluation)
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
@@ -181,6 +181,12 @@ Development progress will be tracked in docs/PROGRESS_TRACKER.md.
 - [Database Schema](docs/DATABASE_SCHEMA.md)
 - [API Contract](docs/API_CONTRACT.md)
 - [UI/UX Design](docs/UI_UX_DESIGN.md)
+- [Frontend Design System](docs/FRONTEND_DESIGN_SYSTEM.md)
+- [Frontend UI/UX Specification](docs/UI_UX_SPECIFICATION.md)
+- [Motion Design Guidelines](docs/MOTION_DESIGN_GUIDELINES.md)
+- [Frontend Component Map](docs/FRONTEND_COMPONENT_MAP.md)
+- [Frontend Implementation Plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md)
+- [Visual QA Checklist](docs/VISUAL_QA_CHECKLIST.md)
 
 ### Artificial intelligence
 
@@ -302,6 +308,26 @@ docker exec orchestrix-backend-local uv run --no-sync python -m uvicorn app.main
 | [`GET /openapi.json`](http://127.0.0.1:8000/openapi.json) | Local OpenAPI schema |
 
 The versioned business API uses `/api/v1`. Settings use the `ORCHESTRIX_` prefix and can be set through the environment or `backend/.env`.
+
+### React application shell
+
+Start the existing backend and migrate the local PostgreSQL database using the preceding setup steps. For the same-origin Vite proxy, include `http://127.0.0.1:5173` in the backend's local `ORCHESTRIX_AUTH_TRUSTED_ORIGINS` while retaining the origin used for direct backend access. Follow the existing local cookie policy for loopback HTTP development.
+
+```dotenv
+ORCHESTRIX_AUTH_TRUSTED_ORIGINS=["http://127.0.0.1:8000","http://localhost:8000","http://127.0.0.1:5173"]
+```
+
+From the repository root, use Node.js 24.15+ within the 24.x line, or Node.js 26+:
+
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open `http://127.0.0.1:5173`. The shell reads the real session and authorized navigation data from the backend. Use **Go to sign in** to sign in through the existing review app, then return to the shell. Select **Check session** if it still shows you as signed out. Use `ORCHESTRIX_API_TARGET` in `frontend/.env.local` to override the default proxy target `http://127.0.0.1:8000` if needed. The proxy serves `/api/v1` and the existing `/app` from the same browser origin. Later authentication, project workflows, and deployment remain separate increments.
+
+Run `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd test`, and `npm.cmd run build` from `frontend` to verify the application. See the [visual QA checklist](docs/VISUAL_QA_CHECKLIST.md) for the browser acceptance checks.
 
 ### Browser review demo
 

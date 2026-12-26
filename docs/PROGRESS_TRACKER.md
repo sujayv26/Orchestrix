@@ -364,8 +364,8 @@ Owner-approved [PR #14](https://github.com/sujayv26/Orchestrix/pull/14) passed [
 
 The owner approved Concept B — Intelligence Workspace in Milestone 3.6-A and authorized the design system and application shell in Milestone 3.6-B. Use the [approved Figma file](https://www.figma.com/design/nmz9ZsCI0MCvRQhySFsg10) and [frontend design system](FRONTEND_DESIGN_SYSTEM.md). Concept A contributes operational clarity; Concept C informs later dependency visualization.
 
-- [ ] Initialize approved React frontend.
-- [ ] Implement application shell.
+- [x] Initialize approved React frontend.
+- [x] Implement application shell.
 - [ ] Implement authentication interface.
 - [ ] Implement workspace selection.
 - [ ] Implement project dashboard.
@@ -390,6 +390,12 @@ The owner approved Concept B — Intelligence Workspace in Milestone 3.6-A and a
 5. Connect versioned evidence, project briefs, blocker clarification, saved-input retry and manual draft creation. Preserve exact source versions and original text offsets.
 6. Build proposal review and manager audit. Require explicit confirmation and the reviewed project version for approval. Handle stale proposals and unavailable evidence through the existing review lifecycle.
 7. Verify the primary workflow, permissions, concurrent edits and failure recovery with frontend CI and Playwright on disposable PostgreSQL. Validate keyboard use, focus, mobile layouts and applicable WCAG 2.2 AA requirements.
+
+Milestone 3.6-B delivers the approved paper/graphite design tokens, keyboard-accessible shell and real session-aware workspace and project navigation. Authentication and workflow handoffs use `/app`; project mutation, planning and the graph remain later work. The documented aggregate `/risk` route remains planned.
+
+Frontend lint, formatting, TypeScript checks, 11 tests and the production build passed. npm audit reported zero vulnerabilities for the committed lockfile. The clean backend regression run against disposable PostgreSQL passed 279 tests with five optional semantic skips. The initial regression run inherited the browser demo's auth flags and failed one production-policy test; removing those settings from the test process resolved it without backend changes.
+
+Playwright verified a real session and authorized workspace/project navigation, the existing proposal route, loss of scoped content after logout, both self-hosted fonts, the two themes, keyboard focus return, and reduced-motion behavior. Desktop (1440 × 900), tablet (834 × 1194), and mobile (390 × 844) screenshots are local QA artifacts. A 320 px mobile check also found no horizontal overflow.
 
 The shell is the only authorized implementation increment. [Frontend implementation plan](FRONTEND_IMPLEMENTATION_PLAN.md) · [UI acceptance criteria](UI_UX_DESIGN.md#32-uiux-acceptance-criteria) · [End-to-end cases](TESTING_STRATEGY.md#18-end-to-end-testing)
 
@@ -672,7 +678,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Implement and verify the approved Milestone 3.6-B shell. Later workflow increments and a live-provider experiment require separate owner approval.
+Review the verified Milestone 3.6-B shell. Later workflow increments and a live-provider experiment require separate owner approval.
 
 ## 20. Completion and authorization rules
 

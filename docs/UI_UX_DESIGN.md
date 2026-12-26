@@ -6,6 +6,8 @@ Orchestrix should provide a modern, professional and intuitive enterprise SaaS i
 
 The interface must prioritize clarity, usability, accessibility and explainability over decorative complexity.
 
+Milestone 3.6-A approved the light-first Intelligence Workspace direction. The [frontend design system](FRONTEND_DESIGN_SYSTEM.md) and [shell UI/UX specification](UI_UX_SPECIFICATION.md) define its approved tokens, responsive hierarchy and interaction states.
+
 ## 2. Design principles
 
 - Clean and minimal visual hierarchy.
@@ -28,8 +30,8 @@ Milestone 2.5 serves a basic review interface under `/app` with FastAPI, Jinja2 
 - Tailwind CSS.
 - React Router.
 - TanStack Query.
-- React Flow.
-- Lucide icons as a proposed icon library.
+- shadcn/ui primitives and Lucide icons.
+- React Flow for the separately authorized dependency visualization increment.
 
 ## 4. Visual identity
 
@@ -47,53 +49,18 @@ The visual identity should communicate intelligent coordination, reliability and
 
 ## 5. Color system
 
-### Dark theme
-
-| Token | Proposed color |
-|---|---|
-| Main background | #0F1117 |
-| Surface | #1B1E29 |
-| Elevated surface | #252936 |
-| Border | #303442 |
-| Primary text | #F8FAFC |
-| Secondary text | #94A3B8 |
-| Primary/action | #6366F1 |
-| Primary accent | #818CF8 |
-
-### Light theme
-
-| Token | Proposed color |
-|---|---|
-| Main background | #F8FAFC |
-| Surface | #FFFFFF |
-| Elevated surface | #F1F5F9 |
-| Border | #E2E8F0 |
-| Primary text | #0F172A |
-| Secondary text | #475569 |
-| Primary/action | #4F46E5 |
-
-### Semantic colors
-
-| Meaning | Color |
-|---|---|
-| Success / completed | Green |
-| Warning / at risk | Amber |
-| Error / blocked | Red |
-| Information | Blue |
-| AI-related features | Indigo |
-
-Use accessible foreground and background combinations.
+Use the approved paper and graphite palettes in the [frontend design system](FRONTEND_DESIGN_SYSTEM.md#tokens). Keep paired foreground and background values for focus, evidence, completion, warnings and errors.
 
 Never communicate status using color alone. Include text labels or appropriate icons.
 
 ## 6. Typography
 
-Proposed font: Inter, with system sans-serif fallbacks.
+Use Geist for the interface and JetBrains Mono for technical labels, with system fallbacks.
 
 Typography hierarchy:
 
-- Page heading: 28–32px.
-- Section heading: 20–24px.
+- Page heading: 32–44px, responsive to the viewport.
+- Section heading: 19–24px.
 - Card heading: 16–18px.
 - Body text: 14–16px.
 - Supporting metadata: 12–14px.

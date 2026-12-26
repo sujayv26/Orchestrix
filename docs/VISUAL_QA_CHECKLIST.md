@@ -12,3 +12,9 @@
 ## Later workflow gates
 
 Verify equivalent graph/list navigation, before/after proposal labels and evidence provenance. Test a stale proposal, timed-out planner, ambiguous blocker, unavailable evidence, duplicate approval and concurrent project edit against disposable data. WCAG 2.2 AA remains a release target and requires a full assessment during workflow implementation.
+
+## Milestone 3.6-B observed checks
+
+The desktop shell follows the approved masthead and three-column hierarchy. Tablet retains the left rail and moves the contextual pane to a sheet. At 390 px, the project tabs stay in the masthead and navigation and context open in separate keyboard-operable sheets. The content links to the real review application while proposal comparison and the evidence inspector await their authorized increments.
+
+Playwright used a real FastAPI session and synthetic resources in disposable PostgreSQL. Verified 1440, 834, 390 and 320 px widths; both variable fonts; paper and graphite; visible focus; Escape and focus return; and an immediate drawer under reduced motion. The shell hid scoped content after server-side logout. Screenshots are stored locally in `frontend/test-results/milestone-3.6-b/`.
