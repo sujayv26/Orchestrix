@@ -26,6 +26,7 @@ const EvidenceWorkspace = lazy(() => import("@/components/evidence-workspace"));
 const PlanningStudio = lazy(() => import("@/components/planning-studio"));
 const DependencyExplorer = lazy(() => import("@/components/dependency-explorer"));
 const ProposalStudio = lazy(() => import("@/components/proposal-studio"));
+const ProjectAudit = lazy(() => import("@/components/project-audit"));
 
 export function OrchestrixApplication() {
   return (
@@ -299,7 +300,7 @@ function ProjectRoute({
       session.id,
       workspace.id,
       projectId,
-      ["dependencies", "evidence", "planning", "proposals"].includes(section.id),
+      ["dependencies", "evidence", "planning", "proposals", "audit"].includes(section.id),
     ),
   );
   const denied = query.error instanceof ApiError && [403, 404].includes(query.error.status ?? 0);
@@ -337,7 +338,7 @@ function ProjectRoute({
       session={session}
       workspace={workspace}
       project={project}
-      featureCanvas={["dependencies", "planning", "proposals"].includes(section.id)}
+      featureCanvas={["dependencies", "planning", "proposals", "audit"].includes(section.id)}
     >
       {query.isError && (
         <div className="project-refresh-error" role="status">
@@ -359,6 +360,10 @@ function ProjectRoute({
       ) : section.id === "proposals" ? (
         <Suspense fallback={<LoadingState label="Opening proposal studio…" />}>
           <ProposalStudio scope={scope} />
+        </Suspense>
+      ) : section.id === "audit" ? (
+        <Suspense fallback={<LoadingState label="Opening audit history…" />}>
+          <ProjectAudit scope={scope} />
         </Suspense>
       ) : (
         <Suspense fallback={<LoadingState label="Opening planning studio…" />}>

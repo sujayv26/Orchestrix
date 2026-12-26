@@ -246,6 +246,53 @@ function planEndpoint(proposalId: string) {
   return "/plans/" + id(proposalId);
 }
 
+export function approveProposal(proposalId: string, reviewedVersion: number) {
+  return apiWrite(
+    planEndpoint(proposalId) + "/approve",
+    "POST",
+    (raw, headers) => {
+      const data = object(object(raw).data);
+      const previous = numberVersion(data.previous_version);
+      const applied = numberVersion(data.project_version);
+      const decision = decodeDecision(data.review_decision, proposalId);
+      if (
+        data.proposal_id !== proposalId ||
+        data.state !== "applied" ||
+        decision.kind !== "approved" ||
+        previous !== reviewedVersion ||
+        decision.version !== previous ||
+        applied !== previous + 1 ||
+        headers.get("X-Project-Version") !== String(applied)
+      )
+        return invalid();
+      return { previous, applied, auditId: id(data.audit_event_id), decision };
+    },
+    {},
+    { "X-Expected-Project-Version": String(reviewedVersion) },
+  );
+}
+
+export function closeProposalReview(
+  projectId: string,
+  proposalId: string,
+  action: "reject" | "request-changes",
+  reason: string,
+) {
+  return apiWrite(
+    planEndpoint(proposalId) + "/" + action,
+    "POST",
+    (raw) => {
+      const data = object(object(raw).data);
+      const proposal = decodeProposal(data, projectId, proposalId);
+      const decision = decodeDecision(data.review_decision, proposalId);
+      const expected = action === "reject" ? "rejected" : "changes_requested";
+      if (proposal.state !== expected || decision.kind !== expected) return invalid();
+      return { decision, auditId: id(data.audit_event_id) };
+    },
+    { reason: reason.trim() },
+  );
+}
+
 export function readProposals(
   projectId: string,
   state: ProposalState | "",

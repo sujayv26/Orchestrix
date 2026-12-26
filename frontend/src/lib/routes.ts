@@ -7,6 +7,7 @@ export const sections = [
   { id: "evidence", label: "Evidence" },
   { id: "planning", label: "Planning" },
   { id: "proposals", label: "Proposals" },
+  { id: "audit", label: "Audit" },
 ] as const;
 
 export type ProjectSection = (typeof sections)[number];

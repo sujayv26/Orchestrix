@@ -1,10 +1,10 @@
 import { expect, test } from "@playwright/test";
-import { live, signInViaForm } from "./live-support";
+import { apiWrite, live, signInViaForm } from "./live-support";
 import { seedReview, signOutReview, snapshotReview } from "./review-support";
 
 test.skip(!live, "Requires a disposable FastAPI and PostgreSQL stack.");
 
-test("contributor generates, edits, validates and submits a pinned proposal in React", async ({
+test("contributor submits a grounded proposal and a manager applies it exactly once", async ({
   page,
 }) => {
   test.setTimeout(120_000);
@@ -57,6 +57,7 @@ test("contributor generates, edits, validates and submits a pinned proposal in R
   await page.getByRole("button", { name: "Submit for review" }).click();
   await expect(page.getByText("Submitted for human review.")).toBeVisible();
   const selectedUrl = page.url();
+  const proposalId = new URL(selectedUrl).searchParams.get("proposal")!;
   const official = (
     await (await page.request.get("/api/v1" + demo.api + "/tasks/" + demo.tasks[0])).json()
   ).data;
@@ -65,6 +66,20 @@ test("contributor generates, edits, validates and submits a pinned proposal in R
   expect((await (await page.request.get("/api/v1" + demo.api)).json()).data.version).toBe(
     demo.version,
   );
+  await expect(page.getByRole("button", { name: "Approve and apply" })).toHaveCount(0);
+  expect(
+    (
+      await apiWrite(
+        page.request,
+        "/plans/" + proposalId + "/approve",
+        "POST",
+        {},
+        {
+          "X-Expected-Project-Version": String(demo.version),
+        },
+      )
+    ).status(),
+  ).toBe(403);
 
   const evidence = page
     .getByRole("article")
@@ -103,6 +118,64 @@ test("contributor generates, edits, validates and submits a pinned proposal in R
     page.getByRole("heading", { name: "Signing fixture blocks Authentication" }),
   ).toBeFocused();
 
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.getByRole("button", { name: "Approve and apply" }).focus();
+  await page.keyboard.press("Enter");
+  const confirm = page.getByRole("dialog", { name: "Approve and apply" });
+  await expect(confirm.getByText("Reviewed project version v" + demo.version)).toBeVisible();
+  await expect(confirm.getByRole("button", { name: "Confirm approval" })).toBeDisabled();
+  await confirm.getByRole("checkbox").check();
+  await snapshotReview(page, "approval-confirmation-desktop", false);
+  let attempts = 0;
+  await page.route("**/api/v1/plans/" + proposalId + "/approve", async (route) => {
+    expect(route.request().headers()["x-expected-project-version"]).toBe(String(demo.version));
+    attempts++;
+    if (attempts === 1) {
+      expect((await route.fetch()).status()).toBe(200);
+      await route.abort("failed");
+    } else await route.continue();
+  });
+  await confirm.getByRole("button", { name: "Confirm approval" }).click();
+  await expect(confirm.getByText(/connection was interrupted/)).toBeVisible();
+  await expect(page.getByText(/Proposal applied. Official plan/)).toHaveCount(0);
+  await confirm.getByRole("button", { name: "Retry decision confirmation" }).click();
+  await expect(
+    page.getByRole("status").filter({ hasText: "Proposal applied. Official plan v7 → v8." }),
+  ).toBeVisible();
+  expect(attempts).toBe(2);
+  await snapshotReview(page, "approval-receipt-desktop");
+  const applied = (
+    await (await page.request.get("/api/v1" + demo.api + "/tasks/" + demo.tasks[0])).json()
+  ).data;
+  expect(applied.status).toBe("blocked");
+  expect((await (await page.request.get("/api/v1" + demo.api)).json()).data.version).toBe(
+    demo.version + 1,
+  );
+  const auditPath =
+    "/api/v1" + demo.api + "/audit?action=proposal.applied&proposal_id=" + proposalId;
+  const audit = (await (await page.request.get(auditPath)).json()).data;
+  expect(audit).toHaveLength(1);
+  expect(audit[0].project_version_before).toBe(demo.version);
+  expect(audit[0].project_version_after).toBe(demo.version + 1);
+  await page.getByRole("link", { name: "View recorded activity" }).click();
+  await expect(page.getByRole("heading", { name: "Project activity" })).toBeVisible();
+  await page.locator("summary").filter({ hasText: "Proposal applied" }).click();
+  await expect(page.getByText("Operation 1 · Update task")).toBeVisible();
+  await expect(page.getByText("Blocked", { exact: true })).toBeVisible();
+  await snapshotReview(page, "audit-desktop-paper");
+  await page.setViewportSize({ width: 834, height: 1194 });
+  await page.getByRole("button", { name: "Switch to dark theme" }).click();
+  await snapshotReview(page, "audit-tablet-graphite");
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.getByRole("button", { name: "Switch to light theme" }).click();
+  await snapshotReview(page, "audit-mobile-paper");
+  await page.getByRole("button", { name: "Filter by actor" }).click();
+  await expect(page.getByLabel("Actor ID")).toHaveValue(demo.managerId);
+  await page.getByLabel("From date (UTC)").fill("2020-01-01");
+  await page.getByLabel("To date (UTC)").fill("2020-12-31");
+  await page.getByRole("button", { name: "Apply filters" }).click();
+  await expect(page.getByText("No audit events match these filters.")).toBeVisible();
+
   await signOutReview(page);
   await signInViaForm(page, demo.viewer);
   await expect(page.getByRole("heading", { name: "Workspaces", exact: true })).toBeVisible();
@@ -112,4 +185,17 @@ test("contributor generates, edits, validates and submits a pinned proposal in R
   await expect(
     page.getByRole("heading", { name: "Signing fixture blocks Authentication" }),
   ).toHaveCount(0);
+  await page.goto(demo.url + "/audit");
+  await expect(page.getByRole("heading", { name: "Audit history is restricted" })).toBeVisible();
+  expect((await page.request.get(auditPath)).status()).toBe(403);
+  const forbidden = await apiWrite(
+    page.request,
+    "/plans/" + proposalId + "/approve",
+    "POST",
+    {},
+    {
+      "X-Expected-Project-Version": String(demo.version),
+    },
+  );
+  expect(forbidden.status()).toBe(403);
 });

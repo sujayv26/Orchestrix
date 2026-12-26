@@ -160,6 +160,7 @@ function ProjectNavigation({ workspace, project }: Scope) {
     <nav className="top-nav" aria-label="Project navigation" ref={node}>
       {sections
         .filter((section) => section.id !== "proposals" || workspace.role !== "viewer")
+        .filter((section) => section.id !== "audit" || workspace.role === "manager")
         .map((section) => (
           <NavLink key={section.id} end to={projectPath(workspace.id, project.id, section.id)}>
             {section.label}

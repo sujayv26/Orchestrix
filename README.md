@@ -8,7 +8,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage** Milestone 3.6-D adds dependency exploration, versioned evidence and offline planning to the approved Intelligence Workspace. [Frontend implementation plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md)
+**Current stage** Milestone 3.6-E adds native proposal comparison, human review decisions and project audit history to the approved Intelligence Workspace. [Frontend implementation plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md)
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
@@ -330,6 +330,8 @@ Open `http://127.0.0.1:5173` and sign in with an existing Orchestrix account. Se
 Open **Tasks** to search, filter and inspect committed work. Managers and contributors can create, assign, edit and archive tasks. When another person changes the plan during an edit, choose **Refresh latest version**, review the changed committed fields, then save again. The editor keeps your changes and incorporates newer values for the fields you left untouched.
 
 For a local engineering intelligence demonstration, use the synthetic project from the [browser review demo](#browser-review-demo). Open **Dependencies** and select Authentication to inspect the downstream path. In **Evidence**, search the project notes and open a result to inspect its original version. In **Planning**, enter `Create tasks: Validate gateway and Run canary.` as a project brief and generate a draft. Use **Open in proposal review** to open the native comparison, edit the draft, and validate and submit it. The planner uses the offline mock provider.
+
+Sign in as the demo manager, open **Proposals**, and inspect the submitted changes and pinned evidence. Select **Approve and apply**, verify the displayed base version, check the confirmation box and confirm. Open **Audit** to see the applied event and recorded version transition. **Reject proposal** and **Request changes** record the manager's reason. A requested change can be corrected through **Create linked revision**.
 
 Run `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd test`, and `npm.cmd run build` from `frontend` to verify the application. See the [visual QA checklist](docs/VISUAL_QA_CHECKLIST.md) for the browser acceptance checks.
 

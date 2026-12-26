@@ -83,9 +83,10 @@ export async function seedReview(page: Page) {
   const document = (await note.json()).data;
   return {
     contributor,
+    contributorId: actors[0]!,
     viewer,
     manager,
-    managerId: actors[2],
+    managerId: actors[2]!,
     workspaceId,
     projectId,
     api,

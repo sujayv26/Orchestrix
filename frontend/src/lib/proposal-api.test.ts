@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "./api";
-import { canEditProposal, decodeReview, type Proposal } from "./proposal-api";
+import { approveProposal, canEditProposal, decodeReview, type Proposal } from "./proposal-api";
 
 const proposalId = "04cf7d8d-7457-461d-8bbc-aa73cdd86bb1";
 const projectId = "db6c94ee-9251-4f50-b2c1-163bf258a169";
@@ -69,4 +69,48 @@ describe("authorized proposal snapshots", () => {
     expect(canEditProposal(proposal, projectId, true, false)).toBe(true);
     expect(canEditProposal(proposal, actor, true, true)).toBe(false);
   });
+});
+
+it("uses the reviewed version and accepts only a consistent approval receipt", async () => {
+  const decision = {
+    id: actor,
+    proposal_id: proposalId,
+    decided_by: actor,
+    decision: "approved",
+    reason: null,
+    reviewed_project_version: 7,
+    created_at: updated,
+  };
+  const approval = {
+    data: {
+      proposal_id: proposalId,
+      state: "applied",
+      previous_version: 7,
+      project_version: 8,
+      audit_event_id: projectId,
+      review_decision: decision,
+    },
+  };
+  const csrf = () => Response.json({ csrf_token: "fixture-csrf" });
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(csrf())
+    .mockResolvedValueOnce(Response.json(approval, { headers: { "X-Project-Version": "8" } }))
+    .mockResolvedValueOnce(csrf())
+    .mockResolvedValueOnce(Response.json(approval, { headers: { "X-Project-Version": "9" } }));
+  vi.stubGlobal("fetch", fetcher);
+  await expect(approveProposal(proposalId, 7)).resolves.toMatchObject({
+    previous: 7,
+    applied: 8,
+    auditId: projectId,
+  });
+  expect(fetcher.mock.calls[1]?.[1]).toMatchObject({
+    method: "POST",
+    headers: {
+      "X-Expected-Project-Version": "7",
+      "X-CSRF-Token": "fixture-csrf",
+    },
+  });
+  expect(fetcher.mock.calls[1]?.[1]?.headers).not.toHaveProperty("Idempotency-Key");
+  await expect(approveProposal(proposalId, 7)).rejects.toMatchObject({ kind: "contract" });
 });

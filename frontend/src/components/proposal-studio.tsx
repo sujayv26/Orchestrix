@@ -33,6 +33,7 @@ import { proposalPath } from "@/lib/routes";
 import { useAction } from "@/lib/use-action";
 import { OriginalProposalInput, PinnedEvidence, ProposalComparison } from "./proposal-comparison";
 import { ProposalEditor } from "./proposal-editor";
+import { ManagerDecision } from "./manager-decision";
 import { ProjectTime } from "./project-status";
 import { Button, Input } from "./ui/controls";
 import { Dialog } from "./ui/dialog";
@@ -74,7 +75,7 @@ function AuthorizedStudio({ scope }: { scope: ProjectScope }) {
   const archived = scope.project.status === "archived";
   const projectId = scope.project.id;
   const queue = useInfiniteQuery({
-    queryKey: [...projectKey(scope), "proposal-queue", state],
+    queryKey: [...projectKey(scope), "proposal-queue", scope.role, state],
     queryFn: ({ signal, pageParam }) => readProposals(projectId, state, pageParam, signal),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.next ?? undefined,
@@ -237,7 +238,7 @@ function AuthorizedStudio({ scope }: { scope: ProjectScope }) {
 }
 
 function proposalReviewKey(scope: ProjectScope, proposalId: string) {
-  return [...projectKey(scope), "proposal-review", proposalId] as const;
+  return [...projectKey(scope), "proposal-review", scope.role, proposalId] as const;
 }
 
 function ProposalDetail({
@@ -370,7 +371,7 @@ function ReviewDetails({
             Author <strong>{proposal.author || proposal.authorId}</strong>
           </span>
           <span>
-            Reviewed base <strong className="review-version">v{proposal.baseVersion}</strong>
+            Base plan <strong className="review-version">v{proposal.baseVersion}</strong>
           </span>
           <span>
             Official plan <strong className="review-version">v{projectVersion}</strong>
@@ -409,6 +410,11 @@ function ReviewDetails({
                 <ProjectTime value={decision.createdAt} time />
               </p>
               {decision.reason && <p className="review-verbatim">{decision.reason}</p>}
+              {proposal.appliedVersion !== null && (
+                <p className="review-version">
+                  Official plan v{decision.version} → v{proposal.appliedVersion}
+                </p>
+              )}
               <p className="workflow-muted">
                 Reviewer <span className="review-version">{decision.actorId}</span>
               </p>
@@ -460,9 +466,7 @@ function ReviewDetails({
           </div>
           {action.pending && <p role="status">Waiting for the server…</p>}
           <ActionFeedback success={notice} error={action.error} />
-          {scope.role === "manager" && !archived && proposal.state === "in_review" && (
-            <a href={"/app/proposals/" + proposal.id}>Open manager review</a>
-          )}
+          <ManagerDecision scope={scope} review={review} />
         </section>
       </div>
     </>

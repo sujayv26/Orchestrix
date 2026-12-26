@@ -1769,6 +1769,191 @@ p {
   }
 }
 
+.review-manager {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid var(--border);
+  padding-top: 16px;
+}
+.review-content .task-actions,
+.review-form .task-actions,
+.audit-flow .task-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+}
+.review-manager .workflow-heading > svg {
+  color: var(--primary);
+}
+.review-receipt {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 6px 11px;
+  padding: 13px;
+  border-radius: var(--control-radius);
+  background: var(--evidence-surface);
+  color: var(--evidence);
+  animation: review-receipt-enter var(--motion-fast) var(--motion-ease);
+}
+.review-receipt a {
+  grid-column: 2;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@keyframes review-receipt-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+.review-decision-form label:not(.review-check) {
+  display: grid;
+  gap: 6px;
+}
+.review-decision-form textarea {
+  min-height: 105px;
+  padding-block: 10px;
+}
+.review-decision-form .review-check {
+  display: flex;
+  align-items: start;
+  gap: 10px;
+}
+.review-decision-form .review-check input {
+  margin-top: 4px;
+}
+.review-operation-counts {
+  padding: 10px 14px;
+  border-radius: var(--control-radius);
+  background: var(--subtle);
+}
+.review-operation-counts li {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+}
+.audit-flow {
+  max-width: 1040px;
+}
+.audit-filter-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+.audit-filter-fields label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.84rem;
+  font-weight: 620;
+}
+.audit-filter-fields .input {
+  min-width: 0;
+}
+.audit-ledger {
+  display: grid;
+  gap: 4px;
+  padding: 0 0 0 12px;
+  list-style: none;
+  border-left: 1px solid var(--border);
+}
+.audit-row {
+  position: relative;
+  min-width: 0;
+}
+.audit-row::before {
+  position: absolute;
+  inset: 21px auto auto -16px;
+  width: 7px;
+  height: 7px;
+  border-radius: 100%;
+  background: var(--primary);
+  content: "";
+}
+.audit-row details {
+  border-bottom: 1px solid var(--border);
+}
+.audit-row summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 14px;
+  padding: 12px 6px;
+  border-radius: var(--control-radius);
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--motion-ease);
+}
+.audit-row summary::before {
+  content: "+";
+  color: var(--primary);
+  font: 1rem var(--font-mono);
+}
+.audit-row details[open] > summary::before {
+  content: "−";
+}
+.audit-row summary:hover,
+.audit-row details[open] > summary {
+  background: var(--subtle);
+}
+.audit-row-title {
+  flex: 1 1 240px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 15px;
+  align-items: center;
+}
+.audit-row-title time {
+  color: var(--muted-foreground);
+  font-size: 0.79rem;
+}
+.audit-row-detail {
+  padding: 14px 6px;
+}
+.audit-metadata {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.audit-metadata dt {
+  font-size: 0.78rem;
+  color: var(--muted-foreground);
+}
+.audit-metadata dd {
+  font: 0.76rem var(--font-mono);
+  overflow-wrap: anywhere;
+}
+@media (min-width: 721px) and (max-width: 1050px) {
+  .masthead-inner:has(.top-nav a:nth-child(6)) {
+    grid-template-columns: 1fr auto;
+    gap: 0 12px;
+  }
+  .masthead-inner:has(.top-nav a:nth-child(6)) .top-nav {
+    grid-area: 2 / 1 / auto / -1;
+    padding-bottom: 8px;
+  }
+  .masthead-inner:has(.top-nav a:nth-child(6)) .masthead-actions {
+    grid-area: 1 / 2;
+    min-height: 62px;
+  }
+}
+@media (min-width: 375px) and (max-width: 720px) {
+  .top-nav:has(a:nth-child(7)) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .top-nav:has(a:nth-child(7)) a {
+    padding-inline: 4px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 600px) {
+  .audit-filter-fields,
+  .audit-metadata {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

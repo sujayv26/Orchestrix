@@ -6,6 +6,12 @@ import { originalOptions } from "@/lib/evidence-queries";
 import { readPlanningSource } from "@/lib/planning-api";
 import { projectKey, type ProjectScope } from "@/lib/project-queries";
 import {
+  priorityLabels,
+  statusLabels,
+  type TaskPriority,
+  type TaskStatus,
+} from "@/lib/project-api";
+import {
   humanLabel,
   operationLabels,
   type ProposalReview,
@@ -94,6 +100,10 @@ function formatValue(value: unknown, labels?: Map<string, string>) {
   if (value == null || value === "") return "—";
   if (typeof value === "boolean") return value ? "Yes" : "No";
   if (typeof value === "number") return String(value);
+  if (typeof value === "string" && Object.hasOwn(statusLabels, value))
+    return statusLabels[value as TaskStatus];
+  if (typeof value === "string" && Object.hasOwn(priorityLabels, value))
+    return priorityLabels[value as TaskPriority];
   if (typeof value === "string")
     return (
       labels?.get(value) ??

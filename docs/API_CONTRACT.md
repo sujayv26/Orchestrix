@@ -509,6 +509,7 @@ Send `X-Expected-Project-Version` with the reviewed plan version. Omit the body 
 - Unavailable required evidence returns 409 `REQUIRED_EVIDENCE_UNAVAILABLE`. Changed pins or newer required sources with different text return 409 `PROPOSAL_EVIDENCE_CHANGED` and close the review as stale. Identical source text is immaterial. Reviews submitted before evidence snapshots were introduced require refresh and fresh review.
 - The decision and its linked audit event form the review receipt. A retry must match proposal, reviewer, decision and canonical input. Approval compares the original request version and rechecks access to the pinned evidence. A newer source version alone does not invalidate a completed receipt. Replay returns the same response and historical applied version, even after later plan writes. Clients can identify an identical outcome by the unchanged decision and audit IDs. Review actions use proposal-scoped receipts and require no `Idempotency-Key` header.
 - A request that differs from an existing terminal decision returns 409 `PROPOSAL_ALREADY_REVIEWED`. Pending stale or invalid transitions are recorded with an audit event under the review locks before official changes are staged.
+- The native review confirmation sends the frozen base version as the precondition. If the response is interrupted, it retries the same decision and precondition. The interface announces success once the API confirms the receipt and its applied project version.
 
 ### Stale proposal response
 

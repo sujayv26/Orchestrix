@@ -42,3 +42,7 @@ The final 11 Chromium journeys used live disposable FastAPI and PostgreSQL fixtu
 ## Milestone 3.6-E1 observed checks
 
 The native comparison uses the saved Concept B review renders as references for the review inbox, before/proposed columns and teal source panel. Live Chromium captures cover desktop paper, tablet graphite and mobile paper in `frontend/test-results/milestone-3.6-e/`. The pinned evidence drawer opens from the keyboard, displays the original version and restores focus on Escape. The mobile comparison stacks the proposed values and keeps every project destination in the masthead.
+
+## Milestone 3.6-E2 observed checks
+
+The live Chromium walkthrough captured explicit approval confirmation, the confirmed version increment and the manager's expandable audit ledger. The audit captures cover desktop paper at 1440 px, tablet graphite at 834 px and mobile paper at 390 px. The comparison, evidence drawer and approval captures use disposable FastAPI and PostgreSQL data. The final responsive sweep checked keyboard activation, visible focus, reduced-motion behavior, wrapping of manager buttons and intact project navigation. The isolated final captures are in `frontend/test-results/verified-36e/test-results/milestone-3.6-e/`.

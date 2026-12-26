@@ -127,7 +127,14 @@ export function ProjectDashboard({ scope }: { scope: ProjectScope }) {
 
       {role === "manager" && (
         <section className="surface workflow-panel" aria-labelledby="activity-title">
-          <h2 id="activity-title">Recent activity</h2>
+          <div className="workflow-heading">
+            <h2 id="activity-title">Recent activity</h2>
+            <Button asChild variant="secondary">
+              <Link to={projectPath(project.workspaceId, project.id, "audit")}>
+                Open audit history <ArrowRight size={14} aria-hidden="true" />
+              </Link>
+            </Button>
+          </div>
           <ReadPanel query={activity} label="recent activity">
             {(events) =>
               events.items.length ? (

@@ -12,4 +12,4 @@ The owner approved Concept B as the primary direction. This sequence preserves t
 8. **3.6-E2 decisions and audit.** Add explicit human confirmation and use the existing transactional decision receipt, project-version header and manager-only audit endpoints.
 9. **Integrated verification.** Run disposable PostgreSQL end-to-end workflows, including concurrent edits, roles, restricted evidence and failure recovery. Add frontend CI during its approved increment.
 
-The owner authorized Milestone 3.6-E in two increments. Milestone 3.6-F requires separate authorization.
+Milestone 3.6-E completes native proposal review, manager decisions and project audit history. Milestone 3.6-F requires separate authorization.
