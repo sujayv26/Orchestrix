@@ -20,6 +20,12 @@ The dependency canvas and inspector adapt the Systems Observatory graph composit
 
 The Relationships view lists stored dependencies with cursor pagination. Large in-limit graphs use a focused neighborhood. If the graph API rejects the project size, the Relationships view remains available. Archived projects have a read-only graph and no impact analysis.
 
+## Evidence workspace
+
+Search current authorized notes and inspect the exact returned source version in a drawer. Show current and historical versions separately. Render matched excerpts against the original text using Unicode code-point offsets and preserve whitespace. A missing or archived note or version opens an unavailable state with no source text.
+
+Managers and contributors create notes and append immutable versions. Managers archive notes with confirmation. Index the current version only when the project capability response permits it. Keyword is the default even when semantic and hybrid modes are available. Label search results with the actual response mode.
+
 ## Later workflow behavior
 
 - Show committed task status separately from potential downstream risk and separately from user-reported delay. The graph and equivalent text path use the same server result. Display when scheduling was not assessed.

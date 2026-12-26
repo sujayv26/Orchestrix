@@ -132,7 +132,7 @@ function timestamp(value: unknown) {
 
 async function read<T>(
   path: string,
-  decode: (value: unknown) => T,
+  decode: (value: unknown, headers: Headers) => T,
   signal?: AbortSignal,
   init?: RequestInit,
 ): Promise<T> {
@@ -155,7 +155,7 @@ async function read<T>(
     const code = body?.error?.code;
     throw new ApiError("http", response.status, typeof code === "string" ? code : undefined);
   }
-  if (response.status === 204) return decode(undefined);
+  if (response.status === 204) return decode(undefined, response.headers);
   if (!response.headers.get("content-type")?.includes("application/json")) return invalid();
 
   let value: unknown;
@@ -165,7 +165,7 @@ async function read<T>(
     if (signal?.aborted) throw error;
     return invalid();
   }
-  return decode(value);
+  return decode(value, response.headers);
 }
 
 type WriteMethod = "POST" | "PATCH" | "PUT" | "DELETE";
@@ -176,7 +176,7 @@ let writes = Promise.resolve();
 function write<T>(
   path: string,
   method: WriteMethod,
-  decode: (value: unknown) => T,
+  decode: (value: unknown, headers: Headers) => T,
   body?: object,
   extraHeaders?: Record<string, string>,
 ): Promise<T> {
@@ -232,6 +232,9 @@ export function actionError(error: unknown) {
       DUPLICATE_DEPENDENCY: "This relationship already exists.",
       SELF_DEPENDENCY: "A task cannot be its own prerequisite.",
       INVALID_TASK_REFERENCE: "Select two active tasks in this project.",
+      SEMANTIC_RETRIEVAL_UNAVAILABLE:
+        "Semantic indexing is unavailable. Keyword search is still available.",
+      DOCUMENT_PAYLOAD_TOO_LARGE: "The note is too large to save.",
     };
     if (error.code && Object.hasOwn(messages, error.code)) return messages[error.code]!;
     if (error.status === 401) return "Sign in again to continue.";

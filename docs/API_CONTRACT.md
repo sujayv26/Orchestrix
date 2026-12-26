@@ -254,6 +254,7 @@ The following response was verified on a synthetic project containing Authentica
 | GET | /projects/{project_id}/documents/{document_id}/versions/{version_id} | Retrieve specific version |
 | DELETE | /projects/{project_id}/documents/{document_id} | Archive a note as a manager |
 | POST | /projects/{project_id}/evidence/search | Search current permitted note versions |
+| GET | /projects/{project_id}/evidence/capabilities | Discover configured retrieval modes and indexing permission |
 | POST | /projects/{project_id}/documents/{document_id}/versions/{version_id}/embeddings | Index an authorized current note version for optional semantic search |
 
 Validate access before returning document metadata, text, versions or excerpts.
@@ -267,6 +268,8 @@ Search takes `q` (1–256 Unicode code points after trimming) and optional `limi
 The optional `mode` accepts `keyword` (default), `semantic`, or `hybrid`. `X-Evidence-Retrieval` identifies the mode used. Exact document and version ID lookups use the keyword path. If the runtime, optional schema, or current model index is unavailable, search uses keyword retrieval. Vector results carry the matching `chunk_id`, along with the same immutable version ID and original-text offsets. Scores are internal ranking signals.
 
 The index endpoint accepts an empty request from a project manager or contributor. It returns `data` containing `document_version_id`, `chunks`, and `created` (201 for a new index, 200 for an existing one). An outdated version returns 409 `DOCUMENT_VERSION_CONFLICT`. An unconfigured, busy or failed runtime returns 503 `SEMANTIC_RETRIEVAL_UNAVAILABLE`. Indexing leaves official plan versions and reviewed proposal data untouched.
+
+The capabilities response is `{"data":{"modes":["keyword"],"indexing":false}}` in the default profile. Semantic and hybrid appear when the embedding runtime is configured and its storage is provisioned. `indexing` additionally requires task-write role access to an unarchived project. The authenticated read performs no embedding calls. Search can still fall back to keyword when there are no current vectors or the runtime fails. Use the response header to identify the mode that actually supplied the results.
 
 Referenced historical evidence must remain traceable.
 

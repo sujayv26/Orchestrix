@@ -1,6 +1,6 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpRight, CircleAlert, FolderKanban } from "lucide-react";
-import { useEffect } from "react";
+import { lazy, Suspense, useEffect } from "react";
 import { Link, Route, Routes, useParams } from "react-router";
 import { ApplicationFrame } from "@/components/application-frame";
 import { DependencyExplorer } from "@/components/dependency-explorer";
@@ -22,6 +22,8 @@ import {
   workspacesOptions,
 } from "@/lib/queries";
 import { legacyProject, sections, type ProjectSection } from "@/lib/routes";
+
+const EvidenceWorkspace = lazy(() => import("@/components/evidence-workspace"));
 
 export function OrchestrixApplication() {
   return (
@@ -291,7 +293,12 @@ function ProjectRoute({
   section: ProjectSection;
 }) {
   const query = useQuery(
-    projectOptions(session.id, workspace.id, projectId, section.id === "dependencies"),
+    projectOptions(
+      session.id,
+      workspace.id,
+      projectId,
+      section.id === "dependencies" || section.id === "evidence",
+    ),
   );
   const denied = query.error instanceof ApiError && [403, 404].includes(query.error.status ?? 0);
   if (!query.data || denied) {
@@ -335,6 +342,10 @@ function ProjectRoute({
         <TaskWorklist scope={scope} />
       ) : section.id === "dependencies" ? (
         <DependencyExplorer scope={scope} />
+      ) : section.id === "evidence" ? (
+        <Suspense fallback={<LoadingState label="Opening evidence workspace…" />}>
+          <EvidenceWorkspace scope={scope} />
+        </Suspense>
       ) : (
         <ProjectEntry project={project} section={section} />
       )}

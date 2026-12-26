@@ -4,6 +4,7 @@ export const sections = [
   { id: "overview", label: "Overview", legacySuffix: "" },
   { id: "tasks", label: "Tasks", legacySuffix: "" },
   { id: "dependencies", label: "Dependencies", legacySuffix: "/dependencies" },
+  { id: "evidence", label: "Evidence", legacySuffix: "/documents" },
   { id: "planning", label: "Planning", legacySuffix: "/proposals" },
 ] as const;
 

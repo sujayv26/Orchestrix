@@ -6,7 +6,7 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.6-D — Interactive Engineering Intelligence. D1 complete.
+- Current milestone: Milestone 3.6-D — Interactive Engineering Intelligence. D1 and D2 complete.
 - Application implementation: Phases 1 and 2 and Milestones 3.1–3.5 are complete within their approved scope. Live OpenAI verification requires separate owner approval.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
@@ -375,7 +375,7 @@ The owner approved Concept B — Intelligence Workspace in Milestone 3.6-A and a
 - [ ] Implement blocker reporting.
 - [ ] Expose saved-input retry and authorized manual fallback.
 - [ ] Implement proposal review.
-- [ ] Implement evidence browser.
+- [x] Implement evidence browser.
 - [ ] Implement audit history.
 - [ ] Add frontend CI.
 - [ ] Verify responsive layouts and accessibility.
@@ -408,6 +408,8 @@ C2 completes the native dashboard and tasks. The dashboard shows committed task 
 Frontend lint, formatting, TypeScript, 16 Vitest tests and the production build passed. Six Playwright journeys passed, including live FastAPI and PostgreSQL checks for workspace administration, manager/contributor/viewer permissions, task reads and writes, assignee isolation and cross-user version-conflict recovery. The browser suite also covered validation and network failures, both themes, keyboard focus and reduced motion. Captures at 1440, 834 and 390 px were inspected against the saved approved design renders, with a separate 320 px overflow check. [Visual QA](VISUAL_QA_CHECKLIST.md#milestone-36-c-observed-checks)
 
 The owner approved 3.6-C and authorized D1–D3 in sequence. D1 adds React Flow, versioned dependency editing, keyboard-accessible lists, archived snapshots and large-graph recovery. Two Chromium scenarios covered the live three-task path, independent task, circular rejection, viewer restrictions, version conflicts, archive behavior and oversized graph fallback. Frontend lint, formatting, TypeScript, 19 tests and the production build passed.
+
+D2 adds the project evidence library, keyword search, exact Unicode original-text highlights, immutable history, and manager archival. The new authorized evidence capabilities read controls visibility of optional semantic and hybrid retrieval and indexing. The live Chromium journey passed against disposable PostgreSQL. The focused backend run passed 5 tests with 2 optional skips, and the separate disposable pgvector run passed all 4 focused semantic tests using deterministic embeddings. Frontend checks, build and 20 unit and component tests passed.
 
 Completion gate: The complete MVP user workflow functions securely, including AI interpretation, deterministic impact analysis, evidence and human approval.
 
@@ -688,7 +690,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Proceed with the approved 3.6-D2 evidence workspace after D1 is validated and pushed. Milestone 3.6-E, merging and live-provider experiments require separate owner approval.
+Proceed with the approved 3.6-D3 planning studio after D2 is validated and pushed. Milestone 3.6-E, merging and live-provider experiments require separate owner approval.
 
 ## 20. Completion and authorization rules
 

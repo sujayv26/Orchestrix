@@ -28,3 +28,7 @@ The live browser fixture seeded synthetic workspace, project, task and proposal 
 ## Milestone 3.6-D1 observed checks
 
 Inspected the dependency explorer at 1440, 834 and 390 px in `frontend/test-results/milestone-3.6-d/dependencies/`. The Systems Observatory reference informed the dotted graph canvas, directed paths and inspector. Tablet and mobile stack the inspector below the graph with a jump link, and mobile uses a vertical layout. The Chromium fixture confirmed graph selection, exact path text and reduced-motion behavior.
+
+## Milestone 3.6-D2 observed checks
+
+Reviewed the evidence search and inspection captures at 1440, 834 and 390 px in `frontend/test-results/milestone-3.6-d/evidence/`. The source excerpt treatment follows the approved Intelligence Workspace evidence panel. The drawer keeps version labels, original text and the matching range readable in both themes. Live fixtures checked an astral Unicode character before the excerpt, historical-version inspection, and access after archival.

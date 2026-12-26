@@ -12,12 +12,18 @@ from app.api.errors import APIError
 from app.evidence import semantic_store
 from app.evidence.embeddings import Embeddings, EmbeddingUnavailable
 from app.evidence.repository import current_versions, note_scope
-from app.evidence.schemas import MAX_NOTE_LENGTH, EvidenceMatch, EvidenceMode, IndexResult
+from app.evidence.schemas import (
+    MAX_NOTE_LENGTH,
+    EvidenceCapabilities,
+    EvidenceMatch,
+    EvidenceMode,
+    IndexResult,
+)
 from app.evidence.search import find_matches, parse_identifier
 from app.models import Project
 from app.plans.service import authorized_project
 from app.proposal_models import Document, DocumentVersion
-from app.workspaces import CONTRIBUTOR_ROLES, READ_ROLES, Role
+from app.workspaces import CONTRIBUTOR_ROLES, READ_ROLES, Role, require_workspace
 
 _OPTIONAL_SQL_FAILURES = {"42P01", "42703", "42704", "42883", "42501", "57014"}
 _MIN_SIMILARITY = 0.60
@@ -32,6 +38,28 @@ def request_embeddings(request: Request) -> Embeddings | None:
 
 def _optional_database_error(error: DBAPIError) -> bool:
     return str(getattr(error.orig, "sqlstate", "")) in _OPTIONAL_SQL_FAILURES
+
+
+def capabilities(
+    db: Session, project_id: UUID, actor: UUID, runtime: Embeddings | None
+) -> EvidenceCapabilities:
+    """Report configured project retrieval and indexing without calling an embedding model."""
+    try:
+        with db.begin():
+            project = authorized_project(db, project_id, actor, include_archived=True)
+            if runtime is None or not semantic_store.provisioned(db):
+                return EvidenceCapabilities(modes=["keyword"], indexing=False)
+            access = require_workspace(db, project.workspace_id, actor)
+            return EvidenceCapabilities(
+                modes=["keyword", "semantic", "hybrid"],
+                indexing=(
+                    project.archived_at is None and access.membership.role in CONTRIBUTOR_ROLES
+                ),
+            )
+    except DBAPIError as error:
+        if not _optional_database_error(error):
+            raise
+        return EvidenceCapabilities(modes=["keyword"], indexing=False)
 
 
 def _current_index_source(
