@@ -8,7 +8,7 @@ Use the server's session and resource reads. Distinguish checking, signed out, e
 
 ## Project overview and tasks
 
-The overview uses the authorized project dashboard for unarchived task counts. Pair the distribution bar with linked status labels and counts. Show recently added tasks, up to three proposals awaiting review for managers and contributors, and recent audit activity for managers. Use the existing review app for proposal actions.
+The overview uses the authorized project dashboard for unarchived task counts. Pair the distribution bar with linked status labels and counts. Show recently added tasks, up to three proposals awaiting review for managers and contributors, and recent audit activity for managers. Link pending proposals to the native studio.
 
 The task table uses server search, filters, sorting and cursor pagination. On narrow screens, show the task title and status in the table and keep priority, assignee and schedule in the inspection drawer. Use text and icons for statuses. On opening and closing a drawer, move focus inside and return it to the initiating task, or the work list heading when the task row is unavailable. Respect reduced motion.
 
@@ -32,10 +32,8 @@ The input column holds the project brief or blocker report, selectable current n
 
 During requests, show an honest pending state. Keep the original brief or report available by its authorized source ID on clarification or recoverable failure. Let users choose a candidate task, specify a delay with a unit, retry the saved original, or create a manual draft. A timeout or uncertain network response reuses the same idempotency key for the same request. A deliberate retry after a definitive failure uses a fresh key.
 
-## Later review behavior
+## Proposal Review Studio
 
-- Show committed task status separately from potential downstream risk and separately from user-reported delay. The graph and equivalent text path use the same server result. Display when scheduling was not assessed.
-- Connect labelled project briefs and blocker forms to typed results. Preserve the original source and require input clarification when necessary. Expose authorized retry and manual fallback when planning fails.
-- Group proposal operations with labelled current and proposed values. Link evidence to its validated version and offsets. A submitted proposal remains frozen for manager review.
-- Require an explicit review step. Revalidate permissions, project version and evidence on the server; stale or materially changed evidence goes through a linked successor. An approval receipt appears only after a successful server response.
-- For every read, support loading, empty, recoverable error, unavailable/restricted and session-expired handling. Keep filters and focus stable when leaving a detail view.
+The project review queue uses the authorized cursor and lifecycle filters. Search applies to the loaded page set. The selected revision has a stable project URL, author, base version and official plan version. Desktop shows the queue, proposal reading column and pinned evidence panel. Small screens use a separate queue and stacked comparison. Selecting a proposal focuses its heading. Escape closes the evidence drawer and restores focus to the source control.
+
+Draft editing uses labelled task and dependency operations with explicit field selection for updates. Validation results reference operation numbers. Submission freezes the server comparison and evidence. Before and proposed values identify additions, removals and modifications. Use the server's exact potential-impact paths and show the historical version for reviewed comparisons. Original inputs and cited document versions use authorized reads. Never substitute the current version for a pin.

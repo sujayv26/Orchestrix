@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { ArrowRight, ArrowUpRight, CircleAlert } from "lucide-react";
+import { ArrowRight, CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
 import { statusLabels, taskStatuses, type TaskCounts } from "@/lib/project-api";
@@ -11,7 +11,7 @@ import {
   taskListOptions,
   type ProjectScope,
 } from "@/lib/project-queries";
-import { projectPath } from "@/lib/routes";
+import { projectPath, proposalPath } from "@/lib/routes";
 import { ProjectStatusBadge, ProjectTime, TaskStatusBadge } from "./project-status";
 import { Button } from "./ui/controls";
 import { LoadingState, Status } from "./ui/state";
@@ -55,9 +55,9 @@ export function ProjectDashboard({ scope }: { scope: ProjectScope }) {
           <div className="workflow-heading">
             <h2 id="awaiting-title">Awaiting review</h2>
             <Button asChild variant="secondary">
-              <a href={"/app/projects/" + project.id + "/proposals"}>
-                Open review app <ArrowUpRight size={14} aria-hidden="true" />
-              </a>
+              <Link to={proposalPath(project.workspaceId, project.id)}>
+                Open proposal queue <ArrowRight size={14} aria-hidden="true" />
+              </Link>
             </Button>
           </div>
           <ReadPanel query={pending} label="pending proposals">
@@ -67,14 +67,19 @@ export function ProjectDashboard({ scope }: { scope: ProjectScope }) {
                   <ul className="project-read-list">
                     {proposals.items.map((proposal) => (
                       <li key={proposal.id}>
-                        <span>{proposal.title}</span>
+                        <Link
+                          className="task-title-link"
+                          to={proposalPath(project.workspaceId, project.id, proposal.id)}
+                        >
+                          {proposal.title}
+                        </Link>
                         <ProjectTime value={proposal.updatedAt} />
                       </li>
                     ))}
                   </ul>
                   {proposals.next && (
                     <p className="workflow-muted">
-                      More proposals are available in the review app.
+                      More proposals are available in the review queue.
                     </p>
                   )}
                 </>

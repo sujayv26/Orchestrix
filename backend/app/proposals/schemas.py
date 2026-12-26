@@ -163,6 +163,7 @@ class ProposalSummary(BaseModel):
     base_version: int
     state: ProposalState
     created_by: UUID
+    author_name: str | None = None
     created_at: datetime
     updated_at: datetime
     predecessor_proposal_id: UUID | None
@@ -255,3 +256,9 @@ class ApprovalOutcome(BaseModel):
 class ReviewedProposalView(ProposalView):
     review_decision: DecisionView
     audit_event_id: UUID
+
+
+class ProposalReviewSnapshot(BaseModel):
+    proposal: ProposalView
+    diff: ProposalDiff
+    review_decision: DecisionView | None

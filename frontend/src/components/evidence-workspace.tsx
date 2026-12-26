@@ -10,7 +10,6 @@ import {
   indexEvidence,
   saveDocument,
   searchEvidence,
-  splitExcerpt,
   type EvidenceHit,
   type EvidenceDocument,
   type EvidenceReference,
@@ -26,6 +25,7 @@ import {
 } from "@/lib/evidence-queries";
 import { canWriteTasks, type ProjectScope } from "@/lib/project-queries";
 import { useAction } from "@/lib/use-action";
+import { OriginalEvidenceText } from "./evidence-original";
 import { ProjectTime } from "./project-status";
 import { Button, Input } from "./ui/controls";
 import { Dialog } from "./ui/dialog";
@@ -353,10 +353,6 @@ function EvidenceVersionPanel({
   const canEdit = active && canWriteTasks(scope.role);
   const refresh = () => client.invalidateQueries({ queryKey: evidenceKey(scope) });
   const content = original.isSuccess ? original.data.content : null;
-  const span =
-    content !== null && start !== null && end !== null && /^\d+$/.test(start) && /^\d+$/.test(end)
-      ? splitExcerpt(content, Number(start), Number(end))
-      : null;
 
   return (
     <div className="workflow-stack evidence-inspector">
@@ -378,30 +374,11 @@ function EvidenceVersionPanel({
               {current ? "Current" : "Historical"} v{original.data.number}
             </Status>
           </div>
-          {span && (
-            <blockquote className="evidence-excerpt" aria-label="Exact source excerpt">
-              {span.match}
-            </blockquote>
-          )}
-          {(start !== null || end !== null) && !span && (
-            <ActionFeedback error="The excerpt range is unavailable for this version." />
-          )}
-          <div
-            className="evidence-original"
-            role="region"
-            aria-label="Original evidence text"
-            tabIndex={0}
-          >
-            {span ? (
-              <>
-                {span.before}
-                <mark>{span.match}</mark>
-                {span.after}
-              </>
-            ) : (
-              content
-            )}
-          </div>
+          <OriginalEvidenceText
+            content={content ?? ""}
+            start={start === null ? null : /^\d+$/.test(start) ? Number(start) : NaN}
+            end={end === null ? null : /^\d+$/.test(end) ? Number(end) : NaN}
+          />
         </>
       )}
       {canEdit && current && original.isSuccess && !compose && (

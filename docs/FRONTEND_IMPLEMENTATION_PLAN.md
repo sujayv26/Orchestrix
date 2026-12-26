@@ -7,7 +7,9 @@ The owner approved Concept B as the primary direction. This sequence preserves t
 3. **3.6-C2 committed project work.** Read task counts, recently added tasks, pending proposals and permitted project activity from the existing API. Use server task filters, sorting, and cursor pagination. The task editor sends the version of its starting snapshot and updates only changed fields. If the plan advances, refresh, show the current committed values and retain the user's changed fields for explicit retry. The scoped assignee lookup uses the same active manager/contributor policy as assignment.
 4. **3.6-D1 dependency explorer.** Render the official graph in the React Flow canvas and provide a paginated relationship list and keyboard-accessible impact paths. Use the per-task impact API for downstream classifications and explanations. Require explicit refresh and retry after a version conflict.
 5. **3.6-D2 evidence workspace.** Connect project note ingestion, search, immutable versions and original-text inspection. Discover optional indexing and retrieval modes from the authorized project capability endpoint.
-6. **3.6-D3 planning studio and later review.** Connect saved input, clarification, safe retry and manual fallback. Keep keyword retrieval and the mock provider as defaults. Full proposal review and manager decisions belong to 3.6-E.
-7. **Integrated verification.** Run disposable PostgreSQL end-to-end workflows, including concurrent edits, roles, restricted evidence and failure recovery. Add frontend CI during its approved increment.
+6. **3.6-D3 planning studio.** Connect saved input, clarification, safe retry and manual fallback. Keep keyword retrieval and the mock provider as defaults.
+7. **3.6-E1 native proposal review.** Integrate the authorized queue, structured drafts, validation and submission, and the frozen comparison with pinned evidence. Retain `/app` as a fallback.
+8. **3.6-E2 decisions and audit.** Add explicit human confirmation and use the existing transactional decision receipt, project-version header and manager-only audit endpoints.
+9. **Integrated verification.** Run disposable PostgreSQL end-to-end workflows, including concurrent edits, roles, restricted evidence and failure recovery. Add frontend CI during its approved increment.
 
-Milestone 3.6-E and subsequent increments require separate authorization.
+The owner authorized Milestone 3.6-E in two increments. Milestone 3.6-F requires separate authorization.

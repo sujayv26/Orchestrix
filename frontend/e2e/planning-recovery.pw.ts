@@ -140,7 +140,7 @@ test("replays an uncertain request, recovers its saved input and creates a manua
   await expect(page.getByRole("heading", { name: "Proposed changes" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Open in proposal review" })).toHaveAttribute(
     "href",
-    "/app/proposals/" + proposal,
+    "/workspaces/" + workspace + "/projects/" + project + "/proposals?proposal=" + proposal,
   );
   expect(manualBody?.sources).toEqual([{ document_version_id: source }]);
   expect(initialRequests).toBe(2);

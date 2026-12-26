@@ -87,7 +87,7 @@ test("generates a grounded brief, validates a draft, and clarifies an ambiguous 
   expect(proposed).toBeTruthy();
   await expect(page.getByRole("link", { name: "Open in proposal review" })).toHaveAttribute(
     "href",
-    "/app/proposals/" + proposed,
+    "/workspaces/" + workspaceId + projectApi + "/proposals?proposal=" + proposed,
   );
   expect((await (await page.request.get("/api/v1" + projectApi)).json()).data.version).toBe(
     version,

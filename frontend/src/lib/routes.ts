@@ -6,6 +6,7 @@ export const sections = [
   { id: "dependencies", label: "Dependencies" },
   { id: "evidence", label: "Evidence" },
   { id: "planning", label: "Planning" },
+  { id: "proposals", label: "Proposals" },
 ] as const;
 
 export type ProjectSection = (typeof sections)[number];
@@ -17,4 +18,9 @@ export function workspacePath(id: string) {
 export function projectPath(workspaceId: string, projectId: string, section = "overview") {
   const base = workspacePath(workspaceId) + "/projects/" + encodeURIComponent(projectId);
   return section === "overview" ? base : base + "/" + section;
+}
+
+export function proposalPath(workspaceId: string, projectId: string, proposalId?: string) {
+  const base = projectPath(workspaceId, projectId, "proposals");
+  return proposalId ? base + "?proposal=" + encodeURIComponent(proposalId) : base;
 }

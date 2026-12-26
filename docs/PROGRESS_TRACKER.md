@@ -6,7 +6,7 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.6-D — Interactive Engineering Intelligence. D1, D2 and D3 complete.
+- Current milestone: Milestone 3.6-E — Proposal Review Studio and Audit History. E1 validated.
 - Application implementation: Phases 1 and 2 and Milestones 3.1–3.5 are complete within their approved scope. Live OpenAI verification requires separate owner approval.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
@@ -415,6 +415,8 @@ D3 adds the native Planning Studio for saved briefs and blocker reports, task cl
 
 Final 3.6-D verification passed frontend lint, formatting, TypeScript, 22 Vitest tests, 11 Chromium journeys and the production build. The clean PostgreSQL and pgvector regression run used the pinned local BGE model and passed 285 tests with 95% application line coverage. Ruff lint, Ruff formatting and mypy passed. The core and semantic deterministic evaluations each passed all 32 cases with zero security failures. The mock matched 8 of 11 planning labels in each evaluation. [Visual QA](VISUAL_QA_CHECKLIST.md#milestone-36-d3-observed-checks)
 
+The owner approved 3.6-D and authorized E1–E2 in sequence. E1 routes planning and dashboard links to the native React review queue and comparison. The project-scoped review API reuses the Jinja snapshot service with the same decision and evidence visibility. Structured forms support proposal creation, pre-review correction, validation, submission and linked successors. The E1 live Chromium journey passed and checked contributor and viewer access, frozen before-and-after values, exact dependency paths, the pinned original drawer, keyboard focus and paper and graphite captures at 1440, 834 and 390 px. All 11 backend proposal integration tests passed.
+
 Completion gate: The complete MVP user workflow functions securely, including AI interpretation, deterministic impact analysis, evidence and human approval.
 
 ## 9. Phase 4 — Optional integrations and reporting
@@ -694,7 +696,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Await owner approval for Milestone 3.6-E. The existing review application handles proposal decisions. Merging and live-provider experiments require separate owner approval.
+Complete 3.6-E2 manager decisions and audit history after pushing E1. Milestone 3.6-F, merging and live-provider experiments require separate owner approval.
 
 ## 20. Completion and authorization rules
 

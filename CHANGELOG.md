@@ -8,6 +8,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ### Added
 
+- Added the native proposal queue, structured draft forms, frozen comparisons and exact pinned-source inspection.
 - Added the Intelligence Workspace dependency explorer with graph navigation, server-derived explanation paths, and versioned relationship editing.
 - Added a native evidence workspace with immutable history, Unicode original-text highlighting, and capability-gated retrieval and indexing.
 - Added an offline Planning Studio with saved briefs and blocker reports, task clarification, manual drafts, deterministic validation, and handoff to the existing proposal review interface.

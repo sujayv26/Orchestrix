@@ -428,6 +428,7 @@ Persist original blocker input when AI processing fails, and return its authoriz
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | /projects/{project_id}/proposals | List authorized proposals, optionally filtered by state |
+| GET | /projects/{project_id}/proposals/{proposal_id}/review | Read the proposal, comparison and permitted decision in one project-scoped snapshot |
 | POST | /projects/{project_id}/proposals | Create a manual draft |
 | GET | /plans/{proposal_id} | Retrieve proposal |
 | GET | /plans/{proposal_id}/diff | Retrieve reviewed or draft differences and evidence |
@@ -459,6 +460,8 @@ Supported transitions are draft to validated or invalid, editable invalid or val
 The proposal type vocabulary includes `initial_project_plan`, `task_update`, `blocker_impact`, `dependency_change`, and `schedule_adjustment`. Schedule adjustment returns `UNSUPPORTED_SCHEDULE_ADJUSTMENT` during validation. Manual task creation and updates accept the existing explicit scheduling fields. A blocker-impact draft requires one proposed status change to blocked and a required source. The diff shows this change separately from its deterministic impact and scheduling uncertainty.
 
 Proposal lists use `limit` and `cursor` with an optional `state` filter. The response includes `meta.project_version`. Use one 1–128-character `Idempotency-Key` consisting of letters, digits, dots, underscores, colons or hyphens. Missing or malformed keys return 422. A concurrent duplicate in flight returns 409 `REQUEST_IN_PROGRESS`. A completed key with a different canonical payload or target returns 409 `IDEMPOTENCY_KEY_CONFLICT`.
+
+Proposal summaries and details include `author_name`, the display name of the proposal author. The project-scoped review response returns `data.proposal`, `data.diff` and nullable `data.review_decision`. The proposal and comparison share one authorized database snapshot. The manager and proposal author can read the decision and reason. Other contributors retain their existing visibility of proposals that entered review. The endpoint uses the same access policy as the existing review application.
 
 The live synthetic smoke test submitted an `in_review` proposal at `base_version: 7`. Its pinned source version was `ac0c0b84-f394-4b75-a1ff-3acf100d2f3f` for the synthetic authentication blocker note. The `update_task` diff showed Authentication moving from `todo` to proposed `blocked`, with paths Authentication → Checkout and Authentication → Checkout → Quality Assurance. Scheduling was `not_assessed`. The official task remained `todo`, project version remained 7, and both dependencies were retained.
 

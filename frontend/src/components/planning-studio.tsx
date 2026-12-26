@@ -42,7 +42,7 @@ import {
   refreshProjectData,
   type ProjectScope,
 } from "@/lib/project-queries";
-import { projectPath } from "@/lib/routes";
+import { projectPath, proposalPath } from "@/lib/routes";
 import { useAction } from "@/lib/use-action";
 import { TaskStatusBadge } from "./project-status";
 import { Button, Input } from "./ui/controls";
@@ -540,9 +540,9 @@ function Studio({ scope }: { scope: ProjectScope }) {
           <section className="surface workflow-panel">
             <h2>Review handoff</h2>
             <Button asChild variant="secondary">
-              <a href={"/app/projects/" + project.id + "/proposals"}>
+              <Link to={proposalPath(project.workspaceId, project.id)}>
                 Open proposal review <ArrowUpRight size={15} aria-hidden="true" />
-              </a>
+              </Link>
             </Button>
           </section>
         )}
@@ -802,9 +802,9 @@ function DraftPreview({
       <section className="surface workflow-panel planning-handoff">
         <h2>Review handoff</h2>
         <Button asChild>
-          <a href={"/app/proposals/" + draft.id}>
+          <Link to={proposalPath(scope.project.workspaceId, scope.project.id, draft.id)}>
             Open in proposal review <ArrowUpRight size={15} aria-hidden="true" />
-          </a>
+          </Link>
         </Button>
       </section>
     </>

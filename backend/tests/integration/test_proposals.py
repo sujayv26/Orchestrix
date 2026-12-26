@@ -634,3 +634,51 @@ async def test_proposal_concurrency_uses_project_boundary(
             with Session(plan_engine) as db:
                 assert db.scalar(select(func.count()).select_from(Document)) == 1
                 assert db.scalar(select(func.count()).select_from(ProposalSource)) == 1
+
+
+async def test_native_review_snapshot_preserves_proposal_and_decision_visibility(
+    plan_database: Settings,
+) -> None:
+    async with (
+        browser(plan_database) as manager,
+        browser(plan_database) as author,
+        browser(plan_database) as peer,
+        browser(plan_database) as viewer,
+        browser(plan_database) as outsider,
+    ):
+        await register_and_login(manager)
+        author_id = UUID((await register_and_login(author))["id"])
+        peer_id = UUID((await register_and_login(peer))["id"])
+        viewer_id = UUID((await register_and_login(viewer))["id"])
+        await register_and_login(outsider)
+        plan = await make_plan(manager)
+        other = await make_plan(manager, workspace=plan.workspace)
+        await add_member(manager, plan.workspace, author_id, "contributor")
+        await add_member(manager, plan.workspace, peer_id, "contributor")
+        await add_member(manager, plan.workspace, viewer_id, "viewer")
+
+        path = await manual(author, plan)
+        proposal_id = path.split("/")[-1]
+        snapshot = f"/api/v1{plan.path}/proposals/{proposal_id}/review"
+        queued = await manager.get(f"/api/v1{plan.path}/proposals")
+        assert queued.json()["data"][0]["author_name"] == "Test User"
+        assert_error(await peer.get(snapshot), 404, "RESOURCE_NOT_FOUND")
+        assert_error(await viewer.get(snapshot), 403, "ACCESS_DENIED")
+        assert_error(await outsider.get(snapshot), 404, "RESOURCE_NOT_FOUND")
+        assert_error(
+            await manager.get(f"/api/v1{other.path}/proposals/{proposal_id}/review"),
+            404,
+            "RESOURCE_NOT_FOUND",
+        )
+
+        await validate(author, path)
+        submitted = await mutate(author, "POST", path + "/submit", key="native-snapshot-submit")
+        assert submitted.json()["data"]["state"] == "in_review"
+        rejected = await mutate(manager, "POST", path + "/reject", {"reason": "Needs a test."})
+        assert rejected.status_code == 200
+        native = (await author.get(snapshot)).json()["data"]
+        assert native["proposal"]["state"] == native["diff"]["state"] == "rejected"
+        assert native["diff"]["historical"] is True
+        assert native["diff"]["comparison"]["differences"][0]["before"]["title"] == "Authentication"
+        assert native["review_decision"]["reason"] == "Needs a test."
+        assert (await peer.get(snapshot)).json()["data"]["review_decision"] is None

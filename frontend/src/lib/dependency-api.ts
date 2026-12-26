@@ -110,55 +110,58 @@ export function readTaskImpact(projectId: string, taskId: string, signal: AbortS
     projectEndpoint(projectId, "tasks/" + id(taskId) + "/impact"),
     (raw): TaskImpact => {
       const envelope = object(raw);
-      const data = object(envelope.data);
-      const startingTask = graphTask(data.starting_task);
-      const version = planVersion(object(envelope.meta).project_version);
+      const impact = decodeTaskImpact(envelope.data, projectId);
       if (
-        data.project_id !== projectId ||
-        startingTask.id !== taskId ||
-        planVersion(data.project_version) !== version ||
-        object(data.schedule_assessment).status !== "not_assessed"
+        impact.startingTask.id !== taskId ||
+        impact.version !== planVersion(object(envelope.meta).project_version)
       )
         return invalid();
-      let labels = 0;
-      const affected = list(data.affected_tasks, (item): AffectedTask => {
-        const task = object(item);
-        const label = graphTask(item);
-        const distance = count(task.dependency_distance);
-        if (
-          !Array.isArray(task.dependency_path) ||
-          (labels += task.dependency_path.length) > 100000
-        )
-          return invalid();
-        const path = list(task.dependency_path, taskLabel);
-        if (
-          distance < 1 ||
-          path.length !== distance + 1 ||
-          path[0]?.id !== taskId ||
-          path.at(-1)?.id !== label.id
-        )
-          return invalid();
-        return {
-          ...label,
-          distance,
-          path,
-          risk: enumValue(task.risk, ["potential", "structural_only"] as const),
-        };
-      });
-      const downstream = count(data.downstream_count);
-      const potential = count(data.potentially_at_risk_count);
-      if (downstream !== affected.length || potential > downstream) return invalid();
-      return {
-        version,
-        startingTask,
-        downstream,
-        potential,
-        affected,
-        assumptions: list(data.assumptions, name),
-      };
+      return impact;
     },
     signal,
   );
+}
+
+export function decodeTaskImpact(raw: unknown, projectId: string): TaskImpact {
+  const data = object(raw);
+  const startingTask = graphTask(data.starting_task);
+  const version = planVersion(data.project_version);
+  if (data.project_id !== projectId || object(data.schedule_assessment).status !== "not_assessed")
+    return invalid();
+  const taskId = startingTask.id;
+  let labels = 0;
+  const affected = list(data.affected_tasks, (item): AffectedTask => {
+    const task = object(item);
+    const label = graphTask(item);
+    const distance = count(task.dependency_distance);
+    if (!Array.isArray(task.dependency_path) || (labels += task.dependency_path.length) > 100000)
+      return invalid();
+    const path = list(task.dependency_path, taskLabel);
+    if (
+      distance < 1 ||
+      path.length !== distance + 1 ||
+      path[0]?.id !== taskId ||
+      path.at(-1)?.id !== label.id
+    )
+      return invalid();
+    return {
+      ...label,
+      distance,
+      path,
+      risk: enumValue(task.risk, ["potential", "structural_only"] as const),
+    };
+  });
+  const downstream = count(data.downstream_count);
+  const potential = count(data.potentially_at_risk_count);
+  if (downstream !== affected.length || potential > downstream) return invalid();
+  return {
+    version,
+    startingTask,
+    downstream,
+    potential,
+    affected,
+    assumptions: list(data.assumptions, name),
+  };
 }
 
 export function createDependency(

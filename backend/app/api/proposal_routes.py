@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends, Header, Query, Request, Response
 from app.api.auth_routes import Actor, DBSession
 from app.api.errors import APIError
 from app.api.plan_routes import ExpectedVersion
-from app.plans.schemas import PlanPage, PlanResult
+from app.plans.schemas import PlanPage, PlanResult, VersionMeta
 from app.proposals import approval, service
 from app.proposals.schemas import (
     ApprovalOutcome,
@@ -21,6 +21,7 @@ from app.proposals.schemas import (
     ProposalContent,
     ProposalDiff,
     ProposalQuery,
+    ProposalReviewSnapshot,
     ProposalSummary,
     ProposalView,
     ReviewedProposalView,
@@ -69,6 +70,17 @@ def list_proposals(
     db: DBSession,
 ) -> PlanPage[ProposalSummary]:
     return service.list_project(db, project_id, actor.id, filters)
+
+
+@router.get("/projects/{project_id}/proposals/{proposal_id}/review")
+def read_proposal_review(
+    project_id: UUID, proposal_id: UUID, actor: Actor, db: DBSession
+) -> PlanResult[ProposalReviewSnapshot]:
+    proposal, diff, decision = service.read_review(db, proposal_id, actor.id, project_id=project_id)
+    return PlanResult(
+        data=ProposalReviewSnapshot(proposal=proposal, diff=diff, review_decision=decision),
+        meta=VersionMeta(project_version=diff.project_version),
+    )
 
 
 @router.get("/plans/{proposal_id}")
