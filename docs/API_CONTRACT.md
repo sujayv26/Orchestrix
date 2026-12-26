@@ -103,6 +103,7 @@ Project lists filter by `status` and `q` (case-insensitive literal name or descr
 | POST | /projects/{project_id}/tasks | Create task |
 | GET | /projects/{project_id}/tasks | List project tasks |
 | GET | /projects/{project_id}/tasks/{task_id} | Retrieve task |
+| GET | /projects/{project_id}/eligible-assignees | List eligible task assignees |
 | PATCH | /projects/{project_id}/tasks/{task_id} | Update task |
 | DELETE | /projects/{project_id}/tasks/{task_id} | Archive task |
 
@@ -143,6 +144,8 @@ Use the header X-Expected-Project-Version: 1.
 Return HTTP 201 for successful resource creation.
 
 Validate task status, assigned_to, dates and integer duration_minutes. The assignee must be an active manager or contributor in the project workspace. Managers and contributors may write authorized tasks. Cancellation uses PATCH with status set to cancelled. DELETE archives. Search with q over title and description, with optional status, priority and assigned_to filters and bounded deterministic pagination.
+
+The eligible-assignees lookup is available to managers and contributors of an unarchived project. Each row contains only `user_id` and `full_name`. It uses the same active-account, non-revoked manager/contributor criteria as task assignment. Results are ordered by user UUID. Use `limit` (default 50, maximum 100) and `after` (the last UUID from the preceding page). Viewers receive 403 and callers outside the workspace receive 404. The administrative membership endpoint retains its separate administrator grant requirement.
 
 Managers and contributors can also archive tasks. Date fields require an offset and, when both exist, `due_at` must be at or after `start_at`. Entering completed sets `completed_at` on the server, leaving completed clears it, and an unchanged completed status preserves it. Every authorized project or task detail and task list response reports the plan version in `meta.project_version` and `X-Project-Version`. Versioned DELETE responses return the version header.
 

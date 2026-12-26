@@ -12,6 +12,7 @@ from app.plans import task_repository
 from app.plans.schemas import PageMeta, PlanPage, PlanResult, VersionMeta
 from app.plans.service import authorized_project, lock_editable_plan, record_plan_change
 from app.plans.task_schemas import (
+    EligibleAssignee,
     TaskCounts,
     TaskCreate,
     TaskPatch,
@@ -20,7 +21,7 @@ from app.plans.task_schemas import (
     TaskView,
     WorkspaceCounts,
 )
-from app.workspaces import WorkspaceChange, require_workspace
+from app.workspaces import CONTRIBUTOR_ROLES, WorkspaceChange, require_workspace
 
 
 def _dates(start: datetime | None, due: datetime | None) -> None:
@@ -194,6 +195,14 @@ def list_tasks(
             data=[TaskView.model_validate(item) for item in items],
             meta=PageMeta(next_cursor=cursor, project_version=project.version),
         )
+
+
+def list_eligible_assignees(
+    db: Session, project_id: UUID, actor_id: UUID, after: UUID | None, limit: int
+) -> list[EligibleAssignee]:
+    with db.begin():
+        project = authorized_project(db, project_id, actor_id, roles=CONTRIBUTOR_ROLES)
+        return task_repository.list_eligible_assignees(db, project.workspace_id, after, limit)
 
 
 def _counts(db: Session, workspace_id: UUID, project_id: UUID | None = None) -> TaskCounts:

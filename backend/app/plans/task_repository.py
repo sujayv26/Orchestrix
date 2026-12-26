@@ -2,30 +2,43 @@
 
 from uuid import UUID
 
-from sqlalchemy import and_, func, or_, select
+from sqlalchemy import Select, and_, func, or_, select
 from sqlalchemy.orm import Session
 
 from app.models import Membership, Project, Task, User
 from app.plans.repository import keyset_page
-from app.plans.task_schemas import TaskQuery
+from app.plans.task_schemas import EligibleAssignee, TaskQuery
 from app.workspaces import CONTRIBUTOR_ROLES
 
 
-def eligible_assignee(db: Session, workspace_id: UUID, user_id: UUID) -> bool:
+def _eligible_users(workspace_id: UUID) -> Select[tuple[UUID, str]]:
     return (
-        db.scalar(
-            select(Membership.user_id)
-            .join(User, User.id == Membership.user_id)
-            .where(
-                Membership.workspace_id == workspace_id,
-                Membership.user_id == user_id,
-                Membership.revoked_at.is_(None),
-                Membership.role.in_(CONTRIBUTOR_ROLES),
-                User.is_active.is_(True),
-            )
+        select(Membership.user_id, User.full_name)
+        .join(User, User.id == Membership.user_id)
+        .where(
+            Membership.workspace_id == workspace_id,
+            Membership.revoked_at.is_(None),
+            Membership.role.in_(CONTRIBUTOR_ROLES),
+            User.is_active.is_(True),
         )
-        is not None
     )
+
+
+def eligible_assignee(db: Session, workspace_id: UUID, user_id: UUID) -> bool:
+    statement = _eligible_users(workspace_id).where(Membership.user_id == user_id)
+    return db.scalar(statement) is not None
+
+
+def list_eligible_assignees(
+    db: Session, workspace_id: UUID, after: UUID | None, limit: int
+) -> list[EligibleAssignee]:
+    statement = _eligible_users(workspace_id).order_by(Membership.user_id).limit(limit)
+    if after is not None:
+        statement = statement.where(Membership.user_id > after)
+    return [
+        EligibleAssignee(user_id=user_id, full_name=full_name)
+        for user_id, full_name in db.execute(statement).tuples()
+    ]
 
 
 def find_task(db: Session, project: Project, task_id: UUID, *, lock: bool = False) -> Task | None:

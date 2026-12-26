@@ -26,6 +26,63 @@ def anyio_backend() -> str:
     return "asyncio"
 
 
+async def test_eligible_assignees_are_scoped_to_task_writers(
+    plan_database: Settings,
+    plan_engine: Engine,
+) -> None:
+    async with (
+        browser(plan_database) as manager,
+        browser(plan_database) as contributor,
+        browser(plan_database) as viewer,
+        browser(plan_database) as outsider,
+        browser(plan_database) as inactive,
+    ):
+        manager_id = (await register_and_login(manager))["id"]
+        contributor_id = (await register_and_login(contributor))["id"]
+        viewer_id = (await register_and_login(viewer))["id"]
+        inactive_id = (await register_and_login(inactive))["id"]
+        outsider_id = (await register_and_login(outsider))["id"]
+        workspace = await create_workspace(manager)
+        await add_member(manager, workspace, UUID(contributor_id), "contributor")
+        await add_member(manager, workspace, UUID(viewer_id), "viewer")
+        await add_member(manager, workspace, UUID(inactive_id), "manager")
+        await add_member(manager, workspace, UUID(outsider_id), "contributor")
+        assert (
+            await write(manager, "DELETE", f"/workspaces/{workspace}/members/{outsider_id}")
+        ).status_code == 204
+        with Session(plan_engine) as db, db.begin():
+            account = db.get(User, UUID(inactive_id))
+            assert account is not None
+            account.is_active = False
+        project = (await create_project(manager, workspace)).json()["data"]["id"]
+        path = f"/api/v1/projects/{project}/eligible-assignees"
+        first = await contributor.get(path, params={"limit": 1})
+        assert first.status_code == 200
+        assert first.headers["cache-control"] == "no-store"
+        first_item = first.json()[0]
+        second = await contributor.get(path, params={"limit": 1, "after": first_item["user_id"]})
+        assert second.status_code == 200
+        second_item = second.json()[0]
+        assert [first_item["user_id"], second_item["user_id"]] == sorted(
+            [manager_id, contributor_id]
+        )
+        assert all(set(item) == {"user_id", "full_name"} for item in (first_item, second_item))
+        assert (await manager.get(path)).json() == [first_item, second_item]
+        assert (await contributor.get(path, params={"limit": 101})).status_code == 422
+        assert (await viewer.get(path)).status_code == 403
+        assert (await outsider.get(path)).status_code == 404
+        assert (await contributor.get(f"/api/v1/workspaces/{workspace}/members")).status_code == 403
+        archived = await write(manager, "DELETE", f"/projects/{project}", version=1)
+        assert archived.status_code == 204
+        assert (await contributor.get(path)).status_code == 404
+        missing_project = "00000000-0000-0000-0000-000000000001"
+        assert (
+            await manager.get(f"/api/v1/projects/{missing_project}/eligible-assignees")
+        ).status_code == 404
+        async with browser(plan_database) as anonymous:
+            assert (await anonymous.get(path)).status_code == 401
+
+
 async def test_task_assignment_validation_completion_and_archive(
     plan_database: Settings,
     plan_engine: Engine,

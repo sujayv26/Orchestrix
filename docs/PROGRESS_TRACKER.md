@@ -401,6 +401,8 @@ The owner approved 3.6-B and authorized 3.6-C. C1 adds native sign-in and logout
 
 C1 verification covered 12 frontend tests, production build, lint, formatting and TypeScript checks. Four Chromium journeys passed, including one against FastAPI and disposable PostgreSQL for native login, workspace creation and settings, final-administrator protection, expiration recovery and logout.
 
+C2 adds a project-scoped eligible-assignee API using the existing task-write permission and assignment criteria. Only active manager and contributor IDs and display names are returned. The backend regression suite passed 280 tests with 5 optional semantic skips and 93% application line coverage on disposable PostgreSQL. Ruff lint and formatting and mypy passed.
+
 Completion gate: The complete MVP user workflow functions securely, including AI interpretation, deterministic impact analysis, evidence and human approval.
 
 ## 9. Phase 4 — Optional integrations and reporting
