@@ -255,6 +255,11 @@ p {
   border-block: 1px solid var(--border);
   background: var(--subtle);
 }
+.dependency-canvas-loading {
+  display: grid;
+  align-content: center;
+  padding-inline: 16px;
+}
 .dependency-canvas .react-flow {
   --xy-background-color: transparent;
   --xy-controls-button-background-color: var(--surface);
@@ -267,11 +272,18 @@ p {
   height: 38px;
 }
 .dependency-canvas .react-flow__controls {
-  margin-bottom: 23px;
+  margin-bottom: 32px;
 }
 .dependency-canvas .react-flow__attribution {
   color: var(--muted-foreground);
   background: var(--surface);
+}
+.dependency-canvas .react-flow__attribution a {
+  display: flex;
+  min-height: 24px;
+  align-items: center;
+  padding-inline: 4px;
+  color: var(--muted-foreground);
 }
 .dependency-canvas .react-flow__handle {
   background: var(--control-border);
@@ -1596,6 +1608,9 @@ p {
 .review-search input {
   min-width: 0;
 }
+.review-search-scope {
+  font-size: 0.82rem;
+}
 .review-summary,
 .review-original-input {
   background: var(--subtle);
@@ -1904,7 +1919,11 @@ p {
   gap: 4px 15px;
   align-items: center;
 }
-.audit-row-title time {
+.audit-row-byline {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
   color: var(--muted-foreground);
   font-size: 0.79rem;
 }

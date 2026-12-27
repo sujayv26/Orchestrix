@@ -15,6 +15,7 @@ import type { GraphTask, ProjectGraph, TaskImpact } from "@/lib/dependency-api";
 import { edgePair, highlightedEdges, placeGraph } from "@/lib/dependency-layout";
 import { useMedia } from "@/lib/use-media";
 import { TaskStatusBadge } from "./project-status";
+import "@xyflow/react/dist/style.css";
 
 type TaskNode = Node<
   {
@@ -27,7 +28,7 @@ type TaskNode = Node<
   "task"
 >;
 
-const DiagramTask = memo(function DiagramTask({ data }: NodeProps<TaskNode>) {
+function DiagramTaskNode({ data }: NodeProps<TaskNode>) {
   const { task, selected, potential, vertical, onSelect } = data;
   return (
     <>
@@ -56,7 +57,17 @@ const DiagramTask = memo(function DiagramTask({ data }: NodeProps<TaskNode>) {
       />
     </>
   );
-});
+}
+
+const DiagramTask = memo(
+  DiagramTaskNode,
+  ({ data: previous }, { data: next }) =>
+    previous.task === next.task &&
+    previous.selected === next.selected &&
+    previous.potential === next.potential &&
+    previous.vertical === next.vertical &&
+    previous.onSelect === next.onSelect,
+);
 
 const nodeTypes = { task: DiagramTask };
 
@@ -122,7 +133,7 @@ export default function DependencyCanvas({
       return {
         ...edge,
         type: "smoothstep",
-        animated: highlighted && !reduced,
+        animated: highlighted && Boolean(selectedPath) && !reduced,
         className: highlighted ? "dependency-edge-highlight" : "dependency-edge",
         style: { stroke: color, strokeWidth: highlighted ? 2.5 : 1.4 },
         markerEnd: { type: MarkerType.ArrowClosed, color, width: 16, height: 16 },
@@ -135,6 +146,7 @@ export default function DependencyCanvas({
       className="dependency-canvas"
       role="region"
       aria-label="Directed task graph"
+      aria-description="Use Inspect task or Relationships to read connections without the canvas."
       ref={container}
     >
       <ReactFlow

@@ -168,8 +168,8 @@ test("live project metrics, role restrictions, task pagination and versioned edi
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto(fixture.projectUrl);
     await expect(page.getByRole("heading", { name: "Relay Release" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Completed tasks (7)" })).toBeVisible();
-    await expect(page.getByRole("link", { name: "Blocked tasks (1)" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Completed 7 tasks" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Blocked 1 task" })).toBeVisible();
     await expect(page.getByText("Gateway validation update")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Recent activity" })).toBeVisible();
     await expect(page.getByText("Proposal submitted")).toBeVisible();
@@ -213,7 +213,7 @@ test("live project metrics, role restrictions, task pagination and versioned edi
         await contributorPage.request.get(`/api/v1/workspaces/${fixture.workspace}/members`)
       ).status(),
     ).toBe(403);
-    await contributorPage.getByRole("link", { name: "Blocked tasks (1)" }).click();
+    await contributorPage.getByRole("link", { name: "Blocked 1 task" }).click();
     await expect(
       contributorPage.getByRole("combobox", { name: "Status", exact: true }),
     ).toHaveValue("blocked");
@@ -288,7 +288,7 @@ test("live project metrics, role restrictions, task pagination and versioned edi
     await expect(contributorPage.getByRole("heading", { name: "No matching tasks" })).toBeVisible();
 
     await viewerPage.goto(fixture.projectUrl);
-    await expect(viewerPage.getByRole("link", { name: "Completed tasks (8)" })).toBeVisible();
+    await expect(viewerPage.getByRole("link", { name: "Completed 8 tasks" })).toBeVisible();
     await expect(viewerPage.getByRole("heading", { name: "Awaiting review" })).toHaveCount(0);
     await expect(viewerPage.getByRole("heading", { name: "Recent activity" })).toHaveCount(0);
     await viewerPage.goto(tasksUrl);

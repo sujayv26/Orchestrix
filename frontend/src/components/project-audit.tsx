@@ -1,6 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { ArrowRight, CircleAlert, ListFilter } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError, isResourceId } from "@/lib/api";
 import {
@@ -10,7 +10,7 @@ import {
   type AuditEvent,
   type AuditFilters,
 } from "@/lib/audit-api";
-import { projectKey, type ProjectScope } from "@/lib/project-queries";
+import { assigneesOptions, projectKey, type ProjectScope } from "@/lib/project-queries";
 import { humanLabel, operationLabels } from "@/lib/proposal-api";
 import { proposalPath } from "@/lib/routes";
 import { ValueComparison } from "./proposal-comparison";
@@ -49,6 +49,17 @@ function AuthorizedAudit({ scope }: { scope: ProjectScope }) {
     to: auditDate(to, true),
   };
   const { workspaceId, id: projectId } = scope.project;
+  const activity = useRef<HTMLHeadingElement>(null);
+  const assignees = useInfiniteQuery({
+    ...assigneesOptions(scope),
+    enabled: scope.project.status !== "archived",
+  });
+  const actors = new Map(
+    (assignees.isSuccess ? assignees.data.pages : [])
+      .flatMap((page) => page.items)
+      .map(({ id, fullName }) => [id, fullName]),
+  );
+  actors.set(scope.actorId, actors.get(scope.actorId) ?? "You");
   const entries = useInfiniteQuery({
     queryKey: [...projectKey(scope), "audit", scope.role, filters],
     queryFn: ({ pageParam, signal }) =>
@@ -58,10 +69,15 @@ function AuthorizedAudit({ scope }: { scope: ProjectScope }) {
     refetchOnMount: "always",
   });
 
+  function applyFilters(next: URLSearchParams) {
+    activity.current?.focus();
+    setParams(next);
+  }
+
   function selectFilter(kind: "actor" | "proposal", id: string) {
     const next = new URLSearchParams(params);
     next.set(kind, id);
-    setParams(next);
+    applyFilters(next);
   }
 
   const denied =
@@ -82,11 +98,23 @@ function AuthorizedAudit({ scope }: { scope: ProjectScope }) {
           <h2 id="audit-filters-title">Filter activity</h2>
           <ListFilter size={18} aria-hidden="true" />
         </div>
-        <AuditFilterForm key={params.toString()} initial={params} onApply={setParams} />
+        <AuditFilterForm
+          key={params.toString()}
+          initial={params}
+          actors={actors}
+          onApply={applyFilters}
+          loadActors={
+            assignees.hasNextPage && !assignees.isFetchingNextPage
+              ? () => void assignees.fetchNextPage()
+              : undefined
+          }
+        />
       </section>
       <section className="surface workflow-panel" aria-labelledby="audit-ledger-title">
         <div className="workflow-heading">
-          <h2 id="audit-ledger-title">Project activity</h2>
+          <h2 id="audit-ledger-title" ref={activity} tabIndex={-1}>
+            Project activity
+          </h2>
         </div>
         {entries.isPending ? (
           <LoadingState label="Loading audit history…" />
@@ -102,6 +130,7 @@ function AuthorizedAudit({ scope }: { scope: ProjectScope }) {
             {rows.map((entry) => (
               <AuditRow
                 entry={entry}
+                actorName={actors.get(entry.actorId)}
                 key={entry.id}
                 workspaceId={workspaceId}
                 projectId={projectId}
@@ -128,21 +157,27 @@ function AuthorizedAudit({ scope }: { scope: ProjectScope }) {
 
 function AuditFilterForm({
   initial,
+  actors,
   onApply,
+  loadActors,
 }: {
   initial: URLSearchParams;
+  actors: ReadonlyMap<string, string>;
   onApply: (filters: URLSearchParams) => void;
+  loadActors?: () => void;
 }) {
   const [error, setError] = useState("");
+  const [actor, setActor] = useState(initial.get("actor") ?? "");
+  const names = [...actors].sort(([, first], [, second]) => first.localeCompare(second));
+  const nameCounts = new Map<string, number>();
+  for (const [, name] of names) nameCounts.set(name, (nameCounts.get(name) ?? 0) + 1);
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
     const fields = Object.fromEntries(
-      ["action", "actor", "proposal", "from", "to"].map((key) => [
-        key,
-        String(data.get(key) ?? "").trim(),
-      ]),
+      ["action", "proposal", "from", "to"].map((key) => [key, String(data.get(key) ?? "").trim()]),
     );
+    fields.actor = actor === "custom" ? String(data.get("actor-id") ?? "").trim() : actor;
     if (
       (fields.actor && !isResourceId(fields.actor)) ||
       (fields.proposal && !isResourceId(fields.proposal))
@@ -163,7 +198,7 @@ function AuditFilterForm({
   }
 
   return (
-    <form className="workflow-stack" onSubmit={submit}>
+    <form className="workflow-stack" onSubmit={submit} onReset={() => setActor("")}>
       <div className="audit-filter-fields">
         <label>
           Action
@@ -177,9 +212,30 @@ function AuditFilterForm({
           </select>
         </label>
         <label>
-          Actor ID
-          <Input name="actor" defaultValue={initial.get("actor") ?? ""} maxLength={36} />
+          Actor
+          <select
+            className="input"
+            value={actor}
+            onChange={(event) => setActor(event.target.value)}
+          >
+            <option value="">All actors</option>
+            {actor !== "" && actor !== "custom" && !actors.has(actor) && (
+              <option value={actor}>Actor ID · {actor.slice(0, 8)}</option>
+            )}
+            {names.map(([id, name]) => (
+              <option key={id} value={id}>
+                {nameCounts.get(name) === 1 ? name : name + " · " + id.slice(0, 8)}
+              </option>
+            ))}
+            <option value="custom">Enter actor ID</option>
+          </select>
         </label>
+        {actor === "custom" && (
+          <label>
+            Actor ID
+            <Input name="actor-id" maxLength={36} required />
+          </label>
+        )}
         <label>
           Proposal ID
           <Input name="proposal" defaultValue={initial.get("proposal") ?? ""} maxLength={36} />
@@ -193,6 +249,9 @@ function AuditFilterForm({
           <Input name="to" type="date" defaultValue={initial.get("to") ?? ""} />
         </label>
       </div>
+      {actor === "custom" && (
+        <p className="workflow-muted">Find historical actor IDs in the corresponding event.</p>
+      )}
       <ActionFeedback error={error} />
       <div className="task-actions">
         <Button type="submit">Apply filters</Button>
@@ -206,6 +265,11 @@ function AuditFilterForm({
         >
           Clear filters
         </Button>
+        {loadActors && (
+          <Button type="button" variant="ghost" onClick={loadActors}>
+            Load more actor names
+          </Button>
+        )}
       </div>
     </form>
   );
@@ -213,11 +277,13 @@ function AuditFilterForm({
 
 function AuditRow({
   entry,
+  actorName,
   workspaceId,
   projectId,
   filter,
 }: {
   entry: AuditEvent;
+  actorName?: string;
   workspaceId: string;
   projectId: string;
   filter: (kind: "actor" | "proposal", id: string) => void;
@@ -228,7 +294,10 @@ function AuditRow({
         <summary>
           <span className="audit-row-title">
             <strong>{actionName(entry.action)}</strong>
-            <ProjectTime value={entry.createdAt} time />
+            <span className="audit-row-byline">
+              {actorName && <span>{actorName}</span>}
+              <ProjectTime value={entry.createdAt} time />
+            </span>
           </span>
           <span className="review-version">
             {entry.beforeVersion !== null && entry.afterVersion !== null
@@ -239,7 +308,7 @@ function AuditRow({
         <div className="workflow-stack audit-row-detail">
           <dl className="audit-metadata">
             <div>
-              <dt>Actor</dt>
+              <dt>Actor ID</dt>
               <dd>{entry.actorId}</dd>
             </div>
             <div>

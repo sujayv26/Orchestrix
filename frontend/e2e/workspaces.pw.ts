@@ -151,10 +151,16 @@ test("switches scopes and never requests administrative membership as a contribu
 }) => {
   const api = await fixture(page, true);
   await page.goto("/");
-  await page.getByRole("link", { name: "Platform", exact: true }).click();
+  await page
+    .getByRole("region", { name: "Workspaces" })
+    .getByRole("link", { name: /^Platform/ })
+    .click();
   await expect(page.getByRole("link", { name: "Platform project" })).toBeVisible();
   await page.getByRole("link", { name: "All workspaces" }).click();
-  await page.getByRole("link", { name: "Operations", exact: true }).click();
+  await page
+    .getByRole("region", { name: "Workspaces" })
+    .getByRole("link", { name: /^Operations/ })
+    .click();
   await expect(page.getByRole("link", { name: "Operations project" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Platform project" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Workspace settings" })).toHaveCount(0);

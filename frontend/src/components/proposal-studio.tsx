@@ -157,6 +157,12 @@ function AuthorizedStudio({ scope }: { scope: ProjectScope }) {
             />
           </span>
         </label>
+        {match && queue.isSuccess && (
+          <p className="workflow-muted review-search-scope" role="status">
+            {visible.length} of {rows.length} loaded proposals match.
+            {queue.hasNextPage && " Load more proposals to include the next page."}
+          </p>
+        )}
         {queue.isPending ? (
           <LoadingState label="Loading proposals…" />
         ) : queue.isError && !queue.isFetchNextPageError ? (

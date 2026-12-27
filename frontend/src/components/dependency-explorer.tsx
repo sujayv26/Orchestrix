@@ -1,6 +1,6 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, GitMerge, Plus } from "lucide-react";
-import { lazy, Suspense, useCallback, useState, type FormEvent } from "react";
+import { lazy, Suspense, useCallback, useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError, isResourceId } from "@/lib/api";
 import {
@@ -27,7 +27,6 @@ import { TaskStatusBadge } from "./project-status";
 import { Button } from "./ui/controls";
 import { CloseDialog, Dialog } from "./ui/dialog";
 import { ActionFeedback, LoadingState, StateCard } from "./ui/state";
-import "@xyflow/react/dist/style.css";
 
 const DependencyCanvas = lazy(() => import("./dependency-canvas"));
 
@@ -54,6 +53,10 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
   const result = impact.isSuccess && !mismatch ? impact.data : undefined;
   const currentTask = result?.startingTask ?? graphData?.nodes.find((node) => node.id === selected);
   const focused = graphData && compactCanvas(graphData);
+  const diagram = useMemo(
+    () => (graphData ? canvasGraph(graphData, selected, result) : undefined),
+    [graphData, selected, result],
+  );
   const showText = textView || graph.isError;
   const select = useCallback(
     (taskId: string) => {
@@ -168,11 +171,17 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
               title="Select a task to focus the graph"
               description="This project has a large graph. Select a task to see nearby relationships, or browse the complete text list."
             />
-          ) : (
+          ) : diagram ? (
             <>
-              <Suspense fallback={<LoadingState label="Opening graph canvas…" />}>
+              <Suspense
+                fallback={
+                  <div className="dependency-canvas dependency-canvas-loading">
+                    <LoadingState label="Opening graph canvas…" />
+                  </div>
+                }
+              >
                 <DependencyCanvas
-                  graph={canvasGraph(graphData, selected, result)}
+                  graph={diagram}
                   selected={selected}
                   impact={result}
                   selectedPath={highlight?.source === selected ? highlight.target : undefined}
@@ -187,7 +196,7 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
                     : "The active tasks have no dependencies."}
               </p>
             </>
-          )}
+          ) : null}
         </section>
       </div>
       <section

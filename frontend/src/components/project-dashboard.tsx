@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CircleAlert } from "lucide-react";
 import type { ReactNode } from "react";
 import { Link } from "react-router";
-import { statusLabels, taskStatuses, type TaskCounts } from "@/lib/project-api";
+import { taskStatuses, type TaskCounts } from "@/lib/project-api";
 import {
   canWriteTasks,
   dashboardOptions,
@@ -205,12 +205,10 @@ function StatusDistribution({ counts, tasksPath }: { counts: TaskCounts; tasksPa
       <ul className="distribution-legend">
         {taskStatuses.map((status) => (
           <li key={status}>
-            <Link
-              to={tasksPath + "?status=" + status}
-              aria-label={`${statusLabels[status]} tasks (${counts[status]})`}
-            >
+            <Link to={tasksPath + "?status=" + status}>
               <TaskStatusBadge status={status} />
               <strong className="font-mono">{counts[status]}</strong>
+              <span className="sr-only">{counts[status] === 1 ? "task" : "tasks"}</span>
             </Link>
           </li>
         ))}

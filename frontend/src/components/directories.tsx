@@ -77,26 +77,18 @@ export function Directory({
       {filtered.length ? (
         <ul className="directory-list">
           {filtered.map((item) => {
-            const title = `${kind}-${item.id}-title`;
-            const details = `${kind}-${item.id}-details`;
             return (
               <li key={item.id}>
                 <Link
                   className="directory-row"
                   to={workspaceId ? projectPath(workspaceId, item.id) : workspacePath(item.id)}
-                  aria-labelledby={title}
-                  aria-describedby={
-                    item.description || item.status || item.role ? details : undefined
-                  }
                 >
                   <span className="directory-icon">
                     <Icon size={18} aria-hidden="true" />
                   </span>
                   <span className="directory-item">
-                    <span id={title} className="directory-name">
-                      {item.name}
-                    </span>
-                    <span id={details}>
+                    <span className="directory-name">{item.name}</span>
+                    <span>
                       {item.description && (
                         <span className="directory-description">{item.description}</span>
                       )}

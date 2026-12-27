@@ -181,7 +181,7 @@ export function ApplicationFrame({
 }: FrameProps) {
   return (
     <div className={featureCanvas ? "app-frame app-frame-feature" : "app-frame"}>
-      <a className="skip-link" href="#main-content">
+      <a className="skip-link" href="#main-content" tabIndex={0}>
         Skip to main content
       </a>
       <header className="masthead">

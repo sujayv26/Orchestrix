@@ -10,10 +10,38 @@ test("contributor submits a grounded proposal and a manager applies it exactly o
   test.setTimeout(120_000);
   await page.setViewportSize({ width: 1440, height: 900 });
   const demo = await seedReview(page);
+  await page.goto(demo.url + "/evidence");
+  await page.getByRole("button", { name: "Add evidence" }).click();
+  const note = page.getByRole("dialog", { name: "Add evidence" });
+  await note.getByLabel("Note title").fill("Gateway certificate checklist");
+  await note.getByLabel("Note text").fill("Verify the certificate serial against the handoff.");
+  await note.getByRole("button", { name: "Save evidence" }).click();
+  await page
+    .getByRole("dialog", { name: "Evidence inspection" })
+    .getByRole("button", { name: "Close dialog" })
+    .click();
+  await page.getByRole("searchbox", { name: "Search terms" }).fill("certificate");
+  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await expect(page.getByText("1 result · keyword retrieval")).toBeVisible();
+  await expect(
+    page
+      .locator(".evidence-results")
+      .getByRole("button", { name: "Gateway certificate checklist" }),
+  ).toBeVisible();
+
   await signOutReview(page);
   await signInViaForm(page, demo.contributor);
-  await expect(page.getByRole("button", { name: "New workspace" })).toBeVisible();
-  await page.goto(demo.url + "/planning");
+  await page.getByRole("link", { name: /^Release Engineering/ }).click();
+  await page.getByRole("link", { name: /^Relay Release/ }).click();
+  const navigation = page.getByRole("navigation", { name: "Project navigation" });
+  await navigation.getByRole("link", { name: "Tasks", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Authentication", exact: true })).toBeVisible();
+  await navigation.getByRole("link", { name: "Dependencies", exact: true }).click();
+  await page.getByRole("combobox", { name: "Inspect task" }).selectOption(demo.tasks[0]!);
+  await expect(page.getByRole("region", { name: "Task impact" })).toContainText(
+    "2 potentially affected",
+  );
+  await navigation.getByRole("link", { name: "Planning", exact: true }).click();
   await page.getByRole("button", { name: "Blocker report" }).click();
   const brief = "Authentication is blocked because the signing fixture expired.";
   await page.getByLabel("Blocker report", { exact: true }).fill(brief);
@@ -112,6 +140,9 @@ test("contributor submits a grounded proposal and a manager applies it exactly o
   await page.getByLabel("Lifecycle state").selectOption("in_review");
   await page.getByRole("searchbox", { name: "Search loaded proposals" }).fill("unmatched");
   await expect(page.getByText("No loaded proposals match this search.")).toBeVisible();
+  await expect(
+    page.getByRole("status").filter({ hasText: "0 of 1 loaded proposals match." }),
+  ).toBeVisible();
   await page.getByRole("searchbox", { name: "Search loaded proposals" }).fill("Signing fixture");
   await page.getByRole("link", { name: /Signing fixture blocks Authentication/ }).click();
   await expect(
@@ -170,7 +201,10 @@ test("contributor submits a grounded proposal and a manager applies it exactly o
   await page.getByRole("button", { name: "Switch to light theme" }).click();
   await snapshotReview(page, "audit-mobile-paper");
   await page.getByRole("button", { name: "Filter by actor" }).click();
-  await expect(page.getByLabel("Actor ID")).toHaveValue(demo.managerId);
+  const actor = page.getByRole("combobox", { name: "Actor", exact: true });
+  await expect(actor).toHaveValue(demo.managerId);
+  await expect(actor.locator("option:checked")).toHaveText("Morgan Reyes");
+  await expect(page.getByRole("heading", { name: "Project activity" })).toBeFocused();
   await page.getByLabel("From date (UTC)").fill("2020-01-01");
   await page.getByLabel("To date (UTC)").fill("2020-12-31");
   await page.getByRole("button", { name: "Apply filters" }).click();
