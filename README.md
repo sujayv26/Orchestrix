@@ -8,7 +8,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage** Milestone 3.6-E adds native proposal comparison, human review decisions and project audit history to the approved Intelligence Workspace. [Frontend implementation plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md)
+**Current stage** Milestone 3.6-F refines the Intelligence Workspace, verifies the offline MVP across browser engines and adds frontend CI. [Frontend implementation plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md) · [Phase 3 acceptance matrix](docs/PHASE_3_ACCEPTANCE.md)
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
@@ -329,13 +329,24 @@ Open `http://127.0.0.1:5173` and sign in with an existing Orchestrix account. Se
 
 Open **Tasks** to search, filter and inspect committed work. Managers and contributors can create, assign, edit and archive tasks. When another person changes the plan during an edit, choose **Refresh latest version**, review the changed committed fields, then save again. The editor keeps your changes and incorporates newer values for the fields you left untouched.
 
-For a local engineering intelligence demonstration, use the synthetic project from the [browser review demo](#browser-review-demo). Open **Dependencies** and select Authentication to inspect the downstream path. In **Evidence**, search the project notes and open a result to inspect its original version. In **Planning**, enter `Create tasks: Validate gateway and Run canary.` as a project brief and generate a draft. Use **Open in proposal review** to open the native comparison, edit the draft, and validate and submit it. The planner uses the offline mock provider.
+For a local engineering intelligence demonstration, seed the isolated database with the [browser review demo](#browser-review-demo). Sign in as the contributor and select **Workspace Alpha** and **Sample E-commerce**. Open **Dependencies** and inspect Authentication's downstream path. In **Evidence**, add or search a note about the integration fixture and inspect its original version. In **Planning**, choose **Blocker report** and enter `Authentication is blocked because the integration fixture expired.` Choose a relevant evidence version and select **Analyze blocker**. Use **Open in proposal review** to inspect the comparison and pinned evidence, validate the draft and submit it. The planner uses the offline mock provider and keyword retrieval.
 
 Sign in as the demo manager, open **Proposals**, and inspect the submitted changes and pinned evidence. Select **Approve and apply**, verify the displayed base version, check the confirmation box and confirm. Open **Audit** to see the applied event and recorded version transition. **Reject proposal** and **Request changes** record the manager's reason. A requested change can be corrected through **Create linked revision**.
 
 Run `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd test`, and `npm.cmd run build` from `frontend` to verify the application. See the [visual QA checklist](docs/VISUAL_QA_CHECKLIST.md) for the browser acceptance checks.
 
-Install Chromium with `npx.cmd playwright install chromium`, then run `npm.cmd run test:e2e`. The default browser tests use synthetic API fixtures. To include the live tests, start a disposable local FastAPI and PostgreSQL stack with registration enabled, local cookies and `http://127.0.0.1:5178` as a trusted origin. Set `ORCHESTRIX_E2E_LIVE=1` and point `ORCHESTRIX_API_TARGET` at the test API before running the same command. The live tests create synthetic accounts and resources.
+Install Chromium, Firefox and WebKit with `npx.cmd playwright install chromium firefox webkit`. Playwright runs all three by default. Use `npm.cmd run test:e2e -- --project=chromium` for a single installed engine.
+
+For the full acceptance suite, start a disposable FastAPI and PostgreSQL stack at `127.0.0.1:8000` with registration, loopback HTTP cookies and `http://127.0.0.1:5178` as a trusted origin. The CI workflow contains the exact disposable test settings. Set `ORCHESTRIX_API_TARGET` if the API runs on a different loopback port. From `frontend`, run:
+
+```powershell
+npm.cmd run build
+$env:ORCHESTRIX_E2E_LIVE = '1'
+$env:ORCHESTRIX_E2E_PRODUCTION = '1'
+npm.cmd run test:e2e
+```
+
+The tests create synthetic accounts and resources. The HTML report and Chromium screenshot gallery are under `frontend/test-results/` and included in the **frontend-browser-verification** Actions artifact. [Frontend CI](.github/workflows/frontend-ci.yml) · [Visual QA checklist and gallery index](docs/VISUAL_QA_CHECKLIST.md)
 
 ### Browser review demo
 

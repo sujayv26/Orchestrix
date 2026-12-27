@@ -6,7 +6,7 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.6-E — Proposal Review Studio and Audit History. E1 and E2 complete.
+- Current milestone: Milestone 3.6-F — frontend refinement, CI and Phase 3 acceptance. Implementation and local acceptance verified.
 - Application implementation: Phases 1 and 2 and Milestones 3.1–3.5 are complete within their approved scope. Live OpenAI verification requires separate owner approval.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
@@ -377,9 +377,9 @@ The owner approved Concept B — Intelligence Workspace in Milestone 3.6-A and a
 - [x] Implement proposal review.
 - [x] Implement evidence browser.
 - [x] Implement audit history.
-- [ ] Add frontend CI.
-- [ ] Verify responsive layouts and accessibility.
-- [ ] Execute applicable frontend and end-to-end tests.
+- [x] Add frontend CI.
+- [x] Verify responsive layouts and representative accessibility criteria.
+- [x] Execute applicable frontend and end-to-end tests.
 
 #### Planned implementation sequence
 
@@ -420,6 +420,12 @@ The owner approved 3.6-D and authorized E1–E2 in sequence. E1 routes planning 
 E2 adds explicit manager confirmation, approve-and-apply receipt recovery, rejection, requests for changes and a manager-only audit ledger. The contributor-to-manager journey verified that submission preserved the official plan. After an interrupted approval response, the same decision returned the original receipt, the plan advanced exactly one version, and the ledger contained one applied event. Browser coverage also exercised linked revisions, stale refresh, changed and unavailable evidence, revoked roles, denied viewer and cross-workspace reads, date and actor filters and network recovery.
 
 Final 3.6-E checks passed frontend lint, formatting, TypeScript, 30 Vitest tests, 15 Chromium journeys and the production build. The disposable PostgreSQL and pgvector suite passed 286 tests at 95% application line coverage using the pinned local BGE model. Ruff and mypy passed. Core and semantic evaluations each passed 32 cases with zero security failures. E1 commit `4f0b94d` passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/51976387293). [Visual QA](VISUAL_QA_CHECKLIST.md#milestone-36-e2-observed-checks)
+
+The owner approved 3.6-E and authorized 3.6-F. The refinement adds route-level splitting, a reserved graph canvas during loading, selected-path motion, named activity filters, and clearer loaded-page proposal search. Accessibility fixes align link labels with visible text, improve graph attribution contrast and restore default Tab navigation to the WebKit skip link. [Acceptance matrix and measured performance](PHASE_3_ACCEPTANCE.md)
+
+Frontend lint, format, types, production build and 30 Vitest tests passed. The 48 browser cases passed across the full run and targeted reruns in Chromium, Firefox and WebKit. The final two-theme, six-width visual sweep passed across all three engines. Chromium recorded zero automatic violations in 24 axe scans. The browser approval journey verified one version increment and one applied audit event after retry. [Gallery and manual accessibility checks](VISUAL_QA_CHECKLIST.md#milestone-36-f-verification-and-gallery)
+
+Standard PostgreSQL regression passed 281 tests with five optional skips at 93% application line coverage. The separate pgvector/BGE profile passed all 286 tests at 95% coverage. Both deterministic AI evaluations passed 32 cases with zero security failures. Mock output matched 8 of 11 planning labels in each profile. Frontend CI covers the production browser matrix on disposable FastAPI and PostgreSQL, and Backend CI continues to cover the core suite and deterministic evaluation.
 
 Completion gate: The complete MVP user workflow functions securely, including AI interpretation, deterministic impact analysis, evidence and human approval.
 
@@ -700,7 +706,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Await owner approval for Milestone 3.6-F. Merging and live-provider experiments require separate owner approval.
+Review the Milestone 3.6 frontend pull request and its hosted checks. Merging, live-provider experiments, later phases and deployment require separate owner approval.
 
 ## 20. Completion and authorization rules
 

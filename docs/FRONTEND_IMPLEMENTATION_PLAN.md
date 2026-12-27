@@ -10,6 +10,6 @@ The owner approved Concept B as the primary direction. This sequence preserves t
 6. **3.6-D3 planning studio.** Connect saved input, clarification, safe retry and manual fallback. Keep keyword retrieval and the mock provider as defaults.
 7. **3.6-E1 native proposal review.** Integrate the authorized queue, structured drafts, validation and submission, and the frozen comparison with pinned evidence. Retain `/app` as a fallback.
 8. **3.6-E2 decisions and audit.** Add explicit human confirmation and use the existing transactional decision receipt, project-version header and manager-only audit endpoints.
-9. **Integrated verification.** Run disposable PostgreSQL end-to-end workflows, including concurrent edits, roles, restricted evidence and failure recovery. Add frontend CI during its approved increment.
+9. **3.6-F integrated verification.** Review the approved desktop and mobile layouts, refine scoped proposal and audit filters, and verify the full contributor-to-manager workflow. Run the production build in Chromium, Firefox and WebKit against disposable PostgreSQL. Use keyword retrieval and the mock planner in mandatory CI. Verify local BGE and pgvector in a separate profile.
 
-Milestone 3.6-E completes native proposal review, manager decisions and project audit history. Milestone 3.6-F requires separate authorization.
+See the [Phase 3 acceptance matrix](PHASE_3_ACCEPTANCE.md) for the implementation references, evidence and remaining decisions.

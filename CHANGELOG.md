@@ -8,6 +8,8 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ### Added
 
+- Added locked frontend CI with lint, formatting, type checking, unit tests, and Chromium, Firefox and WebKit verification against disposable FastAPI and PostgreSQL.
+- Added a cross-browser accessibility sweep, desktop and mobile screenshot captures, and Phase 3 acceptance evidence.
 - Added the native proposal queue, structured draft forms, frozen comparisons and exact pinned-source inspection.
 - Added native manager decisions with explicit confirmation, repeatable decision receipts and a filterable project audit ledger.
 - Added the Intelligence Workspace dependency explorer with graph navigation, server-derived explanation paths, and versioned relationship editing.
@@ -71,13 +73,16 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ### Changed
 
+- Deferred the authenticated overview, task work list and workspace settings bundles until their routes need them.
+- Scoped proposal search feedback to loaded pages and added authorized actor names to the audit filter.
+- Kept the graph canvas footprint during loading and limited motion to the selected explanation path.
 - Aligned the planning baseline with the approved audit corrections for workspace administration, project versioning, proposal revisions, evidence lifecycle, MVP scope, validation coverage and release governance.
 - Extended application readiness to check PostgreSQL connectivity.
 - Extended project audit filters with a scoped proposal identifier and legacy proposal-event support.
 
 ### Fixed
 
-- No application bug fixes recorded.
+- Aligned directory and dashboard link names with visible text, named the graph and planning control groups, improved graph attribution contrast, and restored keyboard access to the skip link in WebKit.
 
 ### Security
 
