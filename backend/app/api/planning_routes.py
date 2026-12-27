@@ -34,7 +34,7 @@ async def _execute(
 ) -> PlanningResponse:
     reserved = await run_in_threadpool(service.reserve, db, data, actor, key)
     if isinstance(reserved, service.PreparedRun):
-        mode = security.settings.planning_evidence_mode
+        mode = reserved.options.evidence_mode or security.settings.planning_evidence_mode
         embeddings = request_embeddings(request)
         prepared = (
             await run_in_threadpool(service.enrich_evidence, db, reserved, actor, mode, embeddings)

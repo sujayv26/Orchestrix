@@ -102,6 +102,11 @@ class TaskQuery(ListQuery):
     include_archived: bool = False
 
 
+class EligibleAssignee(BaseModel):
+    user_id: UUID
+    full_name: str
+
+
 class TaskCounts(BaseModel):
     total_active_tasks: int
     todo: int

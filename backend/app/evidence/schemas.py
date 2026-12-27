@@ -99,6 +99,11 @@ class SearchResponse(BaseModel):
     data: list[EvidenceMatch]
 
 
+class EvidenceCapabilities(BaseModel):
+    modes: list[EvidenceMode]
+    indexing: bool
+
+
 class IndexResult(BaseModel):
     document_version_id: UUID
     chunks: int

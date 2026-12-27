@@ -11,6 +11,7 @@ from app.api.auth_routes import Actor, DBSession
 from app.api.errors import APIError
 from app.evidence import service
 from app.evidence.schemas import (
+    EvidenceCapabilities,
     EvidenceMode,
     IndexResult,
     NoteCreate,
@@ -22,7 +23,7 @@ from app.evidence.schemas import (
     VersionView,
 )
 from app.evidence.search import keywords, search_notes
-from app.evidence.semantic import index_version, ranked_search, request_embeddings
+from app.evidence.semantic import capabilities, index_version, ranked_search, request_embeddings
 from app.plans.schemas import ListQuery, PlanPage
 from app.workspaces import WorkspaceChange
 
@@ -49,6 +50,14 @@ router = APIRouter(prefix="/projects/{project_id}", tags=["evidence"], route_cla
 
 def _change(actor: Actor, request: Request) -> WorkspaceChange:
     return WorkspaceChange(actor.id, UUID(request.state.correlation_id))
+
+
+@router.get("/evidence/capabilities")
+def evidence_capabilities(
+    project_id: UUID, request: Request, response: Response, actor: Actor, db: DBSession
+) -> dict[str, EvidenceCapabilities]:
+    response.headers["Cache-Control"] = "no-store"
+    return {"data": capabilities(db, project_id, actor.id, request_embeddings(request))}
 
 
 @router.post("/evidence/search")

@@ -1,0 +1,109 @@
+import { useQueryClient } from "@tanstack/react-query";
+import { ArrowRight, LogOut } from "lucide-react";
+import { useId, type FormEvent } from "react";
+import { Link, useNavigate } from "react-router";
+import { signIn, signOut } from "@/lib/api";
+import { endSession, startSession } from "@/lib/queries";
+import { legacyLogin } from "@/lib/routes";
+import { useAction } from "@/lib/use-action";
+import { Button, Input } from "./ui/controls";
+import { Dialog } from "./ui/dialog";
+import { ActionFeedback } from "./ui/state";
+
+export function SignInForm({ expired }: { expired: boolean }) {
+  const client = useQueryClient();
+  const action = useAction();
+  const base = useId();
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const data = new FormData(event.currentTarget);
+    const password = event.currentTarget.elements.namedItem("password") as HTMLInputElement;
+    void action.run(async () => {
+      try {
+        const actor = await signIn(String(data.get("email")).trim(), String(data.get("password")));
+        startSession(client, actor);
+      } finally {
+        password.value = "";
+      }
+    });
+  }
+
+  return (
+    <section className="surface workflow-panel sign-in-panel" aria-labelledby={base + "-title"}>
+      <h2 id={base + "-title"}>{expired ? "Your session expired" : "Sign in to Orchestrix"}</h2>
+      {expired && <p role="status">Sign in again to return to this page.</p>}
+      <form className="workflow-form" onSubmit={submit}>
+        <label htmlFor={base + "-email"}>Email</label>
+        <Input
+          id={base + "-email"}
+          name="email"
+          type="email"
+          autoComplete="username"
+          required
+          maxLength={254}
+          readOnly={action.pending}
+        />
+        <label htmlFor={base + "-password"}>Password</label>
+        <Input
+          id={base + "-password"}
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+          maxLength={128}
+          readOnly={action.pending}
+        />
+        <ActionFeedback error={action.error} />
+        <div className="workflow-actions">
+          <Button type="submit" disabled={action.pending}>
+            {action.pending ? "Signing in…" : "Sign in"} <ArrowRight size={16} aria-hidden="true" />
+          </Button>
+          <a className="text-action" href={legacyLogin}>
+            Use the review app
+          </a>
+        </div>
+      </form>
+      {expired && (
+        <Link className="text-action" to="/">
+          Return to workspaces
+        </Link>
+      )}
+    </section>
+  );
+}
+
+export function SignOutControl({ actorId }: { actorId: string }) {
+  const client = useQueryClient();
+  const navigate = useNavigate();
+  const action = useAction(actorId);
+
+  function submit() {
+    void action.run(async () => {
+      await signOut();
+      endSession(client, false);
+      void navigate("/", { replace: true });
+    });
+  }
+
+  return (
+    <Dialog
+      title="Sign out"
+      description="End this browser session."
+      trigger={
+        <Button variant="ghost" size="icon" aria-label="Sign out" title="Sign out">
+          <LogOut size={17} aria-hidden="true" />
+        </Button>
+      }
+    >
+      <div className="workflow-stack">
+        <ActionFeedback error={action.error} />
+        <div className="workflow-actions">
+          <Button disabled={action.pending} onClick={submit}>
+            {action.pending ? "Signing out…" : "Confirm sign out"}
+          </Button>
+        </div>
+      </div>
+    </Dialog>
+  );
+}

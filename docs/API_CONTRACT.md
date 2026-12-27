@@ -103,6 +103,7 @@ Project lists filter by `status` and `q` (case-insensitive literal name or descr
 | POST | /projects/{project_id}/tasks | Create task |
 | GET | /projects/{project_id}/tasks | List project tasks |
 | GET | /projects/{project_id}/tasks/{task_id} | Retrieve task |
+| GET | /projects/{project_id}/eligible-assignees | List eligible task assignees |
 | PATCH | /projects/{project_id}/tasks/{task_id} | Update task |
 | DELETE | /projects/{project_id}/tasks/{task_id} | Archive task |
 
@@ -143,6 +144,8 @@ Use the header X-Expected-Project-Version: 1.
 Return HTTP 201 for successful resource creation.
 
 Validate task status, assigned_to, dates and integer duration_minutes. The assignee must be an active manager or contributor in the project workspace. Managers and contributors may write authorized tasks. Cancellation uses PATCH with status set to cancelled. DELETE archives. Search with q over title and description, with optional status, priority and assigned_to filters and bounded deterministic pagination.
+
+The eligible-assignees lookup is available to managers and contributors of an unarchived project. Each row contains only `user_id` and `full_name`. It uses the same active-account, non-revoked manager/contributor criteria as task assignment. Results are ordered by user UUID. Use `limit` (default 50, maximum 100) and `after` (the last UUID from the preceding page). Viewers receive 403 and callers outside the workspace receive 404. The administrative membership endpoint retains its separate administrator grant requirement.
 
 Managers and contributors can also archive tasks. Date fields require an offset and, when both exist, `due_at` must be at or after `start_at`. Entering completed sets `completed_at` on the server, leaving completed clears it, and an unchanged completed status preserves it. Every authorized project or task detail and task list response reports the plan version in `meta.project_version` and `X-Project-Version`. Versioned DELETE responses return the version header.
 
@@ -251,6 +254,7 @@ The following response was verified on a synthetic project containing Authentica
 | GET | /projects/{project_id}/documents/{document_id}/versions/{version_id} | Retrieve specific version |
 | DELETE | /projects/{project_id}/documents/{document_id} | Archive a note as a manager |
 | POST | /projects/{project_id}/evidence/search | Search current permitted note versions |
+| GET | /projects/{project_id}/evidence/capabilities | Discover configured retrieval modes and indexing permission |
 | POST | /projects/{project_id}/documents/{document_id}/versions/{version_id}/embeddings | Index an authorized current note version for optional semantic search |
 
 Validate access before returning document metadata, text, versions or excerpts.
@@ -264,6 +268,8 @@ Search takes `q` (1–256 Unicode code points after trimming) and optional `limi
 The optional `mode` accepts `keyword` (default), `semantic`, or `hybrid`. `X-Evidence-Retrieval` identifies the mode used. Exact document and version ID lookups use the keyword path. If the runtime, optional schema, or current model index is unavailable, search uses keyword retrieval. Vector results carry the matching `chunk_id`, along with the same immutable version ID and original-text offsets. Scores are internal ranking signals.
 
 The index endpoint accepts an empty request from a project manager or contributor. It returns `data` containing `document_version_id`, `chunks`, and `created` (201 for a new index, 200 for an existing one). An outdated version returns 409 `DOCUMENT_VERSION_CONFLICT`. An unconfigured, busy or failed runtime returns 503 `SEMANTIC_RETRIEVAL_UNAVAILABLE`. Indexing leaves official plan versions and reviewed proposal data untouched.
+
+The capabilities response is `{"data":{"modes":["keyword"],"indexing":false}}` in the default profile. Semantic and hybrid appear when the embedding runtime is configured and its storage is provisioned. `indexing` additionally requires task-write role access to an unarchived project. The authenticated read performs no embedding calls. Search can still fall back to keyword when there are no current vectors or the runtime fails. Use the response header to identify the mode that actually supplied the results.
 
 Referenced historical evidence must remain traceable.
 
@@ -317,6 +323,8 @@ The generated plan remains a proposal until approved.
 On provider failure return HTTP 503 AI_PROVIDER_UNAVAILABLE with the authorized source_version_id in error.details when the original was saved. Use POST /plans/retry or POST /updates/retry with the original source_version_id and a new Idempotency-Key for a deliberate retry of a failed run. Recheck source and project access and reuse the stored original. For manual fallback, open the preserved input and use authorized task/dependency editing or create a manual draft through §12. None of these actions applies an AI proposal.
 
 A retry body requires `source_version_id`. It can replace `source_version_ids`. Blocker retries also accept `task_id`, `reported_delay` and `create_proposal` overrides. Omitted fields retain the previous attempt's values. A matching key replays the original generation status and response. Read `GET /plans/{proposal_id}` for the proposal's current state. Retrying a successful source with a fresh key returns HTTP 409 `PLANNING_ALREADY_COMPLETED`.
+
+Planning and retry requests also accept an optional `evidence_mode` of `keyword`, `semantic` or `hybrid`. The requested mode participates in idempotency checks and is retained across retries unless explicitly changed. When omitted, the backend retains its configured default for new inputs and compatibility with existing receipts. The planner uses keyword fallback when optional retrieval is unavailable. `data.evidence_mode` reports the delivered mode. These endpoints use the offline mock planning provider.
 
 Invalid structured output returns HTTP 422 `INVALID_AI_OUTPUT`. Unknown or restricted evidence returns `INVALID_SOURCE_REFERENCE`. Invalid task references, unsupported operations and circular dependencies return HTTP 422 with their corresponding validation codes and the saved original reference. An edit during generation returns HTTP 409 `VERSION_CONFLICT` with the authorized current version and saved source reference. Retry that source to analyze the current plan. Use linked proposal refresh when an edit makes an existing draft or review stale.
 
@@ -420,6 +428,7 @@ Persist original blocker input when AI processing fails, and return its authoriz
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | /projects/{project_id}/proposals | List authorized proposals, optionally filtered by state |
+| GET | /projects/{project_id}/proposals/{proposal_id}/review | Read the proposal, comparison and permitted decision in one project-scoped snapshot |
 | POST | /projects/{project_id}/proposals | Create a manual draft |
 | GET | /plans/{proposal_id} | Retrieve proposal |
 | GET | /plans/{proposal_id}/diff | Retrieve reviewed or draft differences and evidence |
@@ -451,6 +460,8 @@ Supported transitions are draft to validated or invalid, editable invalid or val
 The proposal type vocabulary includes `initial_project_plan`, `task_update`, `blocker_impact`, `dependency_change`, and `schedule_adjustment`. Schedule adjustment returns `UNSUPPORTED_SCHEDULE_ADJUSTMENT` during validation. Manual task creation and updates accept the existing explicit scheduling fields. A blocker-impact draft requires one proposed status change to blocked and a required source. The diff shows this change separately from its deterministic impact and scheduling uncertainty.
 
 Proposal lists use `limit` and `cursor` with an optional `state` filter. The response includes `meta.project_version`. Use one 1–128-character `Idempotency-Key` consisting of letters, digits, dots, underscores, colons or hyphens. Missing or malformed keys return 422. A concurrent duplicate in flight returns 409 `REQUEST_IN_PROGRESS`. A completed key with a different canonical payload or target returns 409 `IDEMPOTENCY_KEY_CONFLICT`.
+
+Proposal summaries and details include `author_name`, the display name of the proposal author. The project-scoped review response returns `data.proposal`, `data.diff` and nullable `data.review_decision`. The proposal and comparison share one authorized database snapshot. The manager and proposal author can read the decision and reason. Other contributors retain their existing visibility of proposals that entered review. The endpoint uses the same access policy as the existing review application.
 
 The live synthetic smoke test submitted an `in_review` proposal at `base_version: 7`. Its pinned source version was `ac0c0b84-f394-4b75-a1ff-3acf100d2f3f` for the synthetic authentication blocker note. The `update_task` diff showed Authentication moving from `todo` to proposed `blocked`, with paths Authentication → Checkout and Authentication → Checkout → Quality Assurance. Scheduling was `not_assessed`. The official task remained `todo`, project version remained 7, and both dependencies were retained.
 
@@ -498,6 +509,7 @@ Send `X-Expected-Project-Version` with the reviewed plan version. Omit the body 
 - Unavailable required evidence returns 409 `REQUIRED_EVIDENCE_UNAVAILABLE`. Changed pins or newer required sources with different text return 409 `PROPOSAL_EVIDENCE_CHANGED` and close the review as stale. Identical source text is immaterial. Reviews submitted before evidence snapshots were introduced require refresh and fresh review.
 - The decision and its linked audit event form the review receipt. A retry must match proposal, reviewer, decision and canonical input. Approval compares the original request version and rechecks access to the pinned evidence. A newer source version alone does not invalidate a completed receipt. Replay returns the same response and historical applied version, even after later plan writes. Clients can identify an identical outcome by the unchanged decision and audit IDs. Review actions use proposal-scoped receipts and require no `Idempotency-Key` header.
 - A request that differs from an existing terminal decision returns 409 `PROPOSAL_ALREADY_REVIEWED`. Pending stale or invalid transitions are recorded with an audit event under the review locks before official changes are staged.
+- The native review confirmation sends the frozen base version as the precondition. If the response is interrupted, it retries the same decision and precondition. The interface announces success once the API confirms the receipt and its applied project version.
 
 ### Stale proposal response
 
@@ -544,6 +556,8 @@ Equivalent retries by the same authorized reviewer return the original decision 
 | POST | /projects/{project_id}/questions | Evidence-backed project Q&A | Enhanced |
 | POST | /projects/{project_id}/reports | Generate project report | Enhanced |
 | GET | /projects/{project_id}/reports | Retrieve reports | Enhanced |
+
+The aggregate `GET /projects/{project_id}/risk` entry is planned and currently has no registered route. The frontend shell does not call it. Use the existing `GET /projects/{project_id}/tasks/{task_id}/impact` for task-scoped impact when that workflow is authorized.
 
 Reports and AI answers must use appropriately authorized information.
 

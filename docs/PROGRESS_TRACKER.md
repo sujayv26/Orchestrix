@@ -6,8 +6,8 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.5 — AI Evaluation and Quality Assurance (REVIEW REQUIRED).
-- Application implementation: Phases 1 and 2 and Milestones 3.1–3.4 are complete. Live OpenAI verification requires separate owner approval.
+- Current milestone: Milestone 3.6-F — frontend refinement, CI and Phase 3 acceptance. Implementation and local acceptance verified.
+- Application implementation: Phases 1 and 2 and Milestones 3.1–3.5 are complete within their approved scope. Live OpenAI verification requires separate owner approval.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -358,22 +358,74 @@ The planning evaluation matched all labels in 8/11 cases and returned 11/11 sche
 
 The standard PostgreSQL regression suite passed 279 tests with 93% application line coverage and five optional-profile skips. The full pgvector and real local model suite passed 284 tests with 95% coverage. Ruff lint and formatting, strict mypy, locked installs and dependency compatibility, and core and optional Alembic parity passed. Backend CI runs the deterministic evaluation on the standard PostgreSQL service.
 
+Owner-approved [PR #14](https://github.com/sujayv26/Orchestrix/pull/14) passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/51053937505) at `cef0fdf`. Merge commit `8b9119c9b48e52a638dbe2ad942c686e1acebb78` preserves all four feature commits. Local `main` fast-forwarded to the verified merge. [Post-merge Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/51062372237) passed with 279 regression tests, five optional-profile skips, 93% application line coverage and 32 deterministic evaluation tests. The approved offline scope of Milestone 3.5 is complete.
+
 ### Milestone 3.6: Frontend application
 
-- [ ] Initialize approved React frontend.
-- [ ] Implement application shell.
-- [ ] Implement authentication interface.
-- [ ] Implement workspace selection.
-- [ ] Implement project dashboard.
-- [ ] Implement task management screens.
-- [ ] Implement dependency visualization.
-- [ ] Implement project planner.
-- [ ] Implement blocker reporting.
-- [ ] Implement proposal review.
-- [ ] Implement evidence browser.
-- [ ] Implement audit history.
-- [ ] Verify responsive layouts and accessibility.
-- [ ] Execute applicable frontend and end-to-end tests.
+The owner approved Concept B — Intelligence Workspace in Milestone 3.6-A and authorized the design system and application shell in Milestone 3.6-B. Use the [approved Figma file](https://www.figma.com/design/nmz9ZsCI0MCvRQhySFsg10) and [frontend design system](FRONTEND_DESIGN_SYSTEM.md). Concept A contributes operational clarity; Concept C informs later dependency visualization.
+
+- [x] Initialize approved React frontend.
+- [x] Implement application shell.
+- [x] Implement authentication interface.
+- [x] Implement workspace selection.
+- [x] Implement project dashboard.
+- [x] Implement task management screens.
+- [x] Implement dependency visualization.
+- [x] Implement project planner.
+- [x] Implement blocker reporting.
+- [x] Expose saved-input retry and authorized manual fallback.
+- [x] Implement proposal review.
+- [x] Implement evidence browser.
+- [x] Implement audit history.
+- [x] Add frontend CI.
+- [x] Verify responsive layouts and representative accessibility criteria.
+- [x] Execute applicable frontend and end-to-end tests.
+
+#### Planned implementation sequence
+
+1. Set up the approved React, TypeScript, Vite and Tailwind frontend with React Router, TanStack Query and a same-origin API proxy. Keep the existing `/app` review interface available during development.
+2. Connect session and CSRF handling, workspace selection, and administrator controls. Separate workspace role from the administrator grant and clear scoped client caches on logout or workspace changes.
+3. Connect the committed project dashboard, filtered task management and versioned writes. Use the project-scoped eligible-assignee lookup for task writers and retain administrator authorization on membership lists.
+4. Visualize the server graph and impact results with React Flow and an accessible textual alternative. Keep potential risk distinct from official task status.
+5. Connect versioned evidence, project briefs, blocker clarification, saved-input retry and manual draft creation. Preserve exact source versions and original text offsets.
+6. Build proposal review and manager audit. Require explicit confirmation and the reviewed project version for approval. Handle stale proposals and unavailable evidence through the existing review lifecycle.
+7. Verify the primary workflow, permissions, concurrent edits and failure recovery with frontend CI and Playwright on disposable PostgreSQL. Validate keyboard use, focus, mobile layouts and applicable WCAG 2.2 AA requirements.
+
+Milestone 3.6-B delivers the approved paper/graphite design tokens, keyboard-accessible shell and real session-aware workspace and project navigation. Authentication and workflow handoffs use `/app`; project mutation, planning and the graph remain later work. The documented aggregate `/risk` route remains planned.
+
+Frontend lint, formatting, TypeScript checks, 11 tests and the production build passed. npm audit reported zero vulnerabilities for the committed lockfile. The clean backend regression run against disposable PostgreSQL passed 279 tests with five optional semantic skips. The initial regression run inherited the browser demo's auth flags and failed one production-policy test; removing those settings from the test process resolved it without backend changes.
+
+Playwright verified a real session and authorized workspace/project navigation, the existing proposal route, loss of scoped content after logout, both self-hosted fonts, the two themes, keyboard focus return, and reduced-motion behavior. Desktop (1440 × 900), tablet (834 × 1194), and mobile (390 × 844) screenshots are local QA artifacts. A 320 px mobile check also found no horizontal overflow.
+
+The owner approved 3.6-B and authorized 3.6-C. C1 adds native sign-in and logout, session restoration and expiration recovery, workspace creation, settings, membership administration and administrator grants. FastAPI still controls cookie sessions, CSRF and permissions. The browser removes confidential query state on logout, session loss and workspace changes. The existing `/app` is available from the workspace navigation. [Frontend implementation plan](FRONTEND_IMPLEMENTATION_PLAN.md) · [UI acceptance criteria](UI_UX_DESIGN.md#32-uiux-acceptance-criteria) · [End-to-end cases](TESTING_STRATEGY.md#18-end-to-end-testing)
+
+C1 verification covered 12 frontend tests, production build, lint, formatting and TypeScript checks. Four Chromium journeys passed, including one against FastAPI and disposable PostgreSQL for native login, workspace creation and settings, final-administrator protection, expiration recovery and logout.
+
+C2 adds a project-scoped eligible-assignee API using the existing task-write permission and assignment criteria. Only active manager and contributor IDs and display names are returned. The backend regression suite passed 280 tests with 5 optional semantic skips and 93% application line coverage on disposable PostgreSQL. Ruff lint and formatting and mypy passed.
+
+C2 completes the native dashboard and tasks. The dashboard shows committed task counts, recently added tasks, a limited pending proposal preview where authorized, and manager-only recent activity. Task workflows use server filters and cursor pagination, provide an accessible inspection drawer, and support versioned create, edit, status, assignment and archival actions. Conflicts retain the draft, show the latest values and require a deliberate retry.
+
+Frontend lint, formatting, TypeScript, 16 Vitest tests and the production build passed. Six Playwright journeys passed, including live FastAPI and PostgreSQL checks for workspace administration, manager/contributor/viewer permissions, task reads and writes, assignee isolation and cross-user version-conflict recovery. The browser suite also covered validation and network failures, both themes, keyboard focus and reduced motion. Captures at 1440, 834 and 390 px were inspected against the saved approved design renders, with a separate 320 px overflow check. [Visual QA](VISUAL_QA_CHECKLIST.md#milestone-36-c-observed-checks)
+
+The owner approved 3.6-C and authorized D1–D3 in sequence. D1 adds React Flow, versioned dependency editing, keyboard-accessible lists, archived snapshots and large-graph recovery. Two Chromium scenarios covered the live three-task path, independent task, circular rejection, viewer restrictions, version conflicts, archive behavior and oversized graph fallback. Frontend lint, formatting, TypeScript, 19 tests and the production build passed.
+
+D2 adds the project evidence library, keyword search, exact Unicode original-text highlights, immutable history, and manager archival. The new authorized evidence capabilities read controls visibility of optional semantic and hybrid retrieval and indexing. The live Chromium journey passed against disposable PostgreSQL. The focused backend run passed 5 tests with 2 optional skips, and the separate disposable pgvector run passed all 4 focused semantic tests using deterministic embeddings. Frontend checks, build and 20 unit and component tests passed.
+
+D3 adds the native Planning Studio for saved briefs and blocker reports, task clarification, version-pinned evidence, structured previews, deterministic validation, retry, manual draft recovery and the existing proposal review handoff. Planning requests accept a supported retrieval mode and results identify the mode used. Keyword and the offline mock remain the defaults. Chromium verified that planning and validation preserve the official project version and tasks.
+
+Final 3.6-D verification passed frontend lint, formatting, TypeScript, 22 Vitest tests, 11 Chromium journeys and the production build. The clean PostgreSQL and pgvector regression run used the pinned local BGE model and passed 285 tests with 95% application line coverage. Ruff lint, Ruff formatting and mypy passed. The core and semantic deterministic evaluations each passed all 32 cases with zero security failures. The mock matched 8 of 11 planning labels in each evaluation. [Visual QA](VISUAL_QA_CHECKLIST.md#milestone-36-d3-observed-checks)
+
+The owner approved 3.6-D and authorized E1–E2 in sequence. E1 routes planning and dashboard links to the native React review queue and comparison. The project-scoped review API reuses the Jinja snapshot service with the same decision and evidence visibility. Structured forms support proposal creation, pre-review correction, validation, submission and linked successors. The E1 live Chromium journey passed and checked contributor and viewer access, frozen before-and-after values, exact dependency paths, the pinned original drawer, keyboard focus and paper and graphite captures at 1440, 834 and 390 px. All 11 backend proposal integration tests passed.
+
+E2 adds explicit manager confirmation, approve-and-apply receipt recovery, rejection, requests for changes and a manager-only audit ledger. The contributor-to-manager journey verified that submission preserved the official plan. After an interrupted approval response, the same decision returned the original receipt, the plan advanced exactly one version, and the ledger contained one applied event. Browser coverage also exercised linked revisions, stale refresh, changed and unavailable evidence, revoked roles, denied viewer and cross-workspace reads, date and actor filters and network recovery.
+
+Final 3.6-E checks passed frontend lint, formatting, TypeScript, 30 Vitest tests, 15 Chromium journeys and the production build. The disposable PostgreSQL and pgvector suite passed 286 tests at 95% application line coverage using the pinned local BGE model. Ruff and mypy passed. Core and semantic evaluations each passed 32 cases with zero security failures. E1 commit `4f0b94d` passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/51976387293). [Visual QA](VISUAL_QA_CHECKLIST.md#milestone-36-e2-observed-checks)
+
+The owner approved 3.6-E and authorized 3.6-F. The refinement adds route-level splitting, a reserved graph canvas during loading, selected-path motion, named activity filters, and clearer loaded-page proposal search. Accessibility fixes align link labels with visible text, improve graph attribution contrast and restore default Tab navigation to the WebKit skip link. [Acceptance matrix and measured performance](PHASE_3_ACCEPTANCE.md)
+
+Frontend lint, format, types, production build and 30 Vitest tests passed. The 48 browser cases passed across the full run and targeted reruns in Chromium, Firefox and WebKit. The final two-theme, six-width visual sweep passed across all three engines. Chromium recorded zero automatic violations in 24 axe scans. The browser approval journey verified one version increment and one applied audit event after retry. [Gallery and manual accessibility checks](VISUAL_QA_CHECKLIST.md#milestone-36-f-verification-and-gallery)
+
+Standard PostgreSQL regression passed 281 tests with five optional skips at 93% application line coverage. The separate pgvector/BGE profile passed all 286 tests at 95% coverage. Both deterministic AI evaluations passed 32 cases with zero security failures. Mock output matched 8 of 11 planning labels in each profile. Frontend CI covers the production browser matrix on disposable FastAPI and PostgreSQL, and Backend CI continues to cover the core suite and deterministic evaluation.
 
 Completion gate: The complete MVP user workflow functions securely, including AI interpretation, deterministic impact analysis, evidence and human approval.
 
@@ -568,9 +620,9 @@ Record resolution and supporting evidence before closing blockers.
 
 - Repository initialization: Initialized locally in Orchestrix.build.
 - Authorized remote: https://github.com/sujayv26/Orchestrix.git.
-- Current development branch: `feat/ai-evaluation`.
+- Current development branch: `feat/frontend-application`, based on the verified Milestone 3.5 merge.
 - Initial commit and push: Verified on origin/main at `38360162daa642d9516819fcbef97386cc3bf6b7`.
-- Pull requests: Phase 1 PRs #1 through #4, Phase 2 PRs #5 through #9 and Milestones 3.1 through 3.4 PRs #10 through #13 are merged.
+- Pull requests: Phase 1 PRs #1 through #4, Phase 2 PRs #5 through #9 and Milestones 3.1 through 3.5 PRs #10 through #14 are merged.
 - Release tags: None verified.
 
 Inspect repository state before modifying these values.
@@ -626,13 +678,13 @@ Add entries for meaningful completed development tasks, not every individual fil
 ### Milestone 3.5 — AI Evaluation and Quality Assurance
 
 - Date: 2026-12-22.
-- Status: Offline evaluation implemented and locally validated. Owner review and separate live-provider approval are pending.
+- Status: Approved offline scope complete. PR #14 merged with owner approval and post-merge CI passed. Live-provider approval remains pending.
 - Requirements addressed: FR-01, FR-06 through FR-11, FR-13, NFR-03 and NFR-11.
 - Main files: `backend/tests/evaluation/`, planning and retrieval evaluation tests, versioned synthetic fixtures and the Backend CI workflow.
 - Validation: Both 32-test evaluation profiles passed. Full PostgreSQL, optional pgvector, migration and static checks passed. [Method and metrics](TESTING_STRATEGY.md#milestone-35-offline-evaluation)
 - Known limitations: Synthetic mock and English retrieval labels, two scripted workflow pairs, and serial in-process timings. The proposed release thresholds await approval.
-- Git branch: `feat/ai-evaluation`.
-- Next task: Owner review of Milestone 3.5.
+- Git branch: `feat/ai-evaluation`. The reviewed head was `cef0fdf` and the verified merge was `8b9119c`.
+- Next task: Owner authorization to begin the planned Milestone 3.6 implementation.
 
 ## 18. Progress update policy
 
@@ -654,7 +706,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the Milestone 3.5 pull request. Owner approval is required to merge, begin Milestone 3.6 or run a live provider.
+Review the Milestone 3.6 frontend pull request and its hosted checks. Merging, live-provider experiments, later phases and deployment require separate owner approval.
 
 ## 20. Completion and authorization rules
 

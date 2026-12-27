@@ -1,5 +1,13 @@
 # Orchestrix AI — Testing Strategy
 
+## Milestone 3.6-F frontend checks
+
+[Frontend CI](../.github/workflows/frontend-ci.yml) responds to frontend, backend, shared Compose and workflow changes. It installs the npm and uv locks, runs ESLint, Prettier, TypeScript and Vitest, and serves the production build through Vite's loopback proxy. Playwright runs Chromium, Firefox and WebKit against a migrated disposable PostgreSQL database and FastAPI. Registration and loopback cookie settings apply to the disposable browser API. The workflow uploads the HTML report, Chromium gallery and failure artifacts.
+
+The [integrated browser case](../frontend/e2e/live-proposal-review.pw.ts) connects native workspace selection, task and graph inspection, note ingestion and keyword search, blocker planning, draft validation, evidence inspection, submission, manager review and approval. It drops the first successful approval response and checks the retry receipt, the official task, exactly one project-version increment and exactly one applied event. Other browser and backend tests cover rejection, requested changes, stale revisions, unavailable evidence, expired sessions, role changes, cross-workspace reads, concurrency and provider failure. The [acceptance matrix](PHASE_3_ACCEPTANCE.md) maps each check to requirements.
+
+[Backend CI](../.github/workflows/backend-ci.yml) continues to run the standard backend tests and the deterministic core AI evaluation. The optional semantic profile runs separately on pgvector with the pinned local BGE export. Neither mandatory CI workflow requires a paid provider or embedding model.
+
 ## 1. Testing objectives
 
 - Verify functional requirements.

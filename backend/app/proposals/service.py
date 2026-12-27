@@ -3,10 +3,11 @@
 from datetime import UTC, datetime
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.api.errors import APIError
-from app.models import Project
+from app.models import Project, User
 from app.plans.schemas import PageMeta, PlanPage, PlanResult, VersionMeta
 from app.plans.service import authorized_project
 from app.proposal_models import Proposal, ProposalRequest
@@ -142,7 +143,10 @@ def audit_lifecycle(
 def proposal_result(db: Session, project: Project, proposal: Proposal) -> PlanResult[ProposalView]:
     db.flush()
     summary = ProposalSummary.model_validate(proposal).model_copy(
-        update={"state": _state(proposal, project)}
+        update={
+            "state": _state(proposal, project),
+            "author_name": db.scalar(select(User.full_name).where(User.id == proposal.created_by)),
+        }
     )
     sources, unavailable = evidence.visible_sources(db, proposal)
     return PlanResult(
@@ -248,10 +252,21 @@ def list_project(
         items, cursor = repository.list_proposals(
             db, project.id, project.version, filters, contributor=None if manager else actor
         )
+        author_names = {
+            user_id: full_name
+            for user_id, full_name in db.execute(
+                select(User.id, User.full_name).where(
+                    User.id.in_({item.created_by for item in items})
+                )
+            )
+        }
         return PlanPage[ProposalSummary](
             data=[
                 ProposalSummary.model_validate(item).model_copy(
-                    update={"state": _state(item, project)}
+                    update={
+                        "state": _state(item, project),
+                        "author_name": author_names.get(item.created_by),
+                    }
                 )
                 for item in items
             ],
@@ -371,12 +386,14 @@ def compare(db: Session, proposal_id: UUID, actor: UUID) -> PlanResult[ProposalD
 
 
 def read_review(
-    db: Session, proposal_id: UUID, actor: UUID
+    db: Session, proposal_id: UUID, actor: UUID, *, project_id: UUID | None = None
 ) -> tuple[ProposalView, ProposalDiff, DecisionView | None]:
     """Render the payload, comparison, and permitted decision from one authorized snapshot."""
     with db.begin():
         db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
-        project, manager = _project(db, _project_id(db, proposal_id), actor, lock=False)
+        project, manager = _project(
+            db, project_id or _project_id(db, proposal_id), actor, lock=False
+        )
         proposal = _proposal(db, project, proposal_id, actor, manager, edit=False)
         view = proposal_result(db, project, proposal).data
         decision = (

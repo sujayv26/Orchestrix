@@ -25,6 +25,7 @@ from app.plans.schemas import (
     VersionMeta,
 )
 from app.plans.task_schemas import (
+    EligibleAssignee,
     TaskCounts,
     TaskCreate,
     TaskPatch,
@@ -152,6 +153,17 @@ def get_task(
     )
     response.headers["X-Project-Version"] = str(result.meta.project_version)
     return result
+
+
+@router.get("/projects/{project_id}/eligible-assignees")
+def list_eligible_assignees(
+    project_id: UUID,
+    actor: Actor,
+    db: DBSession,
+    after: UUID | None = None,
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> list[EligibleAssignee]:
+    return task_service.list_eligible_assignees(db, project_id, actor.id, after, limit)
 
 
 @router.patch("/projects/{project_id}/tasks/{task_id}")

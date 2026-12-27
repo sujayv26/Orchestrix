@@ -8,7 +8,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage:** Milestone 3.4 is complete. Milestone 3.5 adds a reproducible offline evaluation of planning, evidence retrieval and manager approval. [Evaluation results](docs/TESTING_STRATEGY.md#milestone-35-offline-evaluation)
+**Current stage** Milestone 3.6-F refines the Intelligence Workspace, verifies the offline MVP across browser engines and adds frontend CI. [Frontend implementation plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md) · [Phase 3 acceptance matrix](docs/PHASE_3_ACCEPTANCE.md)
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
@@ -181,6 +181,12 @@ Development progress will be tracked in docs/PROGRESS_TRACKER.md.
 - [Database Schema](docs/DATABASE_SCHEMA.md)
 - [API Contract](docs/API_CONTRACT.md)
 - [UI/UX Design](docs/UI_UX_DESIGN.md)
+- [Frontend Design System](docs/FRONTEND_DESIGN_SYSTEM.md)
+- [Frontend UI/UX Specification](docs/UI_UX_SPECIFICATION.md)
+- [Motion Design Guidelines](docs/MOTION_DESIGN_GUIDELINES.md)
+- [Frontend Component Map](docs/FRONTEND_COMPONENT_MAP.md)
+- [Frontend Implementation Plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md)
+- [Visual QA Checklist](docs/VISUAL_QA_CHECKLIST.md)
 
 ### Artificial intelligence
 
@@ -302,6 +308,45 @@ docker exec orchestrix-backend-local uv run --no-sync python -m uvicorn app.main
 | [`GET /openapi.json`](http://127.0.0.1:8000/openapi.json) | Local OpenAPI schema |
 
 The versioned business API uses `/api/v1`. Settings use the `ORCHESTRIX_` prefix and can be set through the environment or `backend/.env`.
+
+### React Intelligence Workspace
+
+Start the existing backend and migrate the local PostgreSQL database using the preceding setup steps. For the same-origin Vite proxy, include `http://127.0.0.1:5173` in the backend's local `ORCHESTRIX_AUTH_TRUSTED_ORIGINS` while retaining the origin used for direct backend access. Follow the existing local cookie policy for loopback HTTP development.
+
+```dotenv
+ORCHESTRIX_AUTH_TRUSTED_ORIGINS=["http://127.0.0.1:8000","http://localhost:8000","http://127.0.0.1:5173"]
+```
+
+From the repository root, use Node.js 24.15+ within the 24.x line, or Node.js 26+:
+
+```powershell
+Set-Location frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+Open `http://127.0.0.1:5173` and sign in with an existing Orchestrix account. Select a workspace and project. Workspace administrators can manage settings, roles and administrator grants. Adding a member requires the existing user's account UUID. The existing review app is available at `/app`. `ORCHESTRIX_API_TARGET` in `frontend/.env.local` overrides the default proxy target `http://127.0.0.1:8000`; `/api/v1` and `/app` share the browser origin.
+
+Open **Tasks** to search, filter and inspect committed work. Managers and contributors can create, assign, edit and archive tasks. When another person changes the plan during an edit, choose **Refresh latest version**, review the changed committed fields, then save again. The editor keeps your changes and incorporates newer values for the fields you left untouched.
+
+For a local engineering intelligence demonstration, seed the isolated database with the [browser review demo](#browser-review-demo). Sign in as the contributor and select **Workspace Alpha** and **Sample E-commerce**. Open **Dependencies** and inspect Authentication's downstream path. In **Evidence**, add or search a note about the integration fixture and inspect its original version. In **Planning**, choose **Blocker report** and enter `Authentication is blocked because the integration fixture expired.` Choose a relevant evidence version and select **Analyze blocker**. Use **Open in proposal review** to inspect the comparison and pinned evidence, validate the draft and submit it. The planner uses the offline mock provider and keyword retrieval.
+
+Sign in as the demo manager, open **Proposals**, and inspect the submitted changes and pinned evidence. Select **Approve and apply**, verify the displayed base version, check the confirmation box and confirm. Open **Audit** to see the applied event and recorded version transition. **Reject proposal** and **Request changes** record the manager's reason. A requested change can be corrected through **Create linked revision**.
+
+Run `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `npm.cmd test`, and `npm.cmd run build` from `frontend` to verify the application. See the [visual QA checklist](docs/VISUAL_QA_CHECKLIST.md) for the browser acceptance checks.
+
+Install Chromium, Firefox and WebKit with `npx.cmd playwright install chromium firefox webkit`. Playwright runs all three by default. Use `npm.cmd run test:e2e -- --project=chromium` for a single installed engine.
+
+For the full acceptance suite, start a disposable FastAPI and PostgreSQL stack at `127.0.0.1:8000` with registration, loopback HTTP cookies and `http://127.0.0.1:5178` as a trusted origin. The CI workflow contains the exact disposable test settings. Set `ORCHESTRIX_API_TARGET` if the API runs on a different loopback port. From `frontend`, run:
+
+```powershell
+npm.cmd run build
+$env:ORCHESTRIX_E2E_LIVE = '1'
+$env:ORCHESTRIX_E2E_PRODUCTION = '1'
+npm.cmd run test:e2e
+```
+
+The tests create synthetic accounts and resources. The HTML report and Chromium screenshot gallery are under `frontend/test-results/` and included in the **frontend-browser-verification** Actions artifact. [Frontend CI](.github/workflows/frontend-ci.yml) · [Visual QA checklist and gallery index](docs/VISUAL_QA_CHECKLIST.md)
 
 ### Browser review demo
 
