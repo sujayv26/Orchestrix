@@ -217,7 +217,7 @@ function Studio({ scope }: { scope: ProjectScope }) {
           </div>
           {active ? (
             <form className="workflow-form" onSubmit={submit}>
-              <div className="dependency-segments" aria-label="Planning workflow">
+              <div className="dependency-segments" role="group" aria-label="Planning workflow">
                 {(["project_brief", "blocker_report"] as const).map((item) => (
                   <Button
                     variant="ghost"

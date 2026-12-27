@@ -89,7 +89,7 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
             )}
           </div>
           <div className="dependency-toolbar">
-            <div className="dependency-segments" aria-label="Dependency view">
+            <div className="dependency-segments" role="group" aria-label="Dependency view">
               <Button
                 variant="ghost"
                 aria-pressed={!showText}
