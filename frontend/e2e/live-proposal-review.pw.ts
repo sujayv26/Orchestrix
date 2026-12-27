@@ -65,6 +65,7 @@ test("contributor submits a grounded proposal and a manager applies it exactly o
     .getByLabel("Task description", { exact: true })
     .fill("Attach signed integration results.");
   await editor.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.locator(".review-drawer")).toHaveCount(0);
   await expect(
     page.getByRole("heading", { name: "Signing fixture blocks Authentication" }),
   ).toBeVisible();
@@ -75,6 +76,7 @@ test("contributor submits a grounded proposal and a manager applies it exactly o
     .getByLabel("Proposal rationale")
     .fill("Review the signing fixture and collect signed integration results.");
   await editor.getByRole("button", { name: "Save changes" }).click();
+  await expect(page.locator(".review-drawer")).toHaveCount(0);
   await expect(
     page.getByText("Review the signing fixture and collect signed integration results.", {
       exact: true,
