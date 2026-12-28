@@ -5,9 +5,10 @@
 - Project name: Orchestrix AI.
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
-- Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.6-F — frontend refinement, CI and Phase 3 acceptance. Implementation and local acceptance verified.
-- Application implementation: Phases 1 and 2 and Milestones 3.1–3.5 are complete within their approved scope. Live OpenAI verification requires separate owner approval.
+- Current phase: Phase 3.7 — frontend experience, following completion of the approved offline Phase 3 scope.
+- Current milestone: 3.7.2 on `feat/frontend-experience`. The owner approved the 3.7.1 audit and design direction.
+- Latest completed milestone: Milestone 3.6 — frontend application and offline MVP acceptance.
+- Application implementation: Phases 1 and 2 and the approved offline scope of Phase 3 are complete. Live-provider evaluation and production readiness remain open.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -427,7 +428,16 @@ Frontend lint, format, types, production build and 30 Vitest tests passed. The 4
 
 Standard PostgreSQL regression passed 281 tests with five optional skips at 93% application line coverage. The separate pgvector/BGE profile passed all 286 tests at 95% coverage. Both deterministic AI evaluations passed 32 cases with zero security failures. Mock output matched 8 of 11 planning labels in each profile. Frontend CI covers the production browser matrix on disposable FastAPI and PostgreSQL, and Backend CI continues to cover the core suite and deterministic evaluation.
 
-Completion gate: The complete MVP user workflow functions securely, including AI interpretation, deterministic impact analysis, evidence and human approval.
+Milestone 3.6 and the approved offline Phase 3 scope are complete. The owner approved [PR #15](https://github.com/sujayv26/Orchestrix/pull/15) at `84ec611` after verification of the scope and mandatory CI. GitHub merged it as `ca397c7` with all 15 submitted commits preserved. Local `main` fast-forwarded to the same commit.
+
+Both post-merge workflows passed on `ca397c7`. Frontend CI passed 30 Vitest tests and 48 Playwright tests. Backend CI passed 281 tests with five optional skips at 93% line coverage, plus 32 deterministic evaluation cases with zero security failures. The accepted configuration uses the offline mock and permission-filtered keyword retrieval. The approved offline gate includes validated planning, deterministic impact, scoped evidence and transactional human approval. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52047458550) · [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52047458520)
+
+### 3.7.2 — Frontend experience
+
+Baseline verified at local and remote main `ca397c7`. The owner approved the local 3.7.1 prototype, brand motion kit, experience guide and supplemental diagram. Figma Starter denied fresh reads. Use the approved local review captures for comparison.
+
+- A — The React shell uses the supplied Royal Orbit mark, reduced-motion reveal, static sidebar, compact emblem and favicon. The overview shows official status distribution, a task search, up to three recent blockers with separate server impact counts, links to Dependencies, the authorized proposal queue and manager activity. No schedule inference or combined downstream total. Frontend lint, format (native line endings), types, production build and 30 unit tests passed. Browser verification uses a dedicated FastAPI instance and disposable PostgreSQL.
+- Recovery — Continue with B (graph), then C (inspector) from the last validated feature-branch commit. Preserve the backend and stop for hands-on review.
 
 ## 9. Phase 4 — Optional integrations and reporting
 
@@ -706,7 +716,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the Milestone 3.6 frontend pull request and its hosted checks. Merging, live-provider experiments, later phases and deployment require separate owner approval.
+Finish only Milestone 3.7.2 and await hands-on acceptance. Milestone 5.1 containerization and local release validation still require owner approval. A live-provider experiment requires approval of its provider, model, budget and acceptance criteria. Hosted deployment and optional Phase 4 work require separate approval.
 
 ## 20. Completion and authorization rules
 

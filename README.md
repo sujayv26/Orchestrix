@@ -8,7 +8,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage** Milestone 3.6-F refines the Intelligence Workspace, verifies the offline MVP across browser engines and adds frontend CI. [Frontend implementation plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md) · [Phase 3 acceptance matrix](docs/PHASE_3_ACCEPTANCE.md)
+**Current stage** The offline MVP was accepted in 3.6. Milestone 3.7.2 refines the frontend on the feature branch and awaits hands-on acceptance. [Frontend implementation plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md) · [Phase 3 acceptance matrix](docs/PHASE_3_ACCEPTANCE.md)
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 

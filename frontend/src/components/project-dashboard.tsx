@@ -1,11 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
 import { ArrowRight, CircleAlert } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Link } from "react-router";
-import { taskStatuses, type TaskCounts } from "@/lib/project-api";
+import { readTaskImpact } from "@/lib/dependency-api";
+import { defaultTaskFilters, taskStatuses, type TaskCounts } from "@/lib/project-api";
 import {
   canWriteTasks,
   dashboardOptions,
+  projectKey,
   pendingProposalsOptions,
   recentActivityOptions,
   taskListOptions,
@@ -20,143 +22,247 @@ export function ProjectDashboard({ scope }: { scope: ProjectScope }) {
   const { project, role } = scope;
   const tasksPath = projectPath(project.workspaceId, project.id, "tasks");
   const dashboard = useQuery(dashboardOptions(scope));
-  const latest = useQuery(taskListOptions(scope, undefined, null, 5));
+  const [term, setTerm] = useState("");
+  const [search, setSearch] = useState("");
+  const latest = useQuery(taskListOptions(scope, { ...defaultTaskFilters, q: search }, null, 8));
+  const blockers = useQuery(
+    taskListOptions(scope, { ...defaultTaskFilters, status: "blocked" }, null, 3),
+  );
   const pending = useQuery(pendingProposalsOptions(scope));
   const activity = useQuery(recentActivityOptions(scope));
 
   return (
-    <div className="project-flow">
-      <section className="surface workflow-panel" aria-labelledby="execution-title">
-        <div className="workflow-heading">
-          <h2 id="execution-title">Task progress</h2>
-          <ProjectStatusBadge status={project.status} />
-        </div>
-        <div className="project-metadata">
-          <span>
-            Plan{" "}
-            <strong className="font-mono">
-              {project.version === null ? "version unavailable" : "v" + project.version}
-            </strong>
-          </span>
-          <span>
-            Project updated <ProjectTime value={project.updatedAt} />
-          </span>
-        </div>
-        <ReadPanel query={dashboard} label="task progress">
-          {(counts) => <StatusDistribution counts={counts} tasksPath={tasksPath} />}
-        </ReadPanel>
-      </section>
-
-      {canWriteTasks(role) && (
-        <section
-          className="surface workflow-panel proposal-preview"
-          aria-labelledby="awaiting-title"
-        >
+    <div className="engineering-dashboard">
+      <div className="project-flow">
+        <section className="surface workflow-panel" aria-labelledby="execution-title">
           <div className="workflow-heading">
-            <h2 id="awaiting-title">Awaiting review</h2>
+            <h2 id="execution-title">Task progress</h2>
+            <ProjectStatusBadge status={project.status} />
+          </div>
+          <div className="project-metadata">
+            <span>
+              Plan{" "}
+              <strong className="font-mono">
+                {project.version === null ? "version unavailable" : "v" + project.version}
+              </strong>
+            </span>
+            <span>
+              Project updated <ProjectTime value={project.updatedAt} />
+            </span>
+          </div>
+          <ReadPanel query={dashboard} label="task progress">
+            {(counts) => <StatusDistribution counts={counts} tasksPath={tasksPath} />}
+          </ReadPanel>
+        </section>
+
+        <section className="surface directory" aria-labelledby="work-list-title">
+          <div className="directory-heading">
+            <div>
+              <h2 id="work-list-title">Work list</h2>
+              <p className="workflow-muted">{search ? "Search results" : "Recently added tasks"}</p>
+            </div>
             <Button asChild variant="secondary">
-              <Link to={proposalPath(project.workspaceId, project.id)}>
-                Open proposal queue <ArrowRight size={14} aria-hidden="true" />
+              <Link to={tasksPath}>
+                View tasks <ArrowRight size={15} aria-hidden="true" />
               </Link>
             </Button>
           </div>
-          <ReadPanel query={pending} label="pending proposals">
-            {(proposals) =>
-              proposals.items.length ? (
-                <>
+          <div className="work-list-content">
+            <form
+              role="search"
+              className="dashboard-search"
+              onSubmit={(event) => {
+                event.preventDefault();
+                setSearch(term.trim());
+              }}
+            >
+              <input
+                className="input"
+                type="search"
+                aria-label="Find a task"
+                placeholder="Find a task"
+                value={term}
+                maxLength={100}
+                onChange={(e) => {
+                  setTerm(e.target.value);
+                  if (!e.target.value) setSearch("");
+                }}
+              />
+              <Button type="submit" variant="secondary">
+                Search
+              </Button>
+            </form>
+            <ReadPanel query={latest} label="recent tasks">
+              {(tasks) =>
+                tasks.items.length ? (
                   <ul className="project-read-list">
-                    {proposals.items.map((proposal) => (
-                      <li key={proposal.id}>
-                        <Link
-                          className="task-title-link"
-                          to={proposalPath(project.workspaceId, project.id, proposal.id)}
-                        >
-                          {proposal.title}
+                    {tasks.items.map((task) => (
+                      <li key={task.id}>
+                        <Link className="task-title-link" to={tasksPath + "?task=" + task.id}>
+                          {task.title}
                         </Link>
-                        <ProjectTime value={proposal.updatedAt} />
+                        <TaskStatusBadge status={task.status} />
                       </li>
                     ))}
                   </ul>
-                  {proposals.next && (
-                    <p className="workflow-muted">
-                      More proposals are available in the review queue.
+                ) : (
+                  <p className="workflow-muted">
+                    {search ? "No matching tasks." : "No tasks have been added to this project."}
+                  </p>
+                )
+              }
+            </ReadPanel>
+          </div>
+        </section>
+      </div>
+      <div className="project-flow">
+        {canWriteTasks(role) && (
+          <section
+            className="surface workflow-panel proposal-preview"
+            aria-labelledby="awaiting-title"
+          >
+            <div className="section-label">Decision queue</div>
+            <div className="workflow-heading">
+              <h2 id="awaiting-title">Awaiting review</h2>
+              <Button asChild variant="secondary">
+                <Link to={proposalPath(project.workspaceId, project.id)}>
+                  Open proposal queue <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+            <ReadPanel query={pending} label="pending proposals">
+              {(proposals) =>
+                proposals.items.length ? (
+                  <>
+                    <p>
+                      {proposals.items.length}
+                      {proposals.next ? "+" : ""}{" "}
+                      {proposals.items.length === 1 ? "proposal" : "proposals"} in review
                     </p>
-                  )}
+                    <ul className="project-read-list">
+                      {proposals.items.map((proposal) => (
+                        <li key={proposal.id}>
+                          <Link
+                            className="task-title-link"
+                            to={proposalPath(project.workspaceId, project.id, proposal.id)}
+                          >
+                            {proposal.title}
+                          </Link>
+                          <ProjectTime value={proposal.updatedAt} />
+                        </li>
+                      ))}
+                    </ul>
+                    {proposals.next && (
+                      <p className="workflow-muted">
+                        More proposals are available in the review queue.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <p className="workflow-muted">No proposals are awaiting review.</p>
+                )
+              }
+            </ReadPanel>
+          </section>
+        )}
+        <section className="surface workflow-panel" aria-labelledby="blocker-title">
+          <div className="workflow-heading">
+            <h2 id="blocker-title">Blockers</h2>
+            <Link className="text-action" to={tasksPath + "?status=blocked"}>
+              View blocked tasks
+            </Link>
+          </div>
+          <ReadPanel query={blockers} label="blockers">
+            {(page) =>
+              page.items.length ? (
+                <>
+                  <ul className="project-read-list">
+                    {page.items.map((task) => (
+                      <li key={task.id}>
+                        <div>
+                          <strong>{task.title}</strong>
+                          <BlockerImpact scope={scope} id={task.id} />
+                        </div>
+                        <Link
+                          className="text-action"
+                          aria-label={"Inspect impact of " + task.title}
+                          to={
+                            projectPath(project.workspaceId, project.id, "dependencies") +
+                            "?task=" +
+                            task.id
+                          }
+                        >
+                          Inspect <ArrowRight size={14} aria-hidden="true" />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                  <p className="workflow-muted">
+                    {page.next && "Showing three recent blockers. "}Potential impact is not a
+                    confirmed delay.
+                  </p>
                 </>
               ) : (
-                <p className="workflow-muted">No proposals are awaiting review.</p>
+                <p className="workflow-muted">No tasks marked blocked.</p>
               )
             }
           </ReadPanel>
         </section>
-      )}
-
-      <section className="surface directory" aria-labelledby="work-list-title">
-        <div className="directory-heading">
-          <div>
-            <h2 id="work-list-title">Work list</h2>
-            <p className="workflow-muted">Recently added tasks</p>
-          </div>
-          <Button asChild variant="secondary">
-            <Link to={tasksPath}>
-              View tasks <ArrowRight size={15} aria-hidden="true" />
-            </Link>
-          </Button>
-        </div>
-        <div className="work-list-content">
-          <ReadPanel query={latest} label="recent tasks">
-            {(tasks) =>
-              tasks.items.length ? (
-                <ul className="project-read-list">
-                  {tasks.items.map((task) => (
-                    <li key={task.id}>
-                      <Link className="task-title-link" to={tasksPath + "?task=" + task.id}>
-                        {task.title}
-                      </Link>
-                      <TaskStatusBadge status={task.status} />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="workflow-muted">No tasks have been added to this project.</p>
-              )
-            }
-          </ReadPanel>
-        </div>
-      </section>
-
-      {role === "manager" && (
-        <section className="surface workflow-panel" aria-labelledby="activity-title">
-          <div className="workflow-heading">
-            <h2 id="activity-title">Recent activity</h2>
-            <Button asChild variant="secondary">
-              <Link to={projectPath(project.workspaceId, project.id, "audit")}>
-                Open audit history <ArrowRight size={14} aria-hidden="true" />
-              </Link>
-            </Button>
-          </div>
-          <ReadPanel query={activity} label="recent activity">
-            {(events) =>
-              events.items.length ? (
-                <ul className="project-read-list">
-                  {events.items.map((event) => (
-                    <li key={event.id}>
-                      <span>
-                        {activityLabel(event.action)}
-                        {event.title && <span className="activity-title"> · {event.title}</span>}
-                      </span>
-                      <ProjectTime value={event.createdAt} time />
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className="workflow-muted">No project activity has been recorded.</p>
-              )
-            }
-          </ReadPanel>
-        </section>
-      )}
+        {role === "manager" && (
+          <section className="surface workflow-panel" aria-labelledby="activity-title">
+            <div className="workflow-heading">
+              <h2 id="activity-title">Recent activity</h2>
+              <Button asChild variant="secondary">
+                <Link to={projectPath(project.workspaceId, project.id, "audit")}>
+                  Open audit history <ArrowRight size={14} aria-hidden="true" />
+                </Link>
+              </Button>
+            </div>
+            <ReadPanel query={activity} label="recent activity">
+              {(events) =>
+                events.items.length ? (
+                  <ul className="project-read-list">
+                    {events.items.map((event) => (
+                      <li key={event.id}>
+                        <span>
+                          {activityLabel(event.action)}
+                          {event.title && <span className="activity-title"> · {event.title}</span>}
+                        </span>
+                        <ProjectTime value={event.createdAt} time />
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="workflow-muted">No project activity has been recorded.</p>
+                )
+              }
+            </ReadPanel>
+          </section>
+        )}
+      </div>
     </div>
+  );
+}
+
+function BlockerImpact({ scope, id }: { scope: ProjectScope; id: string }) {
+  const query = useQuery({
+    queryKey: [...projectKey(scope), "impact", id],
+    queryFn: ({ signal }) => readTaskImpact(scope.project.id, id, signal),
+    enabled: scope.project.status !== "archived",
+  });
+  return (
+    <p className="workflow-muted">
+      {query.isFetching
+        ? "Checking impact…"
+        : query.isSuccess &&
+            query.data.version !== null &&
+            query.data.version === scope.project.version
+          ? query.data.downstream +
+            " downstream · " +
+            query.data.potential +
+            " potentially affected"
+          : "Impact unavailable"}
+    </p>
   );
 }
 
@@ -187,10 +293,21 @@ function StatusDistribution({ counts, tasksPath }: { counts: TaskCounts; tasksPa
         <p className="task-total">
           <strong>{total}</strong> unarchived {total === 1 ? "task" : "tasks"}
         </p>
-        {counts.blocked > 0 && <Status tone="attention">{counts.blocked} blocked</Status>}
+        {total > 0 && (
+          <Status tone={counts.completed === total ? "active" : "neutral"}>
+            {Math.round((100 * counts.completed) / total)}% completed
+          </Status>
+        )}
       </div>
       {total > 0 && (
-        <div className="distribution-bar" aria-hidden="true">
+        <div
+          className="distribution-bar"
+          role="img"
+          aria-label={
+            "Task distribution: " +
+            taskStatuses.map((status) => counts[status] + " " + status.replace("_", " ")).join(", ")
+          }
+        >
           {taskStatuses
             .filter((status) => counts[status] > 0)
             .map((status) => (

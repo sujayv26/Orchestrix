@@ -193,7 +193,10 @@ test("live project metrics, role restrictions, task pagination and versioned edi
     await expect(page.getByText("Gateway validation update")).toBeVisible();
     await capture(page, "mobile-paper");
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.getByRole("link", { name: "Rotate signing fixture" }).click();
+    await expect(
+      page.getByRole("link", { name: "Inspect impact of Rotate signing fixture" }),
+    ).toHaveAttribute("href", /dependencies\?task=/);
+    await page.getByRole("link", { name: "Rotate signing fixture", exact: true }).click();
     const drawer = page.getByRole("dialog", { name: "Task details" });
     await expect(drawer.getByRole("heading", { name: "Rotate signing fixture" })).toBeVisible();
     await expect(drawer).toHaveCSS("animation-duration", "0s");

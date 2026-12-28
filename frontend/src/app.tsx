@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, CircleAlert, FolderKanban } from "lucide-react";
+import { Network, ArrowRight, CircleAlert, FolderKanban } from "lucide-react";
 import { lazy, Suspense, useEffect } from "react";
 import { Link, Route, Routes, useParams } from "react-router";
 import { ApplicationFrame } from "@/components/application-frame";
@@ -17,7 +17,7 @@ import {
   workspaceOptions,
   workspacesOptions,
 } from "@/lib/queries";
-import { sections, type ProjectSection } from "@/lib/routes";
+import { projectPath, sections, type ProjectSection } from "@/lib/routes";
 
 const EvidenceWorkspace = lazy(() => import("@/components/evidence-workspace"));
 const PlanningStudio = lazy(() => import("@/components/planning-studio"));
@@ -359,7 +359,19 @@ function ProjectRoute({
       session={session}
       workspace={workspace}
       project={project}
-      featureCanvas={["dependencies", "planning", "proposals", "audit"].includes(section.id)}
+      actions={
+        section.id === "overview" && (
+          <Button asChild>
+            <Link to={projectPath(workspace.id, project.id, "dependencies")}>
+              <Network size={17} aria-hidden="true" /> Explore dependencies{" "}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </Button>
+        )
+      }
+      featureCanvas={["overview", "dependencies", "planning", "proposals", "audit"].includes(
+        section.id,
+      )}
     >
       {query.isError && (
         <div className="project-refresh-error" role="status">
@@ -376,7 +388,7 @@ function ProjectRoute({
         </Suspense>
       ) : section.id === "dependencies" ? (
         <Suspense fallback={<LoadingState label="Opening dependency explorer…" />}>
-          <DependencyExplorer scope={scope} />
+          <DependencyExplorer key={project.id} scope={scope} />
         </Suspense>
       ) : section.id === "evidence" ? (
         <Suspense fallback={<LoadingState label="Opening evidence workspace…" />}>
