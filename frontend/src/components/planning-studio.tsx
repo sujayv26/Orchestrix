@@ -132,6 +132,26 @@ function Studio({ scope }: { scope: ProjectScope }) {
   const unresolved = kind === "blocker_report" && missingTask && !linked.isSuccess;
   const documents = notes.data?.pages.flatMap((page) => page.items) ?? [];
   const active = project.status !== "archived";
+  function planningStatus() {
+    if (action.pending) return "Processing input";
+    if (action.error)
+      return sourceId && original.isSuccess ? "Input saved · retry available" : "Request failed";
+    if (proposalId) {
+      if (draft.isError) return "Draft unavailable";
+      return draft.isSuccess
+        ? "Proposal · " + draft.data.state.replaceAll("_", " ")
+        : "Reading proposal";
+    }
+    if (result?.status === "clarification_required") return "Clarification needed";
+    if (result?.status === "analysis") return "Analysis ready";
+    if (sourceId)
+      return original.isSuccess
+        ? "Saved input"
+        : original.isError
+          ? "Input unavailable"
+          : "Reading saved input";
+    return "Ready for input";
+  }
   function selection(id: string, enabled: boolean) {
     setSelectionTouched(true);
     setSources((current) =>
@@ -553,25 +573,7 @@ function Studio({ scope }: { scope: ProjectScope }) {
         <section className="surface workflow-panel planning-context">
           <h2>Planning status</h2>
           <p className="stage-summary" role="status">
-            {action.pending
-              ? "Processing input"
-              : action.error
-                ? sourceId
-                  ? "Input saved · retry available"
-                  : "Request failed"
-                : proposalId
-                  ? draft.isError
-                    ? "Draft unavailable"
-                    : draft.isSuccess
-                      ? "Proposal · " + draft.data.state.replaceAll("_", " ")
-                      : "Reading proposal"
-                  : result?.status === "clarification_required"
-                    ? "Clarification needed"
-                    : result?.status === "analysis"
-                      ? "Analysis ready"
-                      : sourceId
-                        ? "Saved input"
-                        : "Ready for input"}
+            {planningStatus()}
           </p>
           <p className="workflow-muted">
             Drafts leave the official plan unchanged. A manager reviews and approves any changes.

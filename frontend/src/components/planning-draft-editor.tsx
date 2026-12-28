@@ -21,6 +21,8 @@ export default function DraftEditor({
     queryFn: ({ signal }) => readProposalReview(scope.project.id, proposalId, signal),
     enabled: open,
     staleTime: 0,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
   });
   return (
     <Dialog
