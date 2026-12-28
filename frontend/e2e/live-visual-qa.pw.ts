@@ -21,6 +21,14 @@ async function inspectLayout(page: Page, info: TestInfo, screen: string) {
     await expect(root).toHaveAttribute("data-theme", theme);
     for (const viewportWidth of widths) {
       await page.setViewportSize({ width: viewportWidth, height: 900 });
+      const overlap = await root.evaluate((element) => {
+        const project = element.querySelector(".breadcrumb .switch-project");
+        const actions = element.querySelector(".masthead-actions");
+        return project && actions
+          ? project.getBoundingClientRect().right > actions.getBoundingClientRect().left
+          : false;
+      });
+      expect.soft(overlap, `${screen} project switcher at ${viewportWidth} px`).toBe(false);
       expect
         .soft(
           await root.evaluate((element) => element.scrollWidth),

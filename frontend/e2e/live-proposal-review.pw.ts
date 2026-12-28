@@ -158,6 +158,10 @@ test("contributor submits a grounded proposal and a manager applies it exactly o
     page.getByRole("heading", { name: "Signing fixture blocks Authentication" }),
   ).toBeFocused();
 
+  const selection = new URL(page.url()).searchParams;
+  expect(selection.get("state")).toBe("in_review");
+  expect(selection.get("proposal")).toBe(proposalId);
+
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.getByRole("button", { name: "Approve and apply" }).focus();
   await page.keyboard.press("Enter");

@@ -33,6 +33,14 @@ it("protects a direct workspace link and offers native sign-in", async () => {
     "/app/login",
   );
   expect(screen.getByRole("img", { name: "Orchestrix" })).toHaveAttribute("data-motion", "intro");
+  expect(document.title).toBe("Sign in · Orchestrix");
+  const logo = screen.getByRole("img", { name: "Orchestrix" });
+  expect(logo.textContent?.trim()).toBe("Orchestrix");
+  const reveal = screen.getByRole("checkbox", { name: "Show characters" });
+  await userEvent.click(reveal);
+  expect(screen.getByLabelText("Password")).toHaveAttribute("type", "text");
+  await userEvent.click(reveal);
+  expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(fetcher.mock.calls[0]?.[0]).toBe("/api/v1/auth/me");
   dispose();
