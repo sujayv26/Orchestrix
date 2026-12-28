@@ -22,9 +22,18 @@ async function run(browser, signedIn) {
   const api = {};
   await page.addInitScript(() => {
     window.layoutShift = 0;
+    window.shifts = [];
     new PerformanceObserver((list) => {
       for (const entry of list.getEntries()) {
-        if (!entry.hadRecentInput) window.layoutShift += entry.value;
+        if (!entry.hadRecentInput) {
+          window.layoutShift += entry.value;
+          window.shifts.push({
+            score: entry.value,
+            sources: entry.sources?.map(
+              ({ node }) => node?.getAttribute?.("class") ?? node?.nodeName,
+            ),
+          });
+        }
       }
     }).observe({ type: "layout-shift", buffered: true });
   });
@@ -106,6 +115,10 @@ async function run(browser, signedIn) {
       await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       const resources = performance.getEntriesByType("resource");
       return {
+        shifts: window.shifts,
+        chunks: resources
+          .filter((r) => new URL(r.name).pathname.endsWith(".js"))
+          .map((r) => [new URL(r.name).pathname.split("/").at(-1), r.encodedBodySize]),
         jsBytes: resources
           .filter(({ name }) => new URL(name).pathname.endsWith(".js"))
           .reduce((total, resource) => total + resource.encodedBodySize, 0),
