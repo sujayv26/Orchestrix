@@ -37,10 +37,9 @@ const icons = {
   proposals: ClipboardCheck,
   audit: History,
 };
-type SessionState = "checking" | "signed-out" | "unavailable" | "authenticated";
+type SessionState = "signed-out" | "unavailable" | "authenticated";
 
 const sessionLabels = {
-  checking: { label: "Checking session", tone: "pending" },
   "signed-out": { label: "Signed out", tone: "neutral" },
   unavailable: { label: "Unavailable", tone: "error" },
   authenticated: { label: "Signed in", tone: "active" },
@@ -55,10 +54,10 @@ interface Scope {
 
 interface FrameProps extends Scope {
   title: string;
-  context: string;
+
   description?: string | null;
   actions?: ReactNode;
-  featureCanvas?: boolean;
+
   children: ReactNode;
 }
 
@@ -259,7 +258,7 @@ export function ApplicationFrame({
   description,
   children,
   actions,
-  featureCanvas,
+
   ...scope
 }: FrameProps) {
   const appearance = useTheme();
@@ -302,7 +301,7 @@ export function ApplicationFrame({
       </div>
     );
   return (
-    <div className={featureCanvas ? "app-frame app-frame-feature" : "app-frame"}>
+    <div className="app-frame">
       <a className="skip-link" href="#main-content" tabIndex={0}>
         Skip to main content
       </a>

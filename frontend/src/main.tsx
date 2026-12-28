@@ -16,7 +16,8 @@ if (!container) throw new Error("Missing application mount point.");
 createRoot(container).render(
   <StrictMode>
     <QueryClientProvider client={createQueryClient()}>
-      <BrowserRouter>
+      {/* URL-backed controls must commit before the next filter or selection event. */}
+      <BrowserRouter useTransitions={false}>
         <OrchestrixApplication />
       </BrowserRouter>
     </QueryClientProvider>
