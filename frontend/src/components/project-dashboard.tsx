@@ -237,10 +237,17 @@ export function ProjectDashboard({ scope }: { scope: ProjectScope }) {
                   <ul className="project-read-list">
                     {events.items.map((event) => (
                       <li key={event.id}>
-                        <span>
+                        <Link
+                          className="task-title-link"
+                          to={
+                            projectPath(project.workspaceId, project.id, "audit") +
+                            "?event=" +
+                            event.id
+                          }
+                        >
                           {activityLabel(event.action)}
                           {event.title && <span className="activity-title"> · {event.title}</span>}
-                        </span>
+                        </Link>
                         <ProjectTime value={event.createdAt} time />
                       </li>
                     ))}

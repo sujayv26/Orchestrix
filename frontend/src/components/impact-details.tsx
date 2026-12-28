@@ -1,14 +1,14 @@
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Link } from "react-router";
 import { priorityLabels, type Task } from "@/lib/project-api";
-import { readAudit } from "@/lib/audit-api";
+import { useState } from "react";
 import {
   assigneesOptions,
   canWriteTasks,
   projectKey,
   type ProjectScope,
 } from "@/lib/project-queries";
-import { evidenceParams, searchEvidence } from "@/lib/evidence-api";
+
 import { projectPath } from "@/lib/routes";
 import { Button } from "./ui/controls";
 import { ProjectTime } from "./project-status";
@@ -93,7 +93,11 @@ export function TaskContext({
   const { project } = scope;
   const evidence = useQuery({
     queryKey: [...projectKey(scope), "task-evidence", scope.role, task.id, version],
-    queryFn: () => searchEvidence(project.id, task.title, "keyword"),
+    queryFn: async () => {
+      const { evidenceParams, searchEvidence } = await import("@/lib/evidence-api");
+      const result = await searchEvidence(project.id, task.title, "keyword");
+      return result.hits.slice(0, 3).map((hit) => ({ ...hit, params: evidenceParams(hit) }));
+    },
     enabled: false,
     gcTime: 0,
   });
@@ -114,19 +118,15 @@ export function TaskContext({
         evidence.isSuccess && (
           <>
             <p className="workflow-muted">
-              {evidence.data.hits.length
+              {evidence.data.length
                 ? "Keyword matches · verify relevance in the original."
                 : "No keyword matches for this task title."}
             </p>
-            {evidence.data.hits.slice(0, 3).map((hit, index) => (
+            {evidence.data.map((hit, index) => (
               <Link
                 key={index}
                 className="text-action"
-                to={
-                  projectPath(project.workspaceId, project.id, "evidence") +
-                  "?" +
-                  evidenceParams(hit)
-                }
+                to={projectPath(project.workspaceId, project.id, "evidence") + "?" + hit.params}
               >
                 {hit.title} · v{hit.version}
               </Link>
@@ -140,16 +140,20 @@ export function TaskContext({
 }
 function TaskActivity({ scope, id }: { scope: ProjectScope; id: string }) {
   const { project } = scope;
+  const [expanded, setExpanded] = useState(false);
   const events = useQuery({
+    enabled: expanded,
     queryKey: [...projectKey(scope), "task-activity", scope.role],
-    queryFn: ({ signal }) =>
-      readAudit(
+    queryFn: async ({ signal }) => {
+      const { readAudit } = await import("@/lib/audit-api");
+      return readAudit(
         project.workspaceId,
         project.id,
         { action: "", actor_id: "", proposal_id: "", from: "", to: "" },
         null,
         signal,
-      ),
+      );
+    },
   });
   const related = events.isSuccess
     ? events.data.items
@@ -157,7 +161,7 @@ function TaskActivity({ scope, id }: { scope: ProjectScope; id: string }) {
         .slice(0, 3)
     : [];
   return (
-    <details>
+    <details onToggle={(event) => setExpanded(event.currentTarget.open)}>
       <summary>Recent task activity</summary>
       {events.isError ? (
         <p>Activity unavailable.</p>
