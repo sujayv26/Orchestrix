@@ -1,25 +1,12 @@
 import { Moon, Sun } from "lucide-react";
-import { useLayoutEffect, useState } from "react";
+import type { useTheme } from "@/lib/use-theme";
 import { Button, Hint } from "@/components/ui/controls";
 
-const storageKey = "orchestrix.appearance";
-type Theme = "paper" | "graphite";
-
-function storedTheme(): Theme {
-  try {
-    return localStorage.getItem(storageKey) === "graphite" ? "graphite" : "paper";
-  } catch {
-    return "paper";
-  }
-}
-
-export function ThemeSwitch() {
-  const [theme, setTheme] = useState(storedTheme);
-
-  useLayoutEffect(() => {
-    document.documentElement.dataset.theme = theme;
-  }, [theme]);
-
+export function ThemeSwitch({
+  theme,
+  setTheme,
+  showLabel = false,
+}: ReturnType<typeof useTheme> & { showLabel?: boolean }) {
   const next = theme === "paper" ? "graphite" : "paper";
   const label = next === "graphite" ? "Switch to dark theme" : "Switch to light theme";
   const Icon = next === "graphite" ? Moon : Sun;
@@ -29,16 +16,10 @@ export function ThemeSwitch() {
       <Button
         aria-label={label}
         variant="secondary"
-        size="icon"
-        onClick={() => {
-          setTheme(next);
-          try {
-            localStorage.setItem(storageKey, next);
-          } catch {
-            // The in-memory theme still works if storage is disabled.
-          }
-        }}
+        size={showLabel ? undefined : "icon"}
+        onClick={() => setTheme(next)}
       >
+        {showLabel && label}
         <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
       </Button>
     </Hint>

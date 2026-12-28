@@ -43,7 +43,7 @@ async function capture(page: Page, label: string, width: number) {
   );
   if (test.info().project.name === "chromium")
     await page.screenshot({
-      path: "test-results/372/" + label + "-" + width + ".png",
+      path: "test-results/373/" + label + "-" + width + ".png",
       fullPage: true,
       animations: "disabled",
     });
@@ -186,6 +186,16 @@ test("keeps twelve-stage and longer chains readable at every width", async ({ pa
       );
       console.log(i, width, "effective px", title);
       expect(title).toBeGreaterThanOrEqual(14);
+      await page.locator(".react-flow__controls-fitview").click();
+      await expect(node).toBeInViewport();
+      const fitted = await node.evaluate(
+        (n) =>
+          (parseFloat(getComputedStyle(n.querySelector("strong")!).fontSize) *
+            n.getBoundingClientRect().width) /
+          (n as HTMLElement).offsetWidth,
+      );
+      console.log(i, width, "fit px", fitted);
+      expect(fitted).toBeGreaterThanOrEqual(14);
       await expect(page.locator(".react-flow__edge.animated")).toHaveCount(0);
     }
     await page.setViewportSize({ width: 1440, height: 900 });

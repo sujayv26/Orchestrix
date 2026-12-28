@@ -1,13 +1,13 @@
-# Orchestrix AI — Development Progress Tracker
+# Orchestrix — Development Progress Tracker
 
 ## 1. Project information
 
-- Project name: Orchestrix AI.
+- Project name: Orchestrix.
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 3.7 — frontend experience, following completion of the approved offline Phase 3 scope.
-- Current milestone: 3.7.2 on `feat/frontend-experience`. The owner approved the 3.7.1 audit and design direction.
-- Latest completed milestone: Milestone 3.6 — frontend application and offline MVP acceptance.
+- Current milestone: 3.7.3 on the approved feat/frontend-experience branch.
+- Latest completed milestone: 3.7.2, accepted by the owner.
 - Application implementation: Phases 1 and 2 and the approved offline scope of Phase 3 are complete. Live-provider evaluation and production readiness remain open.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
@@ -432,6 +432,12 @@ Milestone 3.6 and the approved offline Phase 3 scope are complete. The owner app
 
 Both post-merge workflows passed on `ca397c7`. Frontend CI passed 30 Vitest tests and 48 Playwright tests. Backend CI passed 281 tests with five optional skips at 93% line coverage, plus 32 deterministic evaluation cases with zero security failures. The accepted configuration uses the offline mock and permission-filtered keyword retrieval. The approved offline gate includes validated planning, deterministic impact, scoped evidence and transactional human approval. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52047458550) · [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52047458520)
 
+### 3.7.3 — Final frontend refinement
+
+- A · Standardized Orchestrix branding, tokens, account and project navigation, role-aware filters, task validation and graph relationships. Fit now prioritizes a selected task, with a 0.88 floor. Both 12- and 36-task chains measured at least 14.08 CSS px, 16 after selected Fit in Chromium at 1440, 834 and 390 px.
+- Verified clean baseline c52e442 and main ca397c7, including [feature CI](https://github.com/sujayv26/Orchestrix/actions/runs/52261958756). Lint, native-EOL Prettier, types, build and 33 Vitest tests passed. Chromium visual/axe matrix passed. Seven targeted browser tests passed on rerun after distinguishing duplicate dashboard links. Linux Ruff, formatting, mypy and migration checks passed. Pytest reported 281 passed, 5 skipped, 93% coverage. Core offline evaluation passed 32 cases, with 8/11 planning labels matching and no security failures.
+- Recovery after A · Check the pushed feature head and Frontend CI, then continue connected planning, review and audit (B) and final verification (C). Keep the demo separate from production.
+
 ### 3.7.2 — Frontend experience
 
 Baseline verified at local and remote main `ca397c7`. The owner approved the local 3.7.1 prototype, brand motion kit, experience guide and supplemental diagram. Figma Starter denied fresh reads. Use the approved local review captures for comparison.
@@ -721,7 +727,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the 3.7.2 frontend on the feature branch and await hands-on acceptance. Milestone 5.1 containerization and local release validation still require owner approval. A live-provider experiment requires approval of its provider, model, budget and acceptance criteria. Hosted deployment and optional Phase 4 work require separate approval.
+Finish 3.7.3 on the feature branch and request hands-on acceptance. Milestone 5.1 containerization and local release validation still require owner approval. A live-provider experiment requires approval of its provider, model, budget and acceptance criteria. Hosted deployment and optional Phase 4 work require separate approval.
 
 ## 20. Completion and authorization rules
 
@@ -734,6 +740,6 @@ Review the 3.7.2 frontend on the feature branch and await hands-on acceptance. M
 - Do not silently introduce changes outside the approved scope.
 - Maintain accurate project status across sessions.
 
-This file is the authoritative progress record for Orchestrix AI, supported by actual code, test evidence and Git history.
+This file is the authoritative progress record for Orchestrix, supported by actual code, test evidence and Git history.
 
 ---

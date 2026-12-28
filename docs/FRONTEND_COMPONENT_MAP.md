@@ -1,4 +1,4 @@
-# Orchestrix AI — Frontend Component Map
+# Orchestrix — Frontend Component Map
 
 | Surface | Implementation |
 |---|---|

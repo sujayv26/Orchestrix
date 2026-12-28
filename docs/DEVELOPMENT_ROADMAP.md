@@ -1,4 +1,4 @@
-# Orchestrix AI — Development Roadmap
+# Orchestrix — Development Roadmap
 
 ## 1. Development methodology
 
@@ -257,13 +257,13 @@ This extension requires separate scope approval. Its embeddings and pgvector mig
 
 ### Consolidated Phase 3.7 — Frontend experience and dependency intelligence
 
-The accepted offline MVP on main remains the functional baseline. The owner approved the 3.7.1 audit and Royal Orbit design review. Milestone 3.7.2 is the only authorized implementation step on `feat/frontend-experience`.
+The accepted offline MVP on main remains the functional baseline. The owner approved the 3.7.1 audit and Royal Orbit design review. The owner accepted 3.7.2 and authorized 3.7.3 as the final refinement on `feat/frontend-experience`.
 
 1. A — Royal Orbit branding, role-aware navigation and an engineering dashboard using authorized project reads.
 2. B — Readable React Flow graph, connected groups, search, filters, accessible alternatives and directional navigation.
 3. C — Task inspection, version-aligned impact paths and responsive selection. Validate on disposable data and submit for hands-on review.
 
-Keep the existing backend contracts, mock planner and keyword retrieval. Stop for explicit acceptance before 3.7.3, merging, later phases or deployment.
+Keep the existing backend contracts, mock planner and keyword retrieval. 3.7.3 covers identity and workspace consistency, connected planning and review, then integrated QA and an open PR. Stop for owner acceptance before merging, later phases or deployment.
 
 ## 6. Phase 4 — Integrations and reporting
 

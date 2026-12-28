@@ -24,7 +24,7 @@ import {
   type TaskImpact,
 } from "@/lib/dependency-api";
 import { statusLabels, taskStatuses } from "@/lib/project-api";
-import { canvasGraph, compactCanvas } from "@/lib/dependency-layout";
+import { connections, canvasGraph, compactCanvas } from "@/lib/dependency-layout";
 import {
   canWriteTasks,
   taskOptions,
@@ -84,6 +84,13 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
     details.isSuccess && graphData && graphData.version !== null && !mismatch && currentTask
       ? details.data.task
       : undefined;
+  const relations = useMemo(() => {
+    if (!graphData || view !== "list") return;
+    const { before, after } = connections(graphData);
+    const names = new Map(graphData.nodes.map((n) => [n.id, n.title]));
+    const labels = (ids: string[] = []) => ids.map((id) => names.get(id)).join(", ");
+    return (id: string) => ({ before: labels(before.get(id)), after: labels(after.get(id)) });
+  }, [graphData, view]);
   const prerequisites = useMemo(() => {
     const ids = new Set(graphData?.edges.filter((e) => e.target === selected).map((e) => e.source));
     return graphData?.nodes.filter((n) => ids.has(n.id)) ?? [];
@@ -338,14 +345,22 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
               <ul className="project-read-list">
                 {filtered.map((task) => (
                   <li key={task.id}>
-                    <button
-                      className="task-title-link"
-                      aria-pressed={selected === task.id}
-                      onClick={() => select(task.id)}
-                    >
-                      {task.title}
-                      {independent.has(task.id) && <small>Independent</small>}
-                    </button>
+                    <div>
+                      <button
+                        className="task-title-link"
+                        aria-pressed={selected === task.id}
+                        onClick={() => select(task.id)}
+                      >
+                        {task.title}
+                        {independent.has(task.id) && <small>Independent</small>}
+                      </button>
+                      {relations?.(task.id).before && (
+                        <small>Waits for {relations(task.id).before}</small>
+                      )}
+                      {relations?.(task.id).after && (
+                        <small>Needed by {relations(task.id).after}</small>
+                      )}
+                    </div>
                     <TaskStatusBadge status={task.status} />
                   </li>
                 ))}
@@ -381,7 +396,8 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
                 {focused
                   ? "Focused graph view. Relationships includes the complete stored list."
                   : graphData.edges.length
-                    ? "Prerequisite → dependent · Teal upstream · Violet downstream"
+                    ? "Prerequisite → dependent" +
+                      (selected ? " · Long dashes upstream · Short dashes downstream" : "")
                     : "The active tasks have no dependencies."}
               </p>
             </>

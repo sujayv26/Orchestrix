@@ -1,6 +1,6 @@
 # Changelog
 
-All notable changes to Orchestrix AI will be documented in this file.
+All notable changes to Orchestrix will be documented in this file.
 
 The changelog follows a Keep a Changelog-style structure, and approved application releases will use Semantic Versioning.
 

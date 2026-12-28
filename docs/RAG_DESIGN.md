@@ -1,4 +1,4 @@
-# Orchestrix AI — Retrieval-Augmented Generation Design
+# Orchestrix — Retrieval-Augmented Generation Design
 
 ## 1. RAG overview
 

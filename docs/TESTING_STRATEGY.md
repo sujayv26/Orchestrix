@@ -1,4 +1,4 @@
-# Orchestrix AI — Testing Strategy
+# Orchestrix — Testing Strategy
 
 ## Milestone 3.6-F frontend checks
 

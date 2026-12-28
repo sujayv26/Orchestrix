@@ -6,6 +6,7 @@ import { apiWrite, register, signInViaForm } from "./live-support";
 export const reviewCaptures = "test-results/milestone-3.6-e";
 
 export async function signOutReview(page: Page) {
+  await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("button", { name: "Sign out" }).click();
   await page.getByRole("button", { name: "Confirm sign out" }).click();
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();

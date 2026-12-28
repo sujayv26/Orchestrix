@@ -1,8 +1,8 @@
-# Orchestrix AI
+# Orchestrix
 
 ### Intelligent Project Orchestration and Decision Support
 
-Orchestrix AI is an AI-assisted project orchestration platform designed to transform unstructured project information into actionable plans, identify downstream dependency risks and recommend evidence-backed changes through human approval workflows.
+Orchestrix is an AI-assisted project orchestration platform designed to transform unstructured project information into actionable plans, identify downstream dependency risks and recommend evidence-backed changes through human approval workflows.
 
 AI interprets. Algorithms calculate. Humans decide. The backend enforces. The database records.
 
@@ -708,7 +708,7 @@ B.Tech — Computer Science and Engineering (AI-Driven DevOps).
 
 Jain University, Bengaluru.
 
-Orchestrix AI is a software engineering portfolio project focused on backend systems, Agentic AI, retrieval-augmented generation, system design and DevOps.
+Orchestrix is a software engineering portfolio project focused on backend systems, Agentic AI, retrieval-augmented generation, system design and DevOps.
 
 ## License
 

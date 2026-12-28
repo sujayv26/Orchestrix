@@ -1,17 +1,3 @@
-:root {
-  --background: #f6f6f9;
-  --foreground: #1c2030;
-  --border: #dbdeea;
-  --primary: #6144b4;
-  --technical: #5f6579;
-  --panel-radius: 15px;
-}
-:root[data-theme="graphite"] {
-  --background: #111319;
-  --surface: #1b1e27;
-  --border: #373d4c;
-  --technical: #abb7cb;
-}
 .welcome {
   display: grid;
   grid-template-columns: 1fr 1fr;
@@ -26,8 +12,8 @@
   min-width: 0;
 }
 .orbit-stage {
-  background: #151720;
-  color: #e9bf73;
+  background: var(--orbit);
+  color: var(--orbit-gold);
   overflow: hidden;
 }
 .orbit-stage > svg {
@@ -122,7 +108,7 @@
   display: none;
 }
 .app-frame .page-heading h1 {
-  font-size: clamp(27px, 3vw, 36px);
+  font-size: clamp(24px, 3vw, 32px);
 }
 @media (min-width: 1001px) {
   .app-frame {
@@ -160,16 +146,9 @@
     gap: 24px;
     border: 0;
     border-radius: 0;
-    background: #161820;
-    color: #f7f7ff;
+    background: var(--background);
+    color: var(--foreground);
     padding: 22px 15px;
-    --foreground: #f7f7ff;
-    --muted-foreground: #c3cadc;
-    --technical: #bfc5d7;
-    --subtle: #222530;
-    --primary: #fff;
-    --selected: #302b43;
-    --focus: #ceb7ff;
   }
   .workspace-rail .rail-brand {
     display: flex;
@@ -181,9 +160,9 @@
     display: grid;
     gap: 4px;
     padding: 14px;
-    border: 1px solid #353847;
+    border: 1px solid var(--border);
     border-radius: 9px;
-    background: #222530;
+    background: var(--subtle);
     overflow-wrap: anywhere;
     font-size: 14px;
   }
@@ -194,7 +173,7 @@
   }
   .rail-user small,
   .project-chip small {
-    color: #c3cadc;
+    color: var(--muted-foreground);
     font-size: 13px;
   }
   .workspace-rail .top-nav {
@@ -205,11 +184,11 @@
     gap: 12px;
     justify-content: flex-start;
     color: var(--foreground);
-    min-height: 46px;
+    min-height: 40px;
     font-weight: 520;
   }
   .workspace-rail .top-nav a[aria-current="page"] {
-    box-shadow: inset 3px 0 #c7acff;
+    box-shadow: inset 3px 0 var(--primary);
   }
 }
 @media (max-width: 1000px) {
@@ -297,17 +276,17 @@
   flex: 1;
 }
 .engineering-dashboard .proposal-preview {
-  background: #1c1e29;
-  color: #fafaff;
-  --foreground: #fff;
-  --muted-foreground: #cdd3e6;
-  --technical: #ffcf81;
-  --border: #484c5f;
-  --primary: #dfd1ff;
-  --surface: #2a2d3b;
-  --subtle: #383d50;
-  --focus: #dfd1ff;
-  --error: #ffadc5;
+  border-top: 3px solid var(--primary);
+}
+.proposal-preview .section-label {
+  color: var(--primary);
+}
+.blocked-total {
+  color: var(--attention);
+  background: var(--attention-surface);
+  padding: 2px 8px;
+  border-radius: 6px;
+  font-size: 14px;
 }
 .engineering-dashboard .project-read-list li {
   padding-block: 14px;
@@ -600,5 +579,96 @@
   .dependency-space .dependency-select {
     flex-basis: 116px;
     font-size: 13px;
+  }
+}
+
+.password-option {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  min-height: 32px;
+  accent-color: var(--primary);
+}
+.account-actions {
+  margin-top: 20px;
+}
+.breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--muted-foreground);
+  font-size: 14px;
+  overflow: visible;
+}
+.breadcrumb a,
+.switch-project span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.breadcrumb a:hover {
+  color: var(--primary);
+  text-decoration: underline;
+}
+.breadcrumb svg {
+  flex: none;
+}
+.breadcrumb .switch-project {
+  min-width: 0;
+  color: var(--foreground);
+  background: var(--subtle);
+  padding-inline: 10px;
+}
+.nav-group {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted-foreground);
+  padding: 12px 14px 4px;
+}
+.nav-group:first-child {
+  padding-top: 0;
+}
+.workspace-rail.surface {
+  gap: 18px;
+}
+.workspace-rail .rail-link,
+.workspace-rail .top-nav a {
+  padding-inline: 14px;
+  transition: background var(--motion-fast);
+}
+@media (max-width: 1000px) {
+  .app-frame .masthead .masthead-inner {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+  .app-frame .masthead .masthead-actions {
+    grid-column: 3;
+  }
+  .breadcrumb {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .nav-group,
+  .breadcrumb > a:first-child,
+  .breadcrumb > svg:first-of-type {
+    display: none;
+  }
+  .nav-group:not(:first-child) + a {
+    border-left: 1px solid var(--border);
+  }
+}
+@media (max-width: 580px) {
+  .breadcrumb:has(.switch-project) > :not(.switch-project) {
+    display: none;
+  }
+  .breadcrumb {
+    font-size: 13px;
+  }
+  .app-frame .masthead .identity {
+    gap: 3px;
+  }
+  .wordmark span:last-child {
+    display: none;
   }
 }

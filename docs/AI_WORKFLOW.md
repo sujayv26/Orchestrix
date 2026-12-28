@@ -1,4 +1,4 @@
-# Orchestrix AI — Artificial Intelligence and Agentic Workflow
+# Orchestrix — Artificial Intelligence and Agentic Workflow
 
 ## 1. AI system overview
 

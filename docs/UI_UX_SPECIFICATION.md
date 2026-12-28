@@ -1,4 +1,4 @@
-# Orchestrix AI — Frontend UI and UX Specification
+# Orchestrix — Frontend UI and UX Specification
 
 ## Shell
 
@@ -16,7 +16,7 @@ Lock the expected plan version to the editor's starting snapshot. If a version c
 
 ## Dependency explorer
 
-The dependency canvas and inspector adapt the Systems Observatory graph composition to the approved paper and graphite shell. Arrows point from prerequisite to dependent. In 3.7.2, teal identifies upstream links and violet identifies the selected task and downstream links. Expanding a path isolates the server-returned route. Connected bands reflect only stored edges. Automatic framing keeps 16 px titles at or above 14.08 CSS px. Explicit fit may zoom out further. Drag the grip for a temporary arrangement and use Reset graph to restore automatic layout. The List view includes independent tasks. Committed task status, potential downstream impact and schedule assessment have separate labels.
+The dependency canvas and inspector adapt the Systems Observatory graph composition to the approved paper and graphite shell. Arrows point from prerequisite to dependent. Long teal dashes identify upstream links. Violet marks selection and shorter dashes indicate downstream paths. Expanding a path isolates the server-returned route. Connected bands reflect only stored edges. Automatic framing keeps 16 px titles at or above 14.08 CSS px. Fit centers the focused task when present and observes the same floor. For a wider overview zoom out manually or use the minimap. Drag the grip for a temporary arrangement and use Reset graph to restore automatic layout. The List view includes independent tasks. Committed task status, potential downstream impact and schedule assessment have separate labels.
 
 On phones the task list opens by default unless a task is deep-linked. Selecting a task brings its inspector above the graph on narrow screens. On desktop it opens beside the graph. Follow direct prerequisite and downstream controls without leaving Dependencies. The inspector withholds details when plan versions differ. Official status stays separate from potential effects. The API does not assess schedule delay.
 

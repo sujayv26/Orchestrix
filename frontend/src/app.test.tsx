@@ -32,10 +32,7 @@ it("protects a direct workspace link and offers native sign-in", async () => {
     "href",
     "/app/login",
   );
-  expect(screen.getByRole("img", { name: "Orchestrix AI" })).toHaveAttribute(
-    "data-motion",
-    "intro",
-  );
+  expect(screen.getByRole("img", { name: "Orchestrix" })).toHaveAttribute("data-motion", "intro");
   expect(fetcher).toHaveBeenCalledTimes(1);
   expect(fetcher.mock.calls[0]?.[0]).toBe("/api/v1/auth/me");
   dispose();

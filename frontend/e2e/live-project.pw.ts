@@ -174,6 +174,15 @@ test("live project metrics, role restrictions, task pagination and versioned edi
     await expect(page.getByRole("heading", { name: "Recent activity" })).toBeVisible();
     await expect(page.getByText("Proposal submitted")).toBeVisible();
     await capture(page, "desktop-paper");
+    const switcher = page.getByRole("button", { name: /Switch project/ });
+    await switcher.click();
+    const choices = page.getByRole("dialog", { name: "Switch project" });
+    await expect(choices.getByRole("link", { name: "Relay Release" })).toHaveAttribute(
+      "href",
+      fixture.projectUrl,
+    );
+    await page.keyboard.press("Escape");
+    await expect(switcher).toBeFocused();
 
     await page.setViewportSize({ width: 834, height: 1194 });
     await page.getByRole("button", { name: "Switch to dark theme" }).click();
@@ -220,6 +229,9 @@ test("live project metrics, role restrictions, task pagination and versioned edi
     await expect(
       contributorPage.getByRole("combobox", { name: "Status", exact: true }),
     ).toHaveValue("blocked");
+    const assignee = contributorPage.getByRole("combobox", { name: "Assignee" });
+    await assignee.selectOption({ label: "My tasks" });
+    await expect(contributorPage).toHaveURL(new RegExp("assigned_to=" + contributorId));
     const blocked = contributorPage.getByRole("button", { name: "Rotate signing fixture" });
     await blocked.focus();
     await contributorPage.keyboard.press("Enter");
@@ -295,6 +307,7 @@ test("live project metrics, role restrictions, task pagination and versioned edi
     await expect(viewerPage.getByRole("heading", { name: "Awaiting review" })).toHaveCount(0);
     await expect(viewerPage.getByRole("heading", { name: "Recent activity" })).toHaveCount(0);
     await viewerPage.goto(tasksUrl);
+    await expect(viewerPage.getByRole("combobox", { name: "Assignee" })).toHaveCount(0);
     await expect(viewerPage.getByRole("table")).toBeVisible();
     expect(
       (

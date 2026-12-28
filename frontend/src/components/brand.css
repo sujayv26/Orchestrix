@@ -7,11 +7,9 @@
   max-width: 100%;
   line-height: 1.05;
   isolation: isolate;
-  --ox-gold: #e6bd70;
 }
 .ox-logo[data-theme="light"] {
   --ox-ink: #17202d;
-  --ox-gold: #91601d;
 }
 .ox-logo__mark {
   width: 1em;
@@ -28,11 +26,8 @@
     Georgia,
     serif;
   letter-spacing: 0.045em;
+  text-transform: uppercase;
   white-space: nowrap;
-}
-.ox-logo__word b {
-  font-weight: 500;
-  color: var(--ox-gold);
 }
 .ox-outer,
 .ox-inner,

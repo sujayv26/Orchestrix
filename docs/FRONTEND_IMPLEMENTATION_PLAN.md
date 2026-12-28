@@ -1,4 +1,4 @@
-# Orchestrix AI — Frontend Implementation Plan
+# Orchestrix — Frontend Implementation Plan
 
 The owner approved Concept B as the primary direction. This sequence preserves the existing FastAPI, PostgreSQL and Jinja review workflow during the transition.
 

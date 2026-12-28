@@ -1,8 +1,8 @@
-# Contributing to Orchestrix AI
+# Contributing to Orchestrix
 
 ## 1. Introduction
 
-Thank you for your interest in contributing to Orchestrix AI.
+Thank you for your interest in contributing to Orchestrix.
 
 Orchestrix follows structured engineering practices that prioritize correctness, security, maintainability, explainability and responsible AI development.
 

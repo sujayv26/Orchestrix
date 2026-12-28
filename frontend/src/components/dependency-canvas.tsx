@@ -30,6 +30,7 @@ import { TaskStatusBadge } from "./project-status";
 import "@xyflow/react/dist/style.css";
 import "./graph.css";
 
+const readableZoom = 0.88;
 const icons = {
   Independent: Link2Off,
   Prerequisite: Flag,
@@ -125,6 +126,7 @@ export default function DependencyCanvas({
 }) {
   const reduced = useMedia("(prefers-reduced-motion: reduce)");
   const container = useRef<HTMLDivElement>(null);
+  const framed = useRef(false);
   const [flow, setFlow] = useState<ReactFlowInstance<TaskNode, Curve>>();
   const [moves, setMoves] = useState(new Map<string, XYPosition>());
   const tablet = useMedia("(min-width: 700px) and (max-width: 1000px)");
@@ -148,7 +150,9 @@ export default function DependencyCanvas({
       frame = requestAnimationFrame(() => {
         const right = Math.max(...layout.bands.map((b) => b.x + b.width)),
           bottom = Math.max(...layout.bands.map((b) => b.y + b.height));
-        const zoom = Math.max(0.88, Math.min(1, (width - 32) / right, (height - 84) / bottom));
+        const initial = Math.min(1, (width - 32) / right, (height - 84) / bottom);
+        const zoom = Math.max(readableZoom, framed.current ? flow.getZoom() : initial);
+        framed.current = true;
         const point = focus ? flow.getNode(focus)?.position : undefined;
         const left =
           right * zoom + 32 <= width
@@ -241,7 +245,7 @@ export default function DependencyCanvas({
           style: {
             stroke: color,
             strokeWidth: down || up ? 2.6 : 2,
-            strokeDasharray: "2 5",
+            strokeDasharray: up ? "10 5" : down ? "5 4" : "2 5",
             strokeLinecap: "round",
           },
           markerEnd: { type: MarkerType.ArrowClosed, color, width: 13, height: 13 },
@@ -276,7 +280,7 @@ export default function DependencyCanvas({
               node.position.x + layout.cardWidth / 2,
               node.position.y + cardHeight / 2,
               {
-                zoom: 1,
+                zoom: Math.max(readableZoom, flow.getZoom()),
               },
             );
         }
@@ -328,7 +332,12 @@ export default function DependencyCanvas({
           showInteractive={false}
           orientation="horizontal"
           position="bottom-left"
-          fitViewOptions={{ padding: 0.12, maxZoom: 1 }}
+          fitViewOptions={{
+            padding: 0.12,
+            minZoom: readableZoom,
+            maxZoom: 1,
+            nodes: focus ? [{ id: focus }] : undefined,
+          }}
         />
         <MiniMap<TaskNode>
           pannable

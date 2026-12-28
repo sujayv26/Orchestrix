@@ -1,4 +1,4 @@
-# Orchestrix AI — UI/UX Design Specification
+# Orchestrix — UI/UX Design Specification
 
 ## 1. Design vision
 
@@ -35,7 +35,7 @@ Milestone 2.5 serves a basic review interface under `/app` with FastAPI, Jinja2 
 
 ## 4. Visual identity
 
-Product name: Orchestrix AI.
+Product name: Orchestrix.
 
 Design style:
 
@@ -604,7 +604,7 @@ The wireframes show proposed layouts with fictional project data. Bracketed labe
 
 ```text
 LOGIN                           WORKSPACE SELECTION
-Orchestrix AI                   Choose a workspace
+Orchestrix                   Choose a workspace
 
 Email     [                 ]   Alpha   Manager      [Open]
 Password  [                 ]   Beta    Contributor  [Open]

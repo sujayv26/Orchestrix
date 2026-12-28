@@ -1,4 +1,4 @@
-# Orchestrix AI — Technology Stack
+# Orchestrix — Technology Stack
 
 ## 1. Technology selection principles
 

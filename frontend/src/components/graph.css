@@ -1,13 +1,6 @@
 .dependency-canvas {
   height: clamp(490px, 66vh, 760px);
-  background: #fafbfe;
-  --wire: #67647c;
-  --grid-dot: #c5c9dc;
-}
-[data-theme="graphite"] .dependency-canvas {
-  background: #0d1018;
-  --wire: #b2adcb;
-  --grid-dot: #39455e;
+  background: var(--background);
 }
 .dependency-canvas .react-flow__handle {
   opacity: 0;
@@ -34,12 +27,12 @@
   padding: 10px 12px;
   align-content: space-between;
   gap: 3px;
-  box-shadow: 0 5px 14px #0a0c1910;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--foreground) 6%, transparent);
   border-radius: 12px;
   border-color: color-mix(in srgb, var(--control-border) 60%, var(--border));
 }
 [data-theme="graphite"] .dependency-node {
-  background: #1c2130;
+  background: var(--surface);
 }
 .dependency-node strong {
   font-size: 16px;
@@ -54,7 +47,7 @@
 }
 .dependency-node-state .dependency-risk {
   color: var(--muted-foreground);
-  font-size: 11px;
+  font-size: 12px;
 }
 .node-kind {
   display: grid;
@@ -75,6 +68,16 @@
 }
 .node-grip:active {
   cursor: grabbing;
+}
+.dependency-node[data-status="in_progress"] .node-kind {
+  background: var(--progress-surface);
+  color: var(--progress);
+}
+.dependency-node[data-status="in_progress"] {
+  box-shadow: inset 3px 0 var(--progress);
+}
+.dependency-node[data-status="completed"] {
+  box-shadow: inset 3px 0 var(--evidence);
 }
 .dependency-node[data-status="blocked"] .node-kind {
   background: var(--attention-surface);
@@ -131,12 +134,12 @@
   padding-inline: 9px;
 }
 .compact-cards .dependency-node-state .status-indicator {
-  font-size: 11px;
+  font-size: 12px;
   gap: 2px;
   padding-inline: 4px;
 }
 .compact-cards .dependency-risk {
-  font-size: 10px;
+  font-size: 12px;
 }
 .compact-cards .dependency-node-state {
   gap: 2px;

@@ -1,4 +1,4 @@
-# Orchestrix AI — Git Workflow and Conventional Commits
+# Orchestrix — Git Workflow and Conventional Commits
 
 ## 1. Version control objectives
 

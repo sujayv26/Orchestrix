@@ -140,6 +140,7 @@ test("native sign-in, restoration, expired deep-link recovery and logout", async
   await expect(page.getByRole("link", { name: "Platform project" })).toHaveCount(0);
   await logIn(page);
   await expect(page.getByRole("link", { name: "Operations" })).toBeVisible();
+  await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.getByRole("button", { name: "Confirm sign out" }).click();
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();

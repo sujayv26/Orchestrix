@@ -121,7 +121,9 @@ export function ProjectDashboard({ scope }: { scope: ProjectScope }) {
             className="surface workflow-panel proposal-preview"
             aria-labelledby="awaiting-title"
           >
-            <div className="section-label">Decision queue</div>
+            <div className="section-label">
+              {role === "manager" ? "Needs your decision" : "Manager review"}
+            </div>
             <div className="workflow-heading">
               <h2 id="awaiting-title">Awaiting review</h2>
               <Button asChild variant="secondary">
@@ -167,7 +169,12 @@ export function ProjectDashboard({ scope }: { scope: ProjectScope }) {
         )}
         <section className="surface workflow-panel" aria-labelledby="blocker-title">
           <div className="workflow-heading">
-            <h2 id="blocker-title">Blockers</h2>
+            <h2 id="blocker-title">
+              Blockers{" "}
+              {dashboard.isSuccess && (
+                <span className="blocked-total">{dashboard.data.blocked}</span>
+              )}
+            </h2>
             <Link className="text-action" to={tasksPath + "?status=blocked"}>
               View blocked tasks
             </Link>
@@ -180,7 +187,13 @@ export function ProjectDashboard({ scope }: { scope: ProjectScope }) {
                     {page.items.map((task) => (
                       <li key={task.id}>
                         <div>
-                          <strong>{task.title}</strong>
+                          <Link
+                            aria-label={"Open blocked task " + task.title}
+                            className="task-title-link"
+                            to={tasksPath + "?task=" + task.id}
+                          >
+                            {task.title}
+                          </Link>
                           <BlockerImpact scope={scope} id={task.id} />
                         </div>
                         <Link
@@ -291,7 +304,7 @@ function StatusDistribution({ counts, tasksPath }: { counts: TaskCounts; tasksPa
     <div className="status-distribution">
       <div className="workflow-heading">
         <p className="task-total">
-          <strong>{total}</strong> unarchived {total === 1 ? "task" : "tasks"}
+          <strong>{total}</strong> {total === 1 ? "task" : "tasks"}
         </p>
         {total > 0 && (
           <Status tone={counts.completed === total ? "active" : "neutral"}>

@@ -186,7 +186,7 @@ function TaskEditor({
   const [draft, setDraft] = useState(() => taskDraft(task));
   const [baseline, setBaseline] = useState(() => taskDraft(task));
   const [baseVersion, setBaseVersion] = useState(version);
-  const [validation, setValidation] = useState("");
+  const [validation, setValidation] = useState<"" | "title" | "due">("");
   const [recovery, setRecovery] = useState<"conflict" | "unknown" | null>(null);
   const [updatedFields, setUpdatedFields] = useState<(keyof TaskDraft)[]>([]);
   const [refreshed, setRefreshed] = useState(false);
@@ -213,11 +213,13 @@ function TaskEditor({
   function commit(archive: boolean) {
     if (baseVersion === null || recovery) return;
     if (!archive && !draft.title.trim()) {
-      setValidation("Enter a task title.");
+      setValidation("title");
+      titleInput.current?.focus();
       return;
     }
     if (!archive && draft.start_at && draft.due_at && draft.due_at < draft.start_at) {
-      setValidation("The due time must be at or after the start time.");
+      setValidation("due");
+      document.getElementById(base + "-due")?.focus();
       return;
     }
     setValidation("");
@@ -321,12 +323,19 @@ function TaskEditor({
           <label htmlFor={base + "-title"}>Title</label>
           <Input
             id={base + "-title"}
+            aria-invalid={validation === "title"}
+            aria-describedby={validation === "title" ? base + "-title-error" : undefined}
             required
             ref={titleInput}
             maxLength={250}
             value={draft.title}
             onChange={(event) => update("title", event.target.value)}
           />
+          {validation === "title" && (
+            <p role="alert" id={base + "-title-error"} className="form-feedback form-error">
+              Enter a task title.
+            </p>
+          )}
           <label htmlFor={base + "-description"}>Description</label>
           <textarea
             className="input"
@@ -417,12 +426,19 @@ function TaskEditor({
           <label htmlFor={base + "-due"}>Due (UTC)</label>
           <Input
             id={base + "-due"}
+            aria-invalid={validation === "due"}
+            aria-describedby={validation === "due" ? base + "-date-error" : undefined}
             type="datetime-local"
             min="0001-01-01T00:00"
             max="9999-12-31T23:59"
             value={draft.due_at}
             onChange={(event) => update("due_at", event.target.value)}
           />
+          {validation === "due" && (
+            <p role="alert" id={base + "-date-error"} className="form-feedback form-error">
+              The due time must be at or after the start time.
+            </p>
+          )}
           <label htmlFor={base + "-duration"}>Duration in minutes</label>
           <Input
             id={base + "-duration"}
@@ -434,7 +450,7 @@ function TaskEditor({
             onChange={(event) => update("duration_minutes", event.target.value)}
           />
         </fieldset>
-        <ActionFeedback error={validation || action.error} />
+        <ActionFeedback error={action.error} />
         <div className="workflow-actions">
           <Button
             type="submit"

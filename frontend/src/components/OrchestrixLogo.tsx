@@ -22,7 +22,7 @@ export function OrchestrixLogo({
       data-motion={motion}
       style={{ "--ox-size": size + "px" } as CSSProperties}
       role="img"
-      aria-label="Orchestrix AI"
+      aria-label="Orchestrix"
     >
       <svg className="ox-logo__mark" viewBox="0 0 200 200" aria-hidden="true" focusable="false">
         <defs>
@@ -88,11 +88,7 @@ export function OrchestrixLogo({
           <circle cx="62" cy="140" r="9" />
         </g>
       </svg>
-      {variant === "horizontal" && (
-        <span className="ox-logo__word">
-          ORCHESTRIX <b>AI</b>
-        </span>
-      )}
+      {variant === "horizontal" && <span className="ox-logo__word">Orchestrix</span>}
     </span>
   );
 }
