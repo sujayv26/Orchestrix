@@ -149,6 +149,17 @@ function ExistingTask({ scope, taskId, onCommitted }: InspectorProps & { taskId:
       </Link>
       {canEdit && (
         <div className="workflow-actions">
+          <Button asChild variant="secondary">
+            <Link
+              to={
+                projectPath(scope.project.workspaceId, scope.project.id, "planning") +
+                "?task=" +
+                task.id
+              }
+            >
+              Report blocker
+            </Link>
+          </Button>
           <Button onClick={() => setEditing(true)} disabled={version === null}>
             <Pencil size={15} aria-hidden="true" /> Edit task
           </Button>

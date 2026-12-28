@@ -12,7 +12,7 @@ import {
 } from "@/lib/audit-api";
 import { assigneesOptions, projectKey, type ProjectScope } from "@/lib/project-queries";
 import { humanLabel, operationLabels } from "@/lib/proposal-api";
-import { proposalPath } from "@/lib/routes";
+import { projectPath, proposalPath } from "@/lib/routes";
 import { ValueComparison } from "./proposal-comparison";
 import { ProjectTime } from "./project-status";
 import { Button, Input } from "./ui/controls";
@@ -130,6 +130,7 @@ function AuthorizedAudit({ scope }: { scope: ProjectScope }) {
             {rows.map((entry) => (
               <AuditRow
                 entry={entry}
+                highlighted={params.get("event") === entry.id}
                 actorName={actors.get(entry.actorId)}
                 key={entry.id}
                 workspaceId={workspaceId}
@@ -278,24 +279,36 @@ function AuditFilterForm({
 function AuditRow({
   entry,
   actorName,
+  highlighted,
   workspaceId,
   projectId,
   filter,
 }: {
   entry: AuditEvent;
   actorName?: string;
+  highlighted: boolean;
   workspaceId: string;
   projectId: string;
   filter: (kind: "actor" | "proposal", id: string) => void;
 }) {
+  const entityTitle =
+    entry.after?.title ?? entry.before?.title ?? entry.after?.name ?? entry.before?.name;
+  const tasks = projectPath(workspaceId, projectId, "tasks");
   return (
-    <li className="audit-row">
-      <details>
+    <li className="audit-row" data-highlighted={highlighted}>
+      <details open={highlighted || undefined}>
         <summary>
           <span className="audit-row-title">
             <strong>{actionName(entry.action)}</strong>
+            {typeof entityTitle === "string" && <span className="audit-target">{entityTitle}</span>}
+            {entry.action === "proposal.applied" && entry.operations.length > 0 && (
+              <span className="audit-target">
+                {entry.operations.length} {entry.operations.length === 1 ? "change" : "changes"}{" "}
+                applied
+              </span>
+            )}
             <span className="audit-row-byline">
-              {actorName && <span>{actorName}</span>}
+              <span>{actorName ?? "Actor " + entry.actorId.slice(0, 8)}</span>
               <ProjectTime value={entry.createdAt} time />
             </span>
           </span>
@@ -337,7 +350,13 @@ function AuditRow({
               <h3>
                 Operation {operation.index + 1} · {operationLabels[operation.kind]}
               </h3>
-              <p className="review-version">{operation.entityId}</p>
+              {operation.kind === "update_task" || operation.kind === "create_task" ? (
+                <Link className="text-action" to={tasks + "?task=" + operation.entityId}>
+                  View current task
+                </Link>
+              ) : (
+                <p className="review-version">{operation.entityId}</p>
+              )}
               <ValueComparison
                 before={operation.before}
                 after={operation.after}
@@ -346,6 +365,11 @@ function AuditRow({
             </section>
           ))}
           <div className="task-actions">
+            {entry.action.startsWith("task.") && entry.action !== "task.archived" && (
+              <Link className="text-action" to={tasks + "?task=" + entry.entityId}>
+                View current task
+              </Link>
+            )}
             <Button variant="secondary" onClick={() => filter("actor", entry.actorId)}>
               Filter by actor
             </Button>

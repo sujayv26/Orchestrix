@@ -2,7 +2,7 @@
 
 ## Shell
 
-Use a project masthead, a workspace sidebar, a main reading column, and a contextual inspection pane. The masthead carries the wordmark and project destinations when a real project is selected. The sidebar links to permitted workspace/project destinations and the existing review interface. At medium widths open context in a sheet. At narrow widths open navigation and context in separate modal sheets with named controls, Escape, focus containment and focus return. Keep the mobile reading order header, project navigation, main content.
+Use the Royal Orbit wordmark on the desktop rail and the emblem in compact navigation. Group Work, Changes and History by permitted routes. The breadcrumb opens a paginated project switcher. The Account dialog includes role, plan version, theme and sign-out controls. Keep touch navigation, keyboard focus containment and return.
 
 Use the server's session and resource reads. Distinguish checking, signed out, expired, unavailable and signed-in states. Clear scoped query data on session loss and account change, and clear the old project scope on workspace change. A selected resource gives context only after an authorized response. Use the native sign-in form to resume the current location on expiration. Show workspace settings and membership actions only for a confirmed administrator. Keep the review app available through the workspace navigation.
 
@@ -32,7 +32,7 @@ Managers and contributors create notes and append immutable versions. Managers a
 
 ## Planning studio
 
-The input column holds the project brief or blocker report, selectable current notes and the preserved original. The context and evidence column links to the dependency explorer and the exact authorized source versions. The results continue in the main column with proposed operations, deterministic validation and the existing proposal review handoff. On small screens the sections follow the same reading order.
+The input column holds the project brief or blocker report, selectable current notes and the preserved original. The context and evidence column links to the dependency explorer and the exact authorized source versions. The results continue in the main column with proposed operations, deterministic validation and an editable preview and a direct proposal link. On small screens the sections follow the same reading order.
 
 During requests, show an honest pending state. Keep the original brief or report available by its authorized source ID on clarification or recoverable failure. Let users choose a candidate task, specify a delay with a unit, retry the saved original, or create a manual draft. A timeout or uncertain network response reuses the same idempotency key for the same request. A deliberate retry after a definitive failure uses a fresh key.
 
@@ -42,7 +42,7 @@ The project review queue uses the authorized cursor and lifecycle filters. Searc
 
 Draft editing uses labelled task and dependency operations with explicit field selection for updates. Validation results reference operation numbers. Submission freezes the server comparison and evidence. Before and proposed values identify additions, removals and modifications. Use the server's exact potential-impact paths and show the historical version for reviewed comparisons. Original inputs and cited document versions use authorized reads. Never substitute the current version for a pin.
 
-Managers open a decision dialog from the frozen comparison. Approval requires an explicit checkbox and button, a reviewed plan version and a count of each operation type. Rejection and requests for changes require a reason. Show pending status while the server decides. An interrupted response can be confirmed again with the same proposal, reviewed version and decision. The success announcement and version transition use the confirmed receipt. A stale proposal or materially changed required evidence leads to a linked draft for validation and fresh review.
+Managers open a decision dialog from the frozen comparison. Approval requires an explicit checkbox and button, a reviewed plan version and a count of each operation type. Rejection and requests for changes require a reason. Show pending status while the server decides. An interrupted response can be confirmed again with the same proposal, reviewed version and decision. The success announcement and version transition use the confirmed receipt. Link to the first updated task that remains active, its dependency view and the authorized filtered ledger with the returned event expanded. For changes without an updated task, use the official tasks and graph views. A stale proposal or materially changed required evidence leads to a linked draft for validation and fresh review.
 
 ## Project audit history
 

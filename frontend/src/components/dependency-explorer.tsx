@@ -533,7 +533,7 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
                         selected
                       }
                     >
-                      Report this task in Planning
+                      Report blocker
                     </Link>
                   </Button>
                 )}

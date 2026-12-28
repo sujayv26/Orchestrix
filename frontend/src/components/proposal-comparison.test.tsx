@@ -3,6 +3,18 @@ import { describe, expect, it } from "vitest";
 import { ValueComparison } from "./proposal-comparison";
 
 describe("structured comparison", () => {
+  it("distinguishes inserted and removed words without losing surrounding context", () => {
+    const { container } = render(
+      <ValueComparison
+        before={{ description: "Rotate old keys", priority: "high" }}
+        after={{ description: "Rotate signing keys", priority: null }}
+      />,
+    );
+    expect(container.querySelector("del")).toHaveTextContent("old");
+    expect(container.querySelector("ins")).toHaveTextContent("signing");
+    expect(container.querySelector(".review-after dd")).toHaveTextContent("Rotate signing keys");
+    expect(container.querySelectorAll("ins")).toHaveLength(1);
+  });
   it("shows a clear and only the fields that changed", () => {
     render(
       <ValueComparison

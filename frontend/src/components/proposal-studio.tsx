@@ -1,13 +1,5 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  ArrowLeft,
-  ArrowRight,
-  CircleAlert,
-  FilePlus2,
-  FileText,
-  Plus,
-  Search,
-} from "lucide-react";
+import { ArrowLeft, ArrowRight, CircleAlert, FileText, Plus, Search } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError, isResourceId } from "@/lib/api";
@@ -96,7 +88,7 @@ function AuthorizedStudio({ scope }: { scope: ProjectScope }) {
   }
 
   return (
-    <div className={"review-layout" + (selected ? " review-selected" : "")}>
+    <div className={"review-layout" + (selected ? " review-selected" : " review-browse")}>
       <section className="surface workflow-panel review-queue" aria-labelledby="queue-heading">
         <div className="workflow-heading">
           <h2 id="queue-heading">Review queue</h2>
@@ -109,7 +101,8 @@ function AuthorizedStudio({ scope }: { scope: ProjectScope }) {
               title="New proposal draft"
               description="Propose project changes for human review."
               trigger={
-                <Button size="icon" aria-label="New proposal">
+                <Button size={selected ? "icon" : "default"} aria-label="New proposal">
+                  {!selected && "New proposal"}
                   <Plus size={19} aria-hidden="true" />
                 </Button>
               }
@@ -232,13 +225,7 @@ function AuthorizedStudio({ scope }: { scope: ProjectScope }) {
             />
           )}
         </div>
-      ) : (
-        <StateCard
-          icon={FilePlus2}
-          title="Select a proposal"
-          description="Open a proposal to inspect its comparison and pinned evidence."
-        />
-      )}
+      ) : null}
     </div>
   );
 }
@@ -364,13 +351,13 @@ function ReviewDetails({
       <header className="surface workflow-panel review-summary">
         <div className="workflow-heading">
           <div>
-            <p className="section-label">Proposal · {proposal.id.slice(0, 8)}</p>
             <h2 ref={heading} tabIndex={-1}>
               {proposal.title}
             </h2>
           </div>
           <ProposalStatus state={proposal.state} />
         </div>
+        <ProposalProgress review={review} />
         <p className="review-verbatim">{proposal.summary}</p>
         <div className="review-meta">
           <span>
@@ -479,6 +466,21 @@ function ReviewDetails({
   );
 }
 
+function ProposalProgress({ review }: { review: ProposalReview }) {
+  const { state, submittedAt } = review.proposal;
+  const steps: ProposalState[] = ["draft"];
+  if (submittedAt || state === "in_review") steps.push("validated", "in_review");
+  if (!steps.includes(state)) steps.push(state);
+  return (
+    <ol className="proposal-progress" aria-label="Proposal lifecycle">
+      {steps.map((step) => (
+        <li key={step} aria-current={step === state ? "step" : undefined}>
+          {stateLabels[step]}
+        </li>
+      ))}
+    </ol>
+  );
+}
 function ValidationResults({ review }: { review: ProposalReview }) {
   if (review.issues.length)
     return (

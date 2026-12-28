@@ -41,13 +41,20 @@ test("contributor submits a grounded proposal and a manager applies it exactly o
   await expect(page.getByRole("region", { name: "Task impact" })).toContainText(
     "2 potentially affected",
   );
-  await navigation.getByRole("link", { name: "Planning", exact: true }).click();
+  await expect(navigation.getByRole("link", { name: "Planning", exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Report blocker" }).click();
+  await expect(page.getByRole("combobox", { name: "Affected task" })).toHaveValue(demo.tasks[0]!);
   await page.getByRole("button", { name: "Blocker report" }).click();
   const brief = "Authentication is blocked because the signing fixture expired.";
   await page.getByLabel("Blocker report", { exact: true }).fill(brief);
   await page.getByText("Evidence selection", { exact: true }).click();
   await page.getByRole("checkbox", { name: /Release validation checklist/ }).check();
   await page.getByRole("button", { name: "Analyze blocker" }).click();
+  await page.getByRole("button", { name: "Edit draft", exact: true }).click();
+  const preview = page.getByRole("dialog", { name: "Edit draft" });
+  await expect(preview.getByLabel("Proposal title")).not.toHaveValue("");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("button", { name: "Edit draft", exact: true })).toBeFocused();
   await page.getByRole("link", { name: "Open in proposal review" }).click();
   await expect(
     page.getByRole("heading", { name: "Original blocker report", level: 3 }),
@@ -129,7 +136,7 @@ test("contributor submits a grounded proposal and a manager applies it exactly o
   await expect(
     page.getByRole("heading", { name: "Signing fixture blocks Authentication" }),
   ).toBeVisible();
-  await expect(page.getByText("Frozen or historical snapshot")).toBeVisible();
+  await expect(page.getByText("Saved comparison")).toBeVisible();
   await snapshotReview(page, "comparison-desktop-paper");
   await page.setViewportSize({ width: 834, height: 1194 });
   await page.getByRole("button", { name: "Switch to dark theme" }).click();
@@ -190,9 +197,27 @@ test("contributor submits a grounded proposal and a manager applies it exactly o
   expect(audit).toHaveLength(1);
   expect(audit[0].project_version_before).toBe(demo.version);
   expect(audit[0].project_version_after).toBe(demo.version + 1);
-  await page.getByRole("link", { name: "View recorded activity" }).click();
+  await expect(page.getByRole("link", { name: "View updated task" })).toHaveAttribute(
+    "href",
+    demo.url + "/tasks?task=" + demo.tasks[0],
+  );
+  const activity = await page
+    .getByRole("link", { name: "View recorded activity" })
+    .getAttribute("href");
+  expect(activity).toContain("event=" + audit[0].id);
+  await page.getByRole("link", { name: "View updated graph" }).click();
+  await expect(page.locator(".dependency-node[aria-pressed=true]")).toHaveAttribute(
+    "data-status",
+    "blocked",
+  );
+  await expect(page.getByRole("region", { name: "Task impact" })).toContainText(
+    "2 potentially affected",
+  );
+  await page.goto(activity!);
   await expect(page.getByRole("heading", { name: "Project activity" })).toBeVisible();
-  await page.locator("summary").filter({ hasText: "Proposal applied" }).click();
+  await expect(
+    page.locator("details[open] > summary").filter({ hasText: "Proposal applied" }),
+  ).toBeVisible();
   await expect(page.getByText("Operation 1 · Update task")).toBeVisible();
   await expect(page.getByText("Blocked", { exact: true })).toBeVisible();
   await snapshotReview(page, "audit-desktop-paper");

@@ -438,6 +438,10 @@ Both post-merge workflows passed on `ca397c7`. Frontend CI passed 30 Vitest test
 - Verified clean baseline c52e442 and main ca397c7, including [feature CI](https://github.com/sujayv26/Orchestrix/actions/runs/52261958756). Lint, native-EOL Prettier, types, build and 33 Vitest tests passed. Chromium visual/axe matrix passed. Seven targeted browser tests passed on rerun after distinguishing duplicate dashboard links. Linux Ruff, formatting, mypy and migration checks passed. Pytest reported 281 passed, 5 skipped, 93% coverage. Core offline evaluation passed 32 cases, with 8/11 planning labels matching and no security failures.
 - Recovery after A · Check the pushed feature head and Frontend CI, then continue connected planning, review and audit (B) and final verification (C). Keep the demo separate from production.
 
+- B · A pushed at d812f35. [Linux CI](https://github.com/sujayv26/Orchestrix/actions/runs/52311459150) was running browser checks during B. Task and graph blocker links preserve the task in Planning, including scoped resolution beyond page one. Saved-input retry, editable drafts, proposal progress, changed text and exact pins lead into manager decisions. The confirmed approval receipt links to tasks, refreshed dependencies and the matching audit event.
+- B validation · Lint, native-EOL format, typecheck, build and 34 Vitest cases passed. Seven Chromium checks passed including the interrupted-response replay, one version change, one applied event, refreshed graph status, stale evidence, revocation, rejection and revision, plus the visual and axe matrix. The synthetic recovery fixture is separate from the live PostgreSQL journeys.
+- Recovery after B · Verify both feature runs. Continue C with repeatable transfer and shift measurements, three-engine QA, gallery, report and PR. Do not merge or enable live inference.
+
 ### 3.7.2 — Frontend experience
 
 Baseline verified at local and remote main `ca397c7`. The owner approved the local 3.7.1 prototype, brand motion kit, experience guide and supplemental diagram. Figma Starter denied fresh reads. Use the approved local review captures for comparison.
