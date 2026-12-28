@@ -1,7 +1,3 @@
-.dependency-canvas {
-  height: clamp(490px, 66vh, 760px);
-  background: var(--background);
-}
 .dependency-canvas .react-flow__handle {
   opacity: 0;
 }
@@ -121,9 +117,6 @@
   outline-offset: -3px;
 }
 @media (max-width: 580px) {
-  .dependency-canvas {
-    height: 480px;
-  }
   .dependency-canvas .react-flow__minimap {
     max-width: 90px;
     max-height: 52px;

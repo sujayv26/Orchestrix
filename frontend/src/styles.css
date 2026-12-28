@@ -209,15 +209,6 @@ p {
   min-width: 0;
   scroll-margin-block: 16px;
 }
-.app-frame-feature .shell-layout {
-  grid-template-columns: clamp(172px, 16vw, 224px) minmax(0, 1fr);
-}
-.app-frame-feature .context-rail {
-  display: none;
-}
-.app-frame-feature .inspection-toggle {
-  display: inline-flex;
-}
 .intelligence-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(245px, 0.42fr);
@@ -259,7 +250,7 @@ p {
 .dependency-canvas {
   position: relative;
   width: 100%;
-  height: clamp(360px, 57vh, 560px);
+  height: clamp(490px, 66vh, 760px);
   border-block: 1px solid var(--border);
   background: var(--subtle);
 }
@@ -616,7 +607,7 @@ p {
 }
 @media (max-width: 720px) {
   .dependency-canvas {
-    height: 360px;
+    height: 480px;
   }
   .dependency-canvas .react-flow__controls button {
     width: 44px;
@@ -1950,20 +1941,6 @@ p {
 .audit-metadata dd {
   font: 0.76rem var(--font-mono);
   overflow-wrap: anywhere;
-}
-@media (min-width: 721px) and (max-width: 1050px) {
-  .masthead-inner:has(.top-nav a:nth-child(6)) {
-    grid-template-columns: 1fr auto;
-    gap: 0 12px;
-  }
-  .masthead-inner:has(.top-nav a:nth-child(6)) .top-nav {
-    grid-area: 2 / 1 / auto / -1;
-    padding-bottom: 8px;
-  }
-  .masthead-inner:has(.top-nav a:nth-child(6)) .masthead-actions {
-    grid-area: 1 / 2;
-    min-height: 62px;
-  }
 }
 @media (min-width: 375px) and (max-width: 720px) {
   .top-nav:has(a:nth-child(7)) {

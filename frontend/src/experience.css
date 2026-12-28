@@ -406,7 +406,8 @@
 .canvas:has(.dependency-space) .page-context {
   display: none;
 }
-.canvas:has(.dependency-space) .page-heading {
+.canvas:has(.dependency-space) .page-heading,
+.canvas:has(.dependency-canvas-loading) .page-heading {
   margin-bottom: 17px;
 }
 .dependency-space .directory-heading {
@@ -765,4 +766,33 @@
 }
 .audit-row-byline {
   flex-wrap: wrap;
+}
+
+#root {
+  display: flow-root;
+}
+#root > .state-loading {
+  max-width: 420px;
+  margin: clamp(48px, 30vh, 310px) auto;
+  padding: 24px;
+}
+.loading-task-detail {
+  min-height: 48px;
+  color: var(--muted-foreground);
+}
+.pending-impact {
+  min-height: 68px;
+}
+@media (min-width: 1081px) {
+  .dependency-space .focused-toolbar {
+    max-width: 720px;
+  }
+  .dependency-space .focused-toolbar .button {
+    padding-inline: 8px;
+    font-size: 13px;
+  }
+  .dependency-space .focused-toolbar :is(.graph-find, .graph-filter, .dependency-select) {
+    flex-basis: 116px;
+    font-size: 13px;
+  }
 }

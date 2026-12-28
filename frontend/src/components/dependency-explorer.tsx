@@ -200,7 +200,7 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
               />
             )}
           </div>
-          <div className="dependency-toolbar">
+          <div className={"dependency-toolbar" + (focused ? " focused-toolbar" : "")}>
             <div className="dependency-segments" role="group" aria-label="Dependency view">
               <Button
                 variant="ghost"
@@ -343,27 +343,26 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
           ) : view === "list" ? (
             <div className="graph-list">
               <ul className="project-read-list">
-                {filtered.map((task) => (
-                  <li key={task.id}>
-                    <div>
-                      <button
-                        className="task-title-link"
-                        aria-pressed={selected === task.id}
-                        onClick={() => select(task.id)}
-                      >
-                        {task.title}
-                        {independent.has(task.id) && <small>Independent</small>}
-                      </button>
-                      {relations?.(task.id).before && (
-                        <small>Waits for {relations(task.id).before}</small>
-                      )}
-                      {relations?.(task.id).after && (
-                        <small>Needed by {relations(task.id).after}</small>
-                      )}
-                    </div>
-                    <TaskStatusBadge status={task.status} />
-                  </li>
-                ))}
+                {filtered.map((task) => {
+                  const links = relations?.(task.id);
+                  return (
+                    <li key={task.id}>
+                      <div>
+                        <button
+                          className="task-title-link"
+                          aria-pressed={selected === task.id}
+                          onClick={() => select(task.id)}
+                        >
+                          {task.title}
+                          {independent.has(task.id) && <small>Independent</small>}
+                        </button>
+                        {links?.before && <small>Waits for {links.before}</small>}
+                        {links?.after && <small>Needed by {links.after}</small>}
+                      </div>
+                      <TaskStatusBadge status={task.status} />
+                    </li>
+                  );
+                })}
               </ul>
             </div>
           ) : focused && !currentTask ? (
@@ -436,7 +435,9 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
                 project.status !== "archived" &&
                 !mismatch &&
                 (details.isPending ? (
-                  <p role="status">Loading task details…</p>
+                  <p className="loading-task-detail" role="status">
+                    Loading task details…
+                  </p>
                 ) : (
                   <div className="workflow-muted">
                     Task details unavailable for this plan.{" "}
@@ -445,6 +446,9 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
                     </Button>
                   </div>
                 ))
+              )}
+              {impact.isPending && project.status !== "archived" && (
+                <div className="impact-summary pending-impact">Checking dependencies…</div>
               )}
               {result && (
                 <div className="impact-summary" aria-live="polite">
@@ -514,7 +518,7 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
           ) : (
             <LoadingState label="Loading task impact…" />
           )}
-          {currentTask && project.status !== "archived" && !mismatch && (
+          {currentTask && project.status !== "archived" && !mismatch && !impact.isPending && (
             <>
               <div className="workflow-stack">
                 <Button asChild variant="secondary">
