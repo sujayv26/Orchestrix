@@ -1,4 +1,17 @@
-import { ArrowUpRight, FolderKanban, LayoutGrid, Menu, PanelRight, Settings } from "lucide-react";
+import {
+  Network,
+  ListChecks,
+  Files,
+  History,
+  Sparkles,
+  ClipboardCheck,
+  ArrowUpRight,
+  FolderKanban,
+  LayoutGrid,
+  Menu,
+  PanelRight,
+  Settings,
+} from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { Dialog, CloseDialog } from "@/components/ui/dialog";
@@ -9,6 +22,16 @@ import { SignOutControl } from "@/components/session-controls";
 import type { Project, Session, Workspace } from "@/lib/api";
 import { projectPath, sections, workspacePath } from "@/lib/routes";
 
+import { OrchestrixLogo } from "./OrchestrixLogo";
+const icons = {
+  overview: LayoutGrid,
+  tasks: ListChecks,
+  dependencies: Network,
+  evidence: Files,
+  planning: Sparkles,
+  proposals: ClipboardCheck,
+  audit: History,
+};
 type SessionState = "checking" | "signed-out" | "unavailable" | "authenticated";
 
 const sessionLabels = {
@@ -34,15 +57,7 @@ interface FrameProps extends Scope {
   children: ReactNode;
 }
 
-function Navigation({
-  workspace,
-  project,
-  modal = false,
-}: {
-  workspace?: Workspace;
-  project?: Project;
-  modal?: boolean;
-}) {
+function Navigation({ workspace, modal = false }: { workspace?: Workspace; modal?: boolean }) {
   const item = (node: React.ReactElement) => (modal ? <CloseDialog>{node}</CloseDialog> : node);
 
   return (
@@ -56,7 +71,7 @@ function Navigation({
         )}
         {workspace &&
           item(
-            <NavLink end={!project} to={workspacePath(workspace.id)} className="rail-link">
+            <NavLink end to={workspacePath(workspace.id)} className="rail-link">
               <FolderKanban size={16} aria-hidden="true" /> <span>{workspace.name}</span>
             </NavLink>,
           )}
@@ -161,11 +176,14 @@ function ProjectNavigation({ workspace, project }: Scope) {
       {sections
         .filter((section) => section.id !== "proposals" || workspace.role !== "viewer")
         .filter((section) => section.id !== "audit" || workspace.role === "manager")
-        .map((section) => (
-          <NavLink key={section.id} end to={projectPath(workspace.id, project.id, section.id)}>
-            {section.label}
-          </NavLink>
-        ))}
+        .map((section) => {
+          const Icon = icons[section.id];
+          return (
+            <NavLink key={section.id} end to={projectPath(workspace.id, project.id, section.id)}>
+              <Icon size={17} aria-hidden="true" /> {section.label}
+            </NavLink>
+          );
+        })}
     </nav>
   );
 }
@@ -179,6 +197,40 @@ export function ApplicationFrame({
   featureCanvas,
   ...scope
 }: FrameProps) {
+  if (scope.sessionState === "signed-out")
+    return (
+      <div className="welcome">
+        <a className="skip-link" href="#main-content" tabIndex={0}>
+          Skip to main content
+        </a>
+        <div className="orbit-stage">
+          <svg viewBox="0 0 800 800" aria-hidden="true">
+            {[200, 250, 300, 350, 395].map((r, i) => (
+              <g key={r} transform={"rotate(" + (i * 73 - 131) + " 400 400)"}>
+                <circle
+                  cx="400"
+                  cy="400"
+                  r={r}
+                  fill="none"
+                  stroke="currentColor"
+                  opacity=".24"
+                  strokeDasharray={i % 2 ? "2 6" : undefined}
+                />
+                <circle cx={400 + r} cy="400" r={i % 2 ? 4 : 6} fill="currentColor" />
+              </g>
+            ))}
+          </svg>
+          <OrchestrixLogo motion="intro" size={90} />
+          <span className="section-label">Engineering intelligence</span>
+        </div>
+        <main id="main-content" tabIndex={-1}>
+          <div className="welcome-controls">
+            <ThemeSwitch />
+          </div>
+          {children}
+        </main>
+      </div>
+    );
   return (
     <div className={featureCanvas ? "app-frame app-frame-feature" : "app-frame"}>
       <a className="skip-link" href="#main-content" tabIndex={0}>
@@ -202,11 +254,15 @@ export function ApplicationFrame({
                 </Button>
               }
             >
-              <Navigation workspace={scope.workspace} project={scope.project} modal />
+              <Navigation workspace={scope.workspace} modal />
             </Dialog>
             <Link className="wordmark" to="/" aria-label="Orchestrix workspaces">
-              Orchestrix
+              <OrchestrixLogo size={32} variant="icon" />{" "}
+              <span>{scope.project?.name ?? "Orchestrix"}</span>
             </Link>
+          </div>
+          <div className="breadcrumb">
+            {scope.project ? scope.workspace?.name + " / " + scope.project.name : context}
           </div>
           <ProjectNavigation {...scope} />
           <div className="masthead-actions">
@@ -235,7 +291,9 @@ export function ApplicationFrame({
       <div className="canvas">
         <div className="page-heading page-heading-layout">
           <div>
-            <div className="section-label page-context">{context}</div>
+            <div className="section-label page-context">
+              {scope.project && scope.workspace?.name === context ? "Project overview" : context}
+            </div>
             <h1 id="page-title">{title}</h1>
             {description && <p>{description}</p>}
           </div>
@@ -243,7 +301,25 @@ export function ApplicationFrame({
         </div>
         <div className="shell-layout">
           <aside className="workspace-rail surface" aria-label="Workspace sidebar">
-            <Navigation workspace={scope.workspace} project={scope.project} />
+            <Link to="/" className="rail-brand" aria-label="Orchestrix AI home">
+              <OrchestrixLogo size={35} />
+            </Link>
+            {scope.project && (
+              <>
+                <div className="project-chip">
+                  <strong>{scope.project.name}</strong>
+                  <small>{scope.workspace?.name}</small>
+                </div>
+                <ProjectNavigation {...scope} />
+              </>
+            )}
+            <Navigation workspace={scope.workspace} />
+            {scope.session && (
+              <div className="rail-user">
+                {scope.session.fullName}
+                <small className="capitalize">{scope.workspace?.role}</small>
+              </div>
+            )}
           </aside>
           <main
             className="workspace-content"

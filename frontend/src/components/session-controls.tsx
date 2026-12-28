@@ -31,7 +31,9 @@ export function SignInForm({ expired }: { expired: boolean }) {
 
   return (
     <section className="surface workflow-panel sign-in-panel" aria-labelledby={base + "-title"}>
-      <h2 id={base + "-title"}>{expired ? "Your session expired" : "Sign in to Orchestrix"}</h2>
+      <div className="section-label">Workspace access</div>
+      <h1 id={base + "-title"}>{expired ? "Your session expired" : "Welcome back"}</h1>
+      <p className="workflow-muted">Sign in to explore dependencies and review changes.</p>
       {expired && <p role="status">Sign in again to return to this page.</p>}
       <form className="workflow-form" onSubmit={submit}>
         <label htmlFor={base + "-email"}>Email</label>

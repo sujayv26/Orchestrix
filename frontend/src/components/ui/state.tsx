@@ -1,6 +1,7 @@
 import { AlertCircle, CheckCircle2, Circle, Clock3, ShieldAlert } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
+import { OrchestrixLogo } from "../OrchestrixLogo";
 import { cn } from "@/lib/utils";
 
 const indicators = {
@@ -73,7 +74,9 @@ export function StateCard({
 export function LoadingState({ label }: { label: string }) {
   return (
     <div className="state-card state-loading" role="status" aria-busy="true">
-      <span className="state-icon skeleton" aria-hidden="true" />
+      <span aria-hidden="true">
+        <OrchestrixLogo size={32} motion="loading" variant="icon" />
+      </span>
       <div className="state-copy">
         <p>{label}</p>
         <span className="skeleton skeleton-line" aria-hidden="true" />
