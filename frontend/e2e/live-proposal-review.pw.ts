@@ -214,7 +214,9 @@ test("contributor submits a grounded proposal and a manager applies it exactly o
 
   await signOutReview(page);
   await signInViaForm(page, demo.viewer);
-  await expect(page.getByRole("heading", { name: "Workspaces", exact: true })).toBeVisible();
+  await expect(
+    page.getByRole("heading", { level: 1, name: "Workspaces", exact: true }),
+  ).toBeVisible();
   await expect(page.getByRole("link", { name: /Release Engineering/ })).toBeVisible();
   await page.goto(selectedUrl);
   await expect(page.getByRole("heading", { name: "Proposal access is restricted" })).toBeVisible();

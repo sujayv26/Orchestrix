@@ -350,3 +350,106 @@
     order: 2;
   }
 }
+
+.dependency-space:not(.inspected) {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dependency-space > .project-flow {
+  grid-template-columns: minmax(0, 1fr);
+}
+.dependency-space #dependency-title {
+  font-size: 14px;
+  font-weight: 510;
+  color: var(--muted-foreground);
+  letter-spacing: 0;
+}
+.dependency-space .dependency-toolbar {
+  align-items: center;
+  gap: 8px;
+  justify-content: flex-start;
+}
+.dependency-toolbar .dependency-segments {
+  margin-right: auto;
+  max-width: 100%;
+  flex-wrap: wrap;
+}
+.dependency-space .graph-find,
+.dependency-space .graph-filter,
+.dependency-space .dependency-select {
+  min-width: 0;
+  width: 145px;
+  flex: 1 1 135px;
+  max-width: 220px;
+}
+.dependency-space .graph-filter {
+  max-width: 160px;
+}
+.dependency-space .dependency-select select {
+  width: 100%;
+  min-width: 0;
+}
+.graph-list {
+  padding: 8px 20px;
+  max-height: 70dvh;
+  overflow: auto;
+}
+.graph-list button {
+  text-align: left;
+  min-height: 42px;
+  overflow-wrap: anywhere;
+}
+.graph-list small {
+  display: block;
+  color: var(--muted-foreground);
+}
+.graph-list [aria-pressed="true"] {
+  color: var(--primary);
+  text-decoration: underline;
+}
+@media (max-width: 580px) {
+  .dependency-space .dependency-segments .button {
+    padding-inline: 7px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .dependency-toolbar .dependency-segments {
+    width: 100%;
+  }
+  .dependency-toolbar .dependency-segments .button {
+    flex: 1;
+  }
+  .dependency-space .graph-find,
+  .dependency-space .graph-filter {
+    flex-basis: 110px;
+  }
+}
+
+.canvas:has(.dependency-space) .page-context {
+  display: none;
+}
+.canvas:has(.dependency-space) .page-heading {
+  margin-bottom: 17px;
+}
+.dependency-space .directory-heading {
+  padding-block: 12px;
+}
+@media (max-width: 580px) {
+  .dependency-space .directory-heading {
+    padding: 10px 12px;
+    flex-wrap: nowrap;
+  }
+  .dependency-space #dependency-title {
+    font-size: 12px;
+  }
+  .dependency-space .directory-heading .button {
+    padding-inline: 7px;
+    flex-shrink: 0;
+  }
+  .dependency-space .dependency-toolbar {
+    padding: 0 10px 10px;
+  }
+  .dependency-space .dependency-select {
+    flex-grow: 2;
+    max-width: none;
+  }
+}

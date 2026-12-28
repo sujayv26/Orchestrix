@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, GitMerge, Plus } from "lucide-react";
+import { ArrowRight, GitMerge, Plus, RotateCcw, List, Network } from "lucide-react";
 import { lazy, Suspense, useCallback, useMemo, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError, isResourceId } from "@/lib/api";
@@ -14,6 +14,7 @@ import {
   type GraphTask,
   type TaskImpact,
 } from "@/lib/dependency-api";
+import { statusLabels, taskStatuses } from "@/lib/project-api";
 import { canvasGraph, compactCanvas } from "@/lib/dependency-layout";
 import {
   canWriteTasks,
@@ -35,7 +36,13 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
   const [params, setParams] = useSearchParams();
   const task = params.get("task");
   const selected = isResourceId(task) ? task.toLowerCase() : "";
-  const [textView, setTextView] = useState(false);
+  const [view, setView] = useState(() =>
+    window.matchMedia("(max-width: 720px)").matches && !selected ? "list" : "graph",
+  );
+  const [term, setTerm] = useState("");
+  const [status, setStatus] = useState("");
+  const [reset, setReset] = useState(0);
+
   const [notice, setNotice] = useState("");
   const [highlight, setHighlight] = useState<{ source: string; target: string }>();
   const editable = canWriteTasks(scope.role) && project.status !== "archived";
@@ -57,9 +64,28 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
     () => (graphData ? canvasGraph(graphData, selected, result) : undefined),
     [graphData, selected, result],
   );
-  const showText = textView || graph.isError;
+  const showText = view === "relationships" || graph.isError;
+  const independent = useMemo(() => {
+    const linked = new Set(graphData?.edges.flatMap((e) => [e.source, e.target]));
+    return new Set(graphData?.nodes.filter((n) => !linked.has(n.id)).map((n) => n.id));
+  }, [graphData]);
+  const filtered = useMemo(
+    () =>
+      graphData?.nodes.filter(
+        (n) =>
+          (!status || (status === "independent" ? independent.has(n.id) : n.status === status)) &&
+          n.title.toLowerCase().includes(term.trim().toLowerCase()),
+      ) ?? [],
+    [graphData, term, status, independent],
+  );
+  const matches = useMemo(
+    () => (term || status ? new Set(filtered.map((n) => n.id)) : undefined),
+    [term, status, filtered],
+  );
+
   const select = useCallback(
     (taskId: string) => {
+      setHighlight(undefined);
       setParams(
         (current) => {
           const next = new URLSearchParams(current);
@@ -74,11 +100,21 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
   );
 
   return (
-    <div className="intelligence-grid">
+    <div className={"intelligence-grid dependency-space" + (selected ? " inspected" : "")}>
       <div className="project-flow">
         <section className="surface directory" aria-labelledby="dependency-title">
           <div className="directory-heading">
-            <h2 id="dependency-title">Dependency explorer</h2>
+            <h2 id="dependency-title">
+              {graphData
+                ? "Committed plan · " +
+                  (graphData.version === null ? "version unavailable" : "v" + graphData.version) +
+                  " / " +
+                  graphData.nodes.length +
+                  " tasks · " +
+                  graphData.edges.length +
+                  " links"
+                : "Dependency explorer"}
+            </h2>
             {editable && graphData && graphData.nodes.length > 1 && graphData.version !== null && (
               <DependencyEdit
                 scope={scope}
@@ -92,32 +128,100 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
             <div className="dependency-segments" role="group" aria-label="Dependency view">
               <Button
                 variant="ghost"
-                aria-pressed={!showText}
+                aria-pressed={!showText && view === "graph"}
                 disabled={graph.isError}
-                onClick={() => setTextView(false)}
+                onClick={() => setView("graph")}
               >
+                <Network size={16} aria-hidden="true" />
                 Graph
               </Button>
-              <Button variant="ghost" aria-pressed={showText} onClick={() => setTextView(true)}>
+              <Button
+                variant="ghost"
+                aria-pressed={view === "list" && !showText}
+                disabled={graph.isError}
+                onClick={() => setView("list")}
+              >
+                <List size={16} aria-hidden="true" />
+                List
+              </Button>{" "}
+              <Button
+                variant="ghost"
+                aria-pressed={showText}
+                onClick={() => setView("relationships")}
+              >
                 Relationships
               </Button>
             </div>
             {!!graphData?.nodes.length && (
-              <label className="dependency-select">
-                <span>Inspect task</span>
-                <select
-                  className="input"
-                  value={currentTask?.id ?? ""}
-                  onChange={(event) => select(event.target.value)}
+              <>
+                {!showText && (
+                  <>
+                    <input
+                      type="search"
+                      className="input graph-find"
+                      placeholder="Search tasks"
+                      aria-label="Search graph tasks"
+                      value={term}
+                      maxLength={200}
+                      onChange={(e) => setTerm(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter" && filtered[0]) select(filtered[0].id);
+                      }}
+                    />
+                    <select
+                      className="input graph-filter"
+                      aria-label="Filter tasks"
+                      value={status}
+                      onChange={(e) => setStatus(e.target.value)}
+                    >
+                      <option value="">All statuses</option>
+                      {taskStatuses.map((s) => (
+                        <option value={s} key={s}>
+                          {statusLabels[s]}
+                        </option>
+                      ))}
+                      <option value="independent">Independent</option>
+                    </select>
+                  </>
+                )}
+                <label className="dependency-select">
+                  <span className="sr-only">Inspect task</span>
+                  <select
+                    className="input"
+                    value={currentTask?.id ?? ""}
+                    onChange={(event) => select(event.target.value)}
+                  >
+                    <option value="">Inspect task</option>
+                    {(showText ? graphData.nodes : filtered).map((node) => (
+                      <option key={node.id} value={node.id}>
+                        {node.title}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Button
+                  variant="secondary"
+                  size="icon"
+                  aria-label="Reset graph"
+                  title="Reset layout, filters and selection"
+                  onClick={() => {
+                    setTerm("");
+                    setStatus("");
+                    select("");
+                    setReset((r) => r + 1);
+                  }}
                 >
-                  <option value="">Select a task</option>
-                  {graphData.nodes.map((node) => (
-                    <option key={node.id} value={node.id}>
-                      {node.title}
-                    </option>
-                  ))}
-                </select>
-              </label>
+                  <RotateCcw size={16} aria-hidden="true" />
+                </Button>
+                {matches && !showText && (
+                  <span className="workflow-muted" role="status">
+                    {filtered.length} matches ·{" "}
+                    {view === "graph"
+                      ? "Other tasks dimmed. Press Enter in search to inspect the first match."
+                      : "Filtered list"}
+                  </span>
+                )}
+              </>
             )}
           </div>
           {project.status === "archived" && (
@@ -165,6 +269,24 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
               title="No active tasks"
               description="Add an active task to start exploring dependencies."
             />
+          ) : view === "list" ? (
+            <div className="graph-list">
+              <ul className="project-read-list">
+                {filtered.map((task) => (
+                  <li key={task.id}>
+                    <button
+                      className="task-title-link"
+                      aria-pressed={selected === task.id}
+                      onClick={() => select(task.id)}
+                    >
+                      {task.title}
+                      {independent.has(task.id) && <small>Independent</small>}
+                    </button>
+                    <TaskStatusBadge status={task.status} />
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : focused && !currentTask ? (
             <StateCard
               icon={GitMerge}
@@ -181,7 +303,10 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
                 }
               >
                 <DependencyCanvas
+                  key={reset}
                   graph={diagram}
+                  matches={matches}
+                  independent={independent}
                   selected={selected}
                   impact={result}
                   selectedPath={highlight?.source === selected ? highlight.target : undefined}
@@ -192,77 +317,79 @@ export default function DependencyExplorer({ scope }: { scope: ProjectScope }) {
                 {focused
                   ? "Focused graph view. Relationships includes the complete stored list."
                   : graphData.edges.length
-                    ? "Arrows point from prerequisite to dependent."
+                    ? "Prerequisite → dependent · Teal upstream · Violet downstream"
                     : "The active tasks have no dependencies."}
               </p>
             </>
           ) : null}
         </section>
       </div>
-      <section
-        className="surface workflow-panel dependency-inspector"
-        aria-labelledby="impact-title"
-      >
-        <h2 id="impact-title" tabIndex={-1}>
-          Task impact
-        </h2>
-        {currentTask && (
-          <div className="workflow-stack">
-            <h3>{currentTask.title}</h3>
-            <div>
-              <TaskStatusBadge status={currentTask.status} />
+      {selected && (
+        <section
+          className="surface workflow-panel dependency-inspector"
+          aria-labelledby="impact-title"
+        >
+          <h2 id="impact-title" tabIndex={-1}>
+            Task impact
+          </h2>
+          {currentTask && (
+            <div className="workflow-stack">
+              <h3>{currentTask.title}</h3>
+              <div>
+                <TaskStatusBadge status={currentTask.status} />
+              </div>
+              {editable && (
+                <Link
+                  className="text-action"
+                  to={
+                    projectPath(project.workspaceId, project.id, "planning") +
+                    "?task=" +
+                    currentTask.id
+                  }
+                >
+                  Report this task in Planning
+                </Link>
+              )}
             </div>
-            {editable && (
-              <Link
-                className="text-action"
-                to={
-                  projectPath(project.workspaceId, project.id, "planning") +
-                  "?task=" +
-                  currentTask.id
+          )}
+          {project.status === "archived" ? (
+            <p className="workflow-muted">Task impact is unavailable for archived projects.</p>
+          ) : !selected ? (
+            <p className="workflow-muted">Select a task to inspect its downstream relationships.</p>
+          ) : mismatch || impact.isError ? (
+            <>
+              <ActionFeedback
+                error={
+                  mismatch
+                    ? "The graph and impact result are from different plan versions."
+                    : impact.error instanceof ApiError && impact.error.code === "IMPACT_TOO_LARGE"
+                      ? "This task has too many explanation paths. Explore a nearer dependent task or browse Relationships."
+                      : "Impact is unavailable for this task."
                 }
+              />
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  void graph.refetch();
+                  void impact.refetch();
+                }}
               >
-                Report this task in Planning
-              </Link>
-            )}
-          </div>
-        )}
-        {project.status === "archived" ? (
-          <p className="workflow-muted">Task impact is unavailable for archived projects.</p>
-        ) : !selected ? (
-          <p className="workflow-muted">Select a task to inspect its downstream relationships.</p>
-        ) : mismatch || impact.isError ? (
-          <>
-            <ActionFeedback
-              error={
-                mismatch
-                  ? "The graph and impact result are from different plan versions."
-                  : impact.error instanceof ApiError && impact.error.code === "IMPACT_TOO_LARGE"
-                    ? "This task has too many explanation paths. Explore a nearer dependent task or browse Relationships."
-                    : "Impact is unavailable for this task."
+                Refresh impact
+              </Button>
+            </>
+          ) : result ? (
+            <ImpactList
+              key={selected + "/" + result.version}
+              result={result}
+              onHighlight={(target) =>
+                setHighlight(target ? { source: selected, target } : undefined)
               }
             />
-            <Button
-              variant="secondary"
-              onClick={() => {
-                void graph.refetch();
-                void impact.refetch();
-              }}
-            >
-              Refresh impact
-            </Button>
-          </>
-        ) : result ? (
-          <ImpactList
-            key={selected + "/" + result.version}
-            result={result}
-            onHighlight={(target) =>
-              setHighlight(target ? { source: selected, target } : undefined)
-            }
-          />
-        ) : (
-          <LoadingState label="Loading task impact…" />
-        )}
-      </section>
+          ) : (
+            <LoadingState label="Loading task impact…" />
+          )}
+        </section>
+      )}
     </div>
   );
 }

@@ -16,7 +16,7 @@ Lock the expected plan version to the editor's starting snapshot. If a version c
 
 ## Dependency explorer
 
-The dependency canvas and inspector adapt the Systems Observatory graph composition to the approved paper and graphite shell. Arrows point from prerequisite to dependent. Violet identifies the selected node and teal identifies returned explanation paths. Committed task status, potential downstream impact and schedule assessment have separate labels.
+The dependency canvas and inspector adapt the Systems Observatory graph composition to the approved paper and graphite shell. Arrows point from prerequisite to dependent. In 3.7.2, teal identifies upstream links and violet identifies the selected task and downstream links. Expanding a path isolates the server-returned route. Connected bands reflect only stored edges. Automatic framing keeps 16 px titles at or above 14.08 CSS px. Explicit fit may zoom out further. Drag the grip for a temporary arrangement and use Reset graph to restore automatic layout. The List view includes independent tasks. Committed task status, potential downstream impact and schedule assessment have separate labels.
 
 The Relationships view lists stored dependencies with cursor pagination. Large in-limit graphs use a focused neighborhood. If the graph API rejects the project size, the Relationships view remains available. Archived projects have a read-only graph and no impact analysis.
 

@@ -351,7 +351,9 @@ function ProjectRoute({
           ? project.name
           : section.id === "planning"
             ? "Planning studio"
-            : section.label
+            : section.id === "dependencies"
+              ? "Dependency workspace"
+              : section.label
       }
       context={section.id === "overview" ? workspace.name : workspace.name + " / " + project.name}
       description={section.id === "overview" ? project.description : undefined}
