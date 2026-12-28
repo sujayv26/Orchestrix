@@ -1,6 +1,8 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Archive, Pencil } from "lucide-react";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { Link } from "react-router";
+import { projectPath } from "@/lib/routes";
 import { ApiError } from "@/lib/api";
 import {
   archiveTask,
@@ -135,6 +137,16 @@ function ExistingTask({ scope, taskId, onCommitted }: InspectorProps & { taskId:
           </dd>
         </div>
       </dl>
+      <Link
+        className="text-action"
+        to={
+          projectPath(scope.project.workspaceId, scope.project.id, "dependencies") +
+          "?task=" +
+          task.id
+        }
+      >
+        Explore task impact
+      </Link>
       {canEdit && (
         <div className="workflow-actions">
           <Button onClick={() => setEditing(true)} disabled={version === null}>

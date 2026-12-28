@@ -30,9 +30,9 @@ export function canvasGraph(graph: ProjectGraph, selected: string, impact?: Task
   };
 }
 
-export const cardWidth = 192;
+const defaultWidth = 192;
 export const cardHeight = 126;
-const stepX = cardWidth + 78;
+const defaultStep = defaultWidth + 78;
 const stepY = cardHeight + 24;
 type Point = { x: number; y: number };
 
@@ -60,7 +60,10 @@ export function upstreamOf(selected: string, before: Map<string, string[]>) {
   return seen;
 }
 
-export function layoutGraph(graph: ProjectGraph) {
+export function layoutGraph(graph: ProjectGraph, narrow = false) {
+  const cardWidth = narrow ? 164 : defaultWidth;
+  const gap = narrow ? 48 : 78;
+  const stepX = cardWidth + gap;
   const { before, after } = connections(graph);
   const ordered = [...graph.nodes].sort(
     (a, b) => a.title.localeCompare(b.title) || a.id.localeCompare(b.id),
@@ -116,7 +119,7 @@ export function layoutGraph(graph: ProjectGraph) {
       (e) => members.has(e.source) && (rank.get(e.target) ?? 0) - (rank.get(e.source) ?? 0) > 1,
     );
     const rows = Math.max(...columns.map((c) => c.length), 1);
-    const width = columns.length * stepX - 30,
+    const width = columns.length * stepX + 48 - gap,
       height = rows * stepY + 46 + skips.length * 12;
     if (x && (x + width > 4 * stepX || (group === independent && y === 0))) {
       y += rowHeight + 20;
@@ -159,7 +162,7 @@ export function layoutGraph(graph: ProjectGraph) {
       },
     ]),
   );
-  return { positions, bands, ports, before, after, independent: new Set(independent) };
+  return { cardWidth, positions, bands, ports, before, after, independent: new Set(independent) };
 }
 
 export function placeGraph(nodes: GraphTask[], edges: Dependency[], vertical: boolean) {
@@ -168,7 +171,7 @@ export function placeGraph(nodes: GraphTask[], edges: Dependency[], vertical: bo
   return new Map(
     [...positions].map(([id, { x, y }]) => [
       id,
-      { x: (y * stepX) / stepY, y: (x * stepY) / stepX },
+      { x: (y * defaultStep) / stepY, y: (x * stepY) / defaultStep },
     ]),
   );
 }

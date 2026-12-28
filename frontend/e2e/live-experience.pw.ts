@@ -108,6 +108,17 @@ test("separates components, navigates both directions and counts a shared depend
   await graph.getByRole("button", { name: /Authentication/ }).click();
   const impact = page.getByRole("region", { name: "Task impact" });
   await expect(impact.getByText("3 potentially affected")).toBeVisible();
+  await expect(impact.getByText("Avery Chen")).toBeVisible();
+  await expect(impact.getByText("240 min")).toBeVisible();
+  await expect(impact.getByText(/Verify the signing fixture/)).toBeVisible();
+  await expect(impact.getByRole("button", { name: "Release scope", exact: true })).toBeVisible();
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await capture(page, "impact", width);
+    await expect(impact.getByText("3 potentially affected")).toBeInViewport();
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+
   await expect(impact.getByRole("button", { name: /Quality gate.*2 hops/ })).toHaveCount(1);
   await expect(graph.locator(".dependency-edge-upstream")).toHaveCount(1);
   await expect(graph.locator(".dependency-edge-highlight")).toHaveCount(4);
@@ -125,6 +136,24 @@ test("separates components, navigates both directions and counts a shared depend
   await search.fill("authentication");
   await search.press("Enter");
   await expect(impact.getByText("3 potentially affected")).toBeVisible();
+  await impact.getByRole("button", { name: "Release scope", exact: true }).click();
+  await expect(impact.getByRole("heading", { name: "Release scope" })).toBeVisible();
+  await impact.getByRole("button", { name: "Close inspector" }).click();
+  await expect(impact).toHaveCount(0);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(seed.url + "/dependencies");
+  await page
+    .locator(".graph-list")
+    .getByRole("button", { name: "Authentication", exact: true })
+    .click();
+  await expect(impact.getByText("2 potentially affected")).toBeInViewport();
+  await impact.getByRole("button", { name: "Find evidence by task title" }).click();
+  await expect(impact.getByRole("link", { name: /Release validation checklist/ })).toHaveAttribute(
+    "href",
+    /version=/,
+  );
+  await page.keyboard.press("Escape");
+  await expect(impact).toHaveCount(0);
   await page.goto(seed.url + "/dependencies?task=" + auth);
   await expect(page.getByText("Impact is unavailable for this task.")).toBeVisible();
   await expect(page.getByText("Verify the signing fixture", { exact: false })).toHaveCount(0);

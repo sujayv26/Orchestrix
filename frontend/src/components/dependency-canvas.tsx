@@ -20,7 +20,6 @@ import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { GraphTask, ProjectGraph, TaskImpact } from "@/lib/dependency-api";
 import {
   cardHeight,
-  cardWidth,
   edgePair,
   highlightedEdges,
   layoutGraph,
@@ -96,7 +95,7 @@ function Direction({
 }: EdgeProps<Curve>) {
   const y = sourceY + (data?.start ?? 0),
     t = targetY + (data?.end ?? 0);
-  const bend = Math.max(42, (r - x) * 0.54),
+  const bend = Math.max(20, (r - x) * 0.54),
     lane = data?.lane;
   // Bypass intermediate columns instead of drawing through a task.
   const path =
@@ -128,7 +127,10 @@ export default function DependencyCanvas({
   const container = useRef<HTMLDivElement>(null);
   const [flow, setFlow] = useState<ReactFlowInstance<TaskNode, Curve>>();
   const [moves, setMoves] = useState(new Map<string, XYPosition>());
-  const layout = useMemo(() => layoutGraph(graph), [graph]);
+  const tablet = useMedia("(min-width: 700px) and (max-width: 1000px)");
+  const narrowDesktop = useMedia("(min-width: 1081px) and (max-width: 1600px)");
+  const narrow = tablet || (narrowDesktop && !!selected);
+  const layout = useMemo(() => layoutGraph(graph, narrow), [graph, narrow]);
   const upstream = useMemo(() => upstreamOf(selected, layout.before), [layout, selected]);
   const active = useMemo(
     () => highlightedEdges(selectedPath ? impact : undefined, selectedPath),
@@ -152,7 +154,7 @@ export default function DependencyCanvas({
           right * zoom + 32 <= width
             ? (width - right * zoom) / 2
             : point
-              ? Math.min(16, width / 2 - (point.x + cardWidth / 2) * zoom)
+              ? Math.min(8, width / 2 - (point.x + layout.cardWidth / 2) * zoom)
               : 16;
         const top =
           bottom * zoom + 84 <= height
@@ -189,7 +191,7 @@ export default function DependencyCanvas({
       return {
         id,
         type: "task",
-        width: cardWidth,
+        width: layout.cardWidth,
         height: cardHeight,
         position: moves.get(id) ?? layout.positions.get(id)!,
         dragHandle: ".node-grip",
@@ -250,7 +252,7 @@ export default function DependencyCanvas({
   );
   return (
     <div
-      className="dependency-canvas"
+      className={narrow ? "dependency-canvas compact-cards" : "dependency-canvas"}
       role="region"
       aria-label="Directed task graph"
       aria-description="Tab to tasks, then press Enter. Drag a handle for a temporary layout. Use List for a text view."
@@ -270,9 +272,13 @@ export default function DependencyCanvas({
             button.closest<HTMLElement>(".react-flow__node")?.dataset.id ?? "",
           );
           if (node)
-            void flow.setCenter(node.position.x + cardWidth / 2, node.position.y + cardHeight / 2, {
-              zoom: 1,
-            });
+            void flow.setCenter(
+              node.position.x + layout.cardWidth / 2,
+              node.position.y + cardHeight / 2,
+              {
+                zoom: 1,
+              },
+            );
         }
       }}
     >
@@ -312,7 +318,8 @@ export default function DependencyCanvas({
                 key={b.label}
                 style={{ left: b.x, top: b.y, width: b.width, height: b.height }}
               >
-                {b.label} · {b.count}
+                {b.label === "Independent" && !independent.size ? "Focused tasks" : b.label} ·{" "}
+                {b.count}
               </div>
             ))}
           </ViewportPortal>

@@ -126,3 +126,18 @@
     max-height: 52px;
   }
 }
+
+.compact-cards .dependency-node {
+  padding-inline: 9px;
+}
+.compact-cards .dependency-node-state .status-indicator {
+  font-size: 11px;
+  gap: 2px;
+  padding-inline: 4px;
+}
+.compact-cards .dependency-risk {
+  font-size: 10px;
+}
+.compact-cards .dependency-node-state {
+  gap: 2px;
+}

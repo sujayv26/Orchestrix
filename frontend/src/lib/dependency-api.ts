@@ -153,7 +153,12 @@ export function decodeTaskImpact(raw: unknown, projectId: string): TaskImpact {
   });
   const downstream = count(data.downstream_count);
   const potential = count(data.potentially_at_risk_count);
-  if (downstream !== affected.length || potential > downstream) return invalid();
+  if (
+    downstream !== affected.length ||
+    potential !== affected.filter((task) => task.risk === "potential").length ||
+    new Set([taskId, ...affected.map((task) => task.id)]).size !== downstream + 1
+  )
+    return invalid();
   return {
     version,
     startingTask,

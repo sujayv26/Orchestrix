@@ -439,7 +439,10 @@ Baseline verified at local and remote main `ca397c7`. The owner approved the loc
 - A — The React shell uses the supplied Royal Orbit mark, reduced-motion reveal, static sidebar, compact emblem and favicon. The overview shows official status distribution, a task search, up to three recent blockers with separate server impact counts, links to Dependencies, the authorized proposal queue and manager activity. No schedule inference or combined downstream total. Frontend lint, format (native line endings), types, production build and 30 unit tests passed. Browser verification uses a dedicated FastAPI instance and disposable PostgreSQL.
 - A delivery — `5850174` and `42d34dc` pushed and remote head verified. Six local Chromium checks passed. [Hosted A](https://github.com/sujayv26/Orchestrix/actions/runs/52225767149) exposed an ambiguous Workspaces heading after viewer login in three engines. The B test now selects the page h1 and retains the restricted proposal and audit assertions.
 - B — React Flow separates connected components, independent tasks and ranked branches. Curved paths use ordered endpoints. Automatic sizing has a 0.88 floor, with explicit overview fit, minimap, reset and temporary drag. Search, filters and synchronized task list retain the stored relationship editor and large-project fallback. The ten focused Chromium and Firefox cases passed, followed by four Chromium checks including drag and the visual accessibility matrix. Live 12- and 36-stage fixtures measured 14.08 CSS px at 1440, 834 and 390 widths. Backend regression passed 281 tests with five optional skips at 93% coverage after separating browser-only auth settings. Offline evaluation passed 32 cases with no security failures.
-- Recovery — Continue with C (inspector) from the last validated feature-branch commit. Preserve the backend and stop for hands-on review.
+- B delivery — Pushed and verified `baa540f`. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52260424229) passed on Linux including WebKit.
+- C — The dependency inspector joins scoped task details, assignment when permitted, dates, estimates, direct prerequisites and authoritative potential impact. It leads to the existing editor and planning controls, versioned evidence search results and manager-only recent activity. Escape restores focus. The mobile list opens the inspector first. The client rejects inconsistent counts and duplicate descendants. No server contracts changed.
+- Verification — Frontend lint, format with native line endings, typecheck, production build and 33 Vitest tests passed. All 36 local Chromium and Firefox journeys passed with live checks on disposable PostgreSQL and FastAPI plus the existing intercepted failure fixtures. The Chromium axe checks used WCAG A and AA tags at 390 and 1440 px. Layout checks cover six widths in both themes. The 3.7.1 Windows WebKit Code Integrity restriction remains in force. Use Linux CI. Backend Ruff, formatting and mypy passed.
+- Recovery — Verify the latest `feat/frontend-experience` push and its Linux frontend workflow before acceptance. Stop for the owner's hands-on 3.7.2 review. No merge, 3.7.3, deployment, paid model calls or later phases.
 
 ## 9. Phase 4 — Optional integrations and reporting
 
@@ -718,7 +721,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Finish only Milestone 3.7.2 and await hands-on acceptance. Milestone 5.1 containerization and local release validation still require owner approval. A live-provider experiment requires approval of its provider, model, budget and acceptance criteria. Hosted deployment and optional Phase 4 work require separate approval.
+Review the 3.7.2 frontend on the feature branch and await hands-on acceptance. Milestone 5.1 containerization and local release validation still require owner approval. A live-provider experiment requires approval of its provider, model, budget and acceptance criteria. Hosted deployment and optional Phase 4 work require separate approval.
 
 ## 20. Completion and authorization rules
 
