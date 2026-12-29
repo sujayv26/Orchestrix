@@ -231,6 +231,17 @@ export function actionError(error: unknown) {
       return "The server returned an unexpected response. Refresh before trying again.";
     const messages: Record<string, string> = {
       INVALID_CREDENTIALS: "The email or password is incorrect.",
+      GITHUB_ACCESS_DENIED:
+        "GitHub access was denied. Ask the administrator to check repository access.",
+      GITHUB_NOT_GRANTED: "This repository is unavailable to your account.",
+      GITHUB_CONNECTION_CHANGED:
+        "The connection changed. Refresh the repository before continuing.",
+      GITHUB_NOT_CONNECTED: "The repository is disconnected. Refresh to check its status.",
+      GITHUB_RATE_LIMITED: "Request limit reached. Wait before trying again.",
+      GITHUB_TIMEOUT: "GitHub did not respond in time. Try again.",
+      GITHUB_UNAVAILABLE: "GitHub is unavailable. Try again later.",
+      GITHUB_INVALID_RESPONSE:
+        "GitHub returned invalid or oversized data. Check the source before retrying.",
       CSRF_REJECTED: "The security token changed. Try the action again.",
       LAST_WORKSPACE_ADMIN: "The workspace needs at least one active administrator.",
       ADMIN_REQUIRES_MANAGER: "Administrator access requires the manager role.",

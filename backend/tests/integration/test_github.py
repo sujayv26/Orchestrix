@@ -130,7 +130,9 @@ async def test_scope_and_roles(plan_database: Settings, github: Fixture) -> None
         )
         assert (await write(admin, "DELETE", path + "/connection/" + cid)).status_code == 200
         assert_error(await viewer.get(detail), 409, "GITHUB_NOT_CONNECTED")
+        # Recreate the test transport after the simulated rate-limit window.
         github.status = 200
+        github.integration.provider = GitHub(TOKEN, 3, httpx.MockTransport(github.send))
         assert await connect(admin, path) != cid
         assert_error(
             await write(manager, "POST", path + "/imports", data), 409, "GITHUB_CONNECTION_CHANGED"

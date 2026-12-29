@@ -474,6 +474,8 @@ Checkpoint B — A pushed as `ae1edc4`. Added migration `20261229_0009`, scoped 
 - [x] Prevent duplicate imported records.
 - [x] Verify integration failure handling.
 
+Checkpoint C — B pushed as `9c38529`. Added the GitHub project view, source validation, issue drawer, manual import recovery and an explicitly labeled synthetic test server. Added a shared per-provider cooldown after rate limiting. Ruff, format, mypy and 23 targeted GitHub tests passed. ESLint, native-EOL Prettier, TypeScript, 40 Vitest cases and the production build passed. Chromium exercised the full API and PostgreSQL with GitHub HTTP mocked. Chromium and Firefox passed the separate simulated throttling and retry scenario. Finish the broad browser checks, setup guide, CI verification and review PR. No live GitHub issue import was attempted.
+
 ### Milestone 4.2: Synchronization and permission-aware retrieval (deferred)
 
 - [ ] Reconcile source changes and access revocation.

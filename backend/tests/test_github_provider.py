@@ -111,6 +111,25 @@ def test_failure(response: httpx.Response | Exception, code: str) -> None:
     assert str(exc.value) == code and TOKEN.get_secret_value() not in str(exc.value)
 
 
+def test_cooldown_prevents_a_second_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    clock = [10.0]
+    monkeypatch.setattr("app.github.provider.monotonic", lambda: clock[0])
+    client = provider(
+        httpx.Response(429, headers={"Retry-After": "32"}),
+        httpx.Response(200, json=META),
+        httpx.Response(200, json=[]),
+    )
+    with pytest.raises(GitHubError) as limited:
+        client.verify(GRANT)
+    assert limited.value.retry_after == 32
+    clock[0] += 5
+    with pytest.raises(GitHubError) as blocked:
+        client.verify(GRANT)
+    assert blocked.value.retry_after == 27
+    clock[0] += 27
+    client.verify(GRANT)
+
+
 @pytest.mark.parametrize(
     "bad",
     [

@@ -21,6 +21,7 @@ class ImportRequest(PlanInput):
 
 class Status(BaseModel):
     available: bool
+    simulated: bool = False
     repository: str | None = None
     repository_id: str | None = None
     connection_id: UUID | None = None

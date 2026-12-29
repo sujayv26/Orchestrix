@@ -25,7 +25,14 @@ from app.workspaces import MANAGER_ROLES, WorkspaceChange, require_workspace
 class Integration:
     """One instance per app. No browser-supplied credentials, hosts or repository paths."""
 
-    def __init__(self, grants: tuple[RepositoryGrant, ...], provider: IssueProvider | None):
+    def __init__(
+        self,
+        grants: tuple[RepositoryGrant, ...],
+        provider: IssueProvider | None,
+        *,
+        simulated: bool = False,
+    ):
+        self.simulated = simulated
         self.grants = {grant.project_id: grant for grant in grants}
         self.provider = provider
         self.limiter = AttemptLimiter(60)
@@ -47,6 +54,7 @@ class Access:
     connection: Connection | None
     admin: bool
     manager: bool
+    simulated: bool
 
     @property
     def generation(self) -> UUID | None:
@@ -55,6 +63,7 @@ class Access:
     def status(self) -> Status:
         return Status(
             available=True,
+            simulated=self.simulated,
             repository=self.grant.repository,
             repository_id=str(self.grant.repository_id),
             connection_id=self.generation,
@@ -97,7 +106,15 @@ class Workspace:
             or connection.repository.lower() != grant.repository.lower()
         ):
             raise APIError(409, "GITHUB_BINDING_CONFLICT")
-        return Access(project, grant, provider, connection, member.is_workspace_admin, can_import)
+        return Access(
+            project,
+            grant,
+            provider,
+            connection,
+            member.is_workspace_admin,
+            can_import,
+            self.integration.simulated,
+        )
 
     def status(self) -> Status:
         with self.db.begin():

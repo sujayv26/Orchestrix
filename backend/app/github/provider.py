@@ -2,7 +2,9 @@
 
 import json
 from dataclasses import dataclass
-from time import monotonic
+from math import ceil
+from threading import Lock
+from time import monotonic, time
 from typing import Annotated, Literal, Protocol
 
 import httpx
@@ -14,7 +16,7 @@ PAGE_SIZE = 25
 MAX_PAGES = 2
 MAX_BYTES = 2_000_000
 Identifier = Annotated[int, Field(strict=True, gt=0, le=2**63 - 1)]
-Name = Annotated[str, StringConstraints(min_length=1, max_length=100)]
+Name = Annotated[str, StringConstraints(min_length=1, max_length=100, pattern=r"\S")]
 
 
 class GitHubError(Exception):
@@ -66,6 +68,8 @@ class GitHub:
         self._token = token
         self._timeout = timeout
         self._transport = transport
+        self._limit_lock = Lock()
+        self._blocked_until = 0.0
 
     def _client(self) -> httpx.Client:
         return httpx.Client(
@@ -86,6 +90,10 @@ class GitHub:
     def _get(self, client: httpx.Client, path: str) -> object:
         # Only retry a failed connection, never a rate limit, read timeout or denial.
         for attempt in range(2):
+            with self._limit_lock:
+                remaining = ceil(self._blocked_until - monotonic())
+            if remaining > 0:
+                raise GitHubError("GITHUB_RATE_LIMITED", remaining)
             try:
                 deadline = monotonic() + self._timeout
                 with client.stream("GET", path) as response:
@@ -111,18 +119,25 @@ class GitHub:
                 raise GitHubError("GITHUB_INVALID_RESPONSE") from None
         raise GitHubError("GITHUB_UNAVAILABLE")
 
-    @staticmethod
-    def _check(response: httpx.Response) -> None:
+    def _check(self, response: httpx.Response) -> None:
         status = response.status_code
         headers = response.headers
         if status == 429 or (
             status == 403
             and ("retry-after" in headers or headers.get("x-ratelimit-remaining") == "0")
         ):
-            delay = headers.get("retry-after", "")
-            raise GitHubError(
-                "GITHUB_RATE_LIMITED", int(delay) if delay.isdecimal() and len(delay) <= 6 else None
-            )
+            retry = headers.get("retry-after", "")
+            reset = headers.get("x-ratelimit-reset", "")
+            delay = int(retry) if retry.isdecimal() and len(retry) <= 6 else 60
+            if (
+                headers.get("x-ratelimit-remaining") == "0"
+                and reset.isdecimal()
+                and len(reset) <= 11
+            ):
+                delay = max(delay, ceil(int(reset) - time()))
+            with self._limit_lock:
+                self._blocked_until = max(self._blocked_until, monotonic() + max(delay, 1))
+            raise GitHubError("GITHUB_RATE_LIMITED", max(delay, 1))
         if status in (401, 403, 404) or 300 <= status < 400:
             raise GitHubError("GITHUB_ACCESS_DENIED")
         if status != 200:
