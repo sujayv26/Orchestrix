@@ -5,9 +5,9 @@
 - Project name: Orchestrix.
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
-- Current phase: Phase 3.7 — frontend experience, following completion of the approved offline Phase 3 scope.
-- Current milestone: 3.7.3 on `feat/frontend-experience`, awaiting owner acceptance. See the [Phase 3.7 acceptance report](PHASE_3_7_ACCEPTANCE.md).
-- Latest completed milestone: 3.7.2, accepted by the owner.
+- Current phase: Phase 3.7 — frontend experience complete on `main`.
+- Current milestone: None active. Further development requires owner approval.
+- Latest completed milestone: 3.7.3, accepted by the owner. See the [Phase 3.7 acceptance report](PHASE_3_7_ACCEPTANCE.md).
 - Application implementation: Phases 1 and 2 and the approved offline scope of Phase 3 are complete. Live-provider evaluation and production readiness remain open.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
@@ -443,7 +443,11 @@ Both post-merge workflows passed on `ca397c7`. Frontend CI passed 30 Vitest test
 
 - C · Preserved all eight commits after `c52e442` and pushed the six local commits through `3c9e507` by fast-forward. The existing synchronous router change and proposal URL assertions passed six consecutive Firefox runs. No further application changes were needed.
 - C validation · ESLint, native-EOL formatting, TypeScript, 34 Vitest cases, production build and all 36 local Chromium and Firefox cases passed. The two-theme, six-width layout checks passed. All 24 Chromium axe scans reported zero violations. Windows Code Integrity blocked local WebKit. [Linux Frontend CI at 3c9e507](https://github.com/sujayv26/Orchestrix/actions/runs/52367941557) passed all 54 cases across Chromium, Firefox and WebKit.
-- C evidence · Reviewed all 81 existing gallery captures. The seven-sample measurement repeated the 400-task workload. Median graph readiness was 969 ms and selection to highlight was 396 ms. See the [report](PHASE_3_7_ACCEPTANCE.md) for comparisons, accessibility review, prior unchanged backend evidence and the local demo. Final PR checks are tracked on GitHub. Owner acceptance remains pending.
+- C evidence · Reviewed all 81 existing gallery captures. The seven-sample measurement repeated the 400-task workload. Median graph readiness was 969 ms and selection to highlight was 396 ms. See the [report](PHASE_3_7_ACCEPTANCE.md) for comparisons, accessibility review, prior unchanged backend evidence and the local demo.
+
+**Phase 3.7 complete.** The owner approved the implementation and visual experience in [PR #16](https://github.com/sujayv26/Orchestrix/pull/16) at `fdc1536`. GitHub merged it into `main` as [`b5bd1e1`](https://github.com/sujayv26/Orchestrix/commit/b5bd1e1f0df46661c8c6cbdcb353745fe10fd9aa). The merge preserved all 13 submitted commits and matched the approved tree. Local `main` fast-forwarded to the verified merge.
+
+[PR CI](https://github.com/sujayv26/Orchestrix/actions/runs/52369483802) and [post-merge CI](https://github.com/sujayv26/Orchestrix/actions/runs/52435307725) each passed 34 Vitest tests and 54 Playwright tests, 18 per browser in Chromium, Firefox and WebKit. Backend CI did not trigger because the changes did not touch the backend, Compose or its workflow. The earlier backend results remain separate evidence.
 
 ### 3.7.2 — Frontend experience
 
@@ -455,7 +459,7 @@ Baseline verified at local and remote main `ca397c7`. The owner approved the loc
 - B delivery — Pushed and verified `baa540f`. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52260424229) passed on Linux including WebKit.
 - C — The dependency inspector joins scoped task details, assignment when permitted, dates, estimates, direct prerequisites and authoritative potential impact. It leads to the existing editor and planning controls, versioned evidence search results and manager-only recent activity. Escape restores focus. The mobile list opens the inspector first. The client rejects inconsistent counts and duplicate descendants. No server contracts changed.
 - Verification — Frontend lint, format with native line endings, typecheck, production build and 33 Vitest tests passed. All 36 local Chromium and Firefox journeys passed with live checks on disposable PostgreSQL and FastAPI plus the existing intercepted failure fixtures. The Chromium axe checks used WCAG A and AA tags at 390 and 1440 px. Layout checks cover six widths in both themes. The 3.7.1 Windows WebKit Code Integrity restriction remains in force. Use Linux CI. Backend Ruff, formatting and mypy passed.
-- Recovery — Verify the latest `feat/frontend-experience` push and its Linux frontend workflow before acceptance. Stop for the owner's hands-on 3.7.2 review. No merge, 3.7.3, deployment, paid model calls or later phases.
+- Acceptance — The owner accepted 3.7.2 at [`c52e442`](https://github.com/sujayv26/Orchestrix/actions/runs/52261958756) before 3.7.3 began.
 
 ## 9. Phase 4 — Optional integrations and reporting
 
@@ -734,7 +738,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the Phase 3.7 pull request and run the [hands-on walkthrough](PHASE_3_7_ACCEPTANCE.md#three-to-five-minute-walkthrough). Owner acceptance and merge remain separate decisions. Milestone 5.1 containerization and local release validation still require owner approval. A live-provider experiment requires approval of its provider, model, budget and acceptance criteria. Hosted deployment and optional Phase 4 work require separate approval.
+Phase 3.7 is closed. Phase 4 (optional integrations and reporting) and Phase 5 (DevOps and release) remain deferred. Starting Milestone 5.1, deploying the application or running a live-provider experiment requires separate owner approval.
 
 ## 20. Completion and authorization rules
 
