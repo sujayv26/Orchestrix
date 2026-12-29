@@ -6,6 +6,10 @@ Use the Royal Orbit wordmark on the desktop rail and the emblem in compact navig
 
 Use the server's session and resource reads. Distinguish checking, signed out, expired, unavailable and signed-in states. Clear scoped query data on session loss and account change, and clear the old project scope on workspace change. A selected resource gives context only after an authorized response. Use the native sign-in form to resume the current location on expiration. Show workspace settings and membership actions only for a confirmed administrator. Keep the review app available through the workspace navigation.
 
+## Intelligence
+
+Show the official plan version and snapshot time separately from issue sync time. Use a labelled status distribution and textual dependency paths with links to tasks and the focused explorer. Keep review counts distinct from official work and hide restricted activity. Show the submitted question, offline interpretation label, structured outcome and related sources. The citation drawer rechecks access, highlights the pinned text and restores keyboard focus on close. Refreshing the report starts a new read.
+
 ## Project overview and tasks
 
 The overview uses the authorized project dashboard for unarchived task counts. Pair the distribution bar with linked status labels and counts. Show recently added tasks, up to three proposals awaiting review for managers and contributors, and recent audit activity for managers. Link pending proposals to the native studio.

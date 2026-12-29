@@ -8,7 +8,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage** The owner accepted the offline MVP and [Phase 3.7 frontend](docs/PHASE_3_7_ACCEPTANCE.md). The owner accepted offline GitHub import in 4.1. Milestone 4.2 adds [manual synchronization and permission-aware issue evidence](docs/GITHUB_IMPORT.md) for review. The integration is disabled by default. Try the [synthetic walkthrough](docs/GITHUB_IMPORT.md#local-demo-with-no-github-account) without credentials. Live GitHub verification remains a release gate (BLK-002).
+**Current stage** The owner accepted the offline MVP and [Phase 3.7 frontend](docs/PHASE_3_7_ACCEPTANCE.md). Milestones 4.1 and 4.2 are accepted for [offline GitHub import, synchronization and evidence](docs/GITHUB_IMPORT.md). Milestone 4.3 adds [project reports and grounded questions](docs/PROJECT_INTELLIGENCE.md) for owner review. The integration is disabled by default. Try the [synthetic walkthrough](docs/GITHUB_IMPORT.md#local-demo-with-no-github-account) without credentials. Live GitHub verification remains a release gate (BLK-002).
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
@@ -684,7 +684,6 @@ Actual test results and measured benchmarks will be documented after implementat
 ## Future enhancements
 
 - Specialized multi-agent workflows.
-- Evidence-backed project reports.
 - Meeting transcription.
 - Calendar integration.
 - Advanced scheduling recommendations.

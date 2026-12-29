@@ -8,6 +8,12 @@ The system combines probabilistic AI interpretation with deterministic business 
 
 AI is a decision-support component, not the authoritative source of project state.
 
+### Project questions (4.3)
+
+The question mock uses a versioned, finite set of read-only intents and the existing typed provider service. Only the question enters the provider. Its output is an intent and optional copied task name. Unexpected fields or an interpretation inconsistent with the offline rules are rejected. This route cannot select a live provider. The existing timeout, call and token budgets apply.
+
+The service matches one normalized active title, computes paths and risk classifications from the authorized graph, and describes the result with fixed text. It never asks the model for facts or references. Unsupported language and ambiguous titles request clarification. Missing support produces an explicit gap. A report or answer never invokes a write tool. Changes still require the existing proposal and manager workflow.
+
 ### GitHub evidence in blocker analysis (4.2)
 
 An authorized contributor can request a blocker analysis using a saved issue as supporting evidence. The backend resolves the project task and calculates downstream impact from the official graph. The offline planner produces an editable proposal. Imported text is untrusted and cannot authorize an operation.

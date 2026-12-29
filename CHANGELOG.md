@@ -8,6 +8,9 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ### Added
 
+- Added the Intelligence workspace with a versioned project report, dependency paths, visible review counts and seven days of manager activity.
+- Added read-only offline questions with permission-filtered note and issue citations, exact source inspection and separate deterministic evaluation scores.
+
 - Added manual, read-only GitHub synchronization with transactional cursors, replayable receipts and immutable issue history.
 - Added permission-filtered GitHub keyword search and exact version inspection in evidence, planning and proposal review. Required GitHub sources are rechecked before approval.
 

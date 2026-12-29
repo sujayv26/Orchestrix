@@ -511,7 +511,7 @@ Checkpoint B pushed as `9aa62e4`. Both backend and frontend CI passed for A and 
 
 ### Milestone 4.3: Evidence-grounded reporting and project Q&A
 
-**IN PROGRESS.** Checkpoint A adds a repeatable-read report using the existing graph, scoped evidence, issue freshness, role-filtered review counts and seven-day manager activity. Shared downstream tasks count once. No migration. Linux Ruff, formatting, strict mypy, Alembic upgrade and parity and nine focused PostgreSQL and graph tests passed.
+**REVIEW REQUIRED.** Checkpoint A adds a repeatable-read report using the existing graph, scoped evidence, issue freshness, role-filtered review counts and seven-day manager activity. Shared downstream tasks count once. No migration. Linux Ruff, formatting, strict mypy, Alembic upgrade and parity and nine focused PostgreSQL and graph tests passed.
 
 - [x] Implement project summaries.
 - [x] Implement evidence-backed reports.
@@ -527,6 +527,8 @@ Checkpoint B pushed as `d72c4b1`. Checkpoint C adds the Intelligence route, week
 Checkpoint C pushed as `8dbb659`. Checkpoint D extends the core evaluation with six labelled question cases, a branching graph and an edit committed between version and graph reads. All 40 core cases passed. Question intent, factual checks and grounding each passed 6/6 on synthetic inputs. Two questions required no citations. Existing planning labels matched 8/11, with zero recorded security failures. No release threshold is inferred.
 
 Linux Ruff, format, strict mypy (151 files), Alembic upgrade and parity passed. The disposable PostgreSQL suite passed 326 tests with five optional skips and 93% coverage. The lockfile check passed offline. The evaluation emitted the existing AnyIO assertion-rewrite warning. BLK-002 remains open.
+
+Checkpoint D pushed as `b86d0ae`. The [review guide and screenshots](PROJECT_INTELLIGENCE.md) describe the synthetic GitHub journey. The report and Q&A APIs are read-only, with no schema or dependency changes. The feature branch is awaiting owner review. Verify GitHub Actions on the submitted PR head rather than inferring results from a checkpoint.
 
 This phase is optional. Phase 5 can proceed from a validated core MVP in Phase 3 when its release gates pass.
 
@@ -789,7 +791,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Finish Milestone 4.3 review documentation and verify the PR workflows. No live GitHub access, paid AI, merge, deployment or Phase 5.
+Review Milestone 4.3 on `feat/project-intelligence` against `main`. Confirm the PR head and applicable checks on recovery. Keep BLK-002 open. Do not merge, run paid AI calls, retry live credentials, deploy or start Phase 5 without separate authorization.
 
 ## 20. Completion and authorization rules
 
