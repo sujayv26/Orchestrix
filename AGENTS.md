@@ -114,9 +114,9 @@ Identify conflicts, explain their consequences and request clarification when im
 
 ## 7. Current development restriction
 
-Phases 1 and 2 and the approved offline scope of Milestones 3.1–3.5 are complete. Milestone 3.6-A approved Concept B — Intelligence Workspace and 3.6-B implemented its responsive shell. Milestone 3.6-C authorizes native sessions, workspace administration, a live project dashboard and task management on `feat/frontend-application`.
+The owner accepted the approved offline scope through Phase 3.7 and the implemented, offline-verified scope of Milestone 4.1. PR #18 merged the read-only GitHub issue import. Keyword retrieval and the mock planner remain the defaults. No further milestone is authorized. Do not start Milestone 4.2 without explicit owner approval.
 
-Milestone 3.6-D is complete. The owner authorized Milestone 3.6-E for native proposal review followed by manager decisions and audit history. Validate and push E1 before starting E2. Keyword retrieval and the mock planner remain the defaults. Milestone 3.6-F, live LLM execution, merging and deployment require separate owner approval.
+Live GitHub verification remains an open release gate. Repository metadata requests returned HTTP 404 from both Windows and the backend. See BLK-002 in `docs/PROGRESS_TRACKER.md`. Keep the repository private. Do not retry credentials, expand token permissions or modify authentication to work around the failure. A future live check requires separate owner authorization. Live LLM execution and deployment also require separate approval.
 
 ## 8. Development phase control
 
