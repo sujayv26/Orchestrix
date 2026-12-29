@@ -311,6 +311,10 @@ Enable secret detection in the development and CI workflows where practical.
 
 The initial GitHub integration must be read-only.
 
+Phase 4.1 requires a server-approved workspace, project, numeric repository identity, owner/name and explicit local user list. All users must also retain active membership. The workspace administrator grant controls connection and disconnection. Managers verify and import. Authorized viewers and contributors may inspect snapshots. The backend checks access to both metadata and issues before returning imported records. Project audit entries identify the action without including private issue text.
+
+No user-supplied host, token, redirect, pagination URL or HTML is trusted. The local-only fine-grained credential is injected into the backend process, excluded from serialized settings and never persisted in integration tables. Revoke the token at GitHub and remove the grant if access is withdrawn. Disconnecting invalidates in-flight writes and hides retained snapshots. Changes to individual upstream permissions require operator review of the local allowlist. See [configuration and limitations](GITHUB_IMPORT.md).
+
 Requirements:
 
 - Request minimum necessary permissions.

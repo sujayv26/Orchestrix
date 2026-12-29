@@ -8,7 +8,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage** The owner accepted the offline MVP and the Phase 3.7 frontend experience. [PR #16](https://github.com/sujayv26/Orchestrix/pull/16) merged into `main`. The [Phase 3.7 acceptance report](docs/PHASE_3_7_ACCEPTANCE.md) covers verification, limitations and the local demo. [Frontend implementation plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md) · [Phase 3 acceptance matrix](docs/PHASE_3_ACCEPTANCE.md)
+**Current stage** The owner accepted the offline MVP and [Phase 3.7 frontend](docs/PHASE_3_7_ACCEPTANCE.md). Phase 4.1 adds [read-only GitHub issue import](docs/GITHUB_IMPORT.md) for owner review. The integration is disabled by default. A local demo uses synthetic issues. Live GitHub import verification is pending.
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
@@ -684,7 +684,7 @@ Actual test results and measured benchmarks will be documented after implementat
 ## Future enhancements
 
 - Specialized multi-agent workflows.
-- Read-only GitHub integration.
+- GitHub synchronization and permission-aware retrieval.
 - Evidence-backed project reports.
 - Meeting transcription.
 - Calendar integration.

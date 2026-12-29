@@ -571,7 +571,7 @@ Use `/api/v1/projects/{project_id}/integrations/github` on an active project. Al
 
 | Method and suffix | Authorized caller and input | Successful result (200) |
 | --- | --- | --- |
-| GET base | Project member | Status with `available`, `repository`, `repository_id`, `connection_id`, `connected_at`, `can_configure`, `can_import`. Unavailable hides repository data. A connection records configuration, not a current access guarantee. |
+| GET base | Project member | Status with `available`, `simulated`, `repository`, `repository_id`, `connection_id`, `connected_at`, `can_configure`, `can_import`. Unavailable hides repository data. Only the offline test factory marks its data as simulated. Verification checks current access separately. |
 | POST /verify | Manager, `{"repository_id":"77"}` | Status after checking metadata and issue access. No local write. |
 | PUT /connection | Workspace administrator, same body | Verified status. Connecting the same binding again is idempotent. |
 | DELETE /connection/{connection_id} | Workspace administrator | Disconnected status. Retains snapshots but blocks reads. |

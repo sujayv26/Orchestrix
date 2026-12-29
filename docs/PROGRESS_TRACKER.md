@@ -11,7 +11,7 @@
 - Application implementation: Phases 1 and 2 and the approved offline scope of Phase 3 are complete. Live-provider evaluation and production readiness remain open.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
-- Application-level GitHub integration: Read-only issue import in development. Live verification pending.
+- Application-level GitHub integration: [Read-only issue import](GITHUB_IMPORT.md) implemented for 4.1 review. Live verification pending.
 - Deployment status: Not deployed.
 
 ## 2. Status definitions
@@ -465,16 +465,20 @@ Baseline verified at local and remote main `ca397c7`. The owner approved the loc
 
 ### Milestone 4.1: GitHub integration and read-only issue import
 
-Checkpoint A — Added explicit project and user grants, a local-only credential, bounded GitHub GET requests and deterministic HTTPX transport tests. Reclassified the locked HTTPX package for runtime use. Linux Ruff, formatting, targeted mypy and 19 provider tests passed. No live issue access. Resume with the project-scoped database and API, then the frontend and acceptance checks.
+Checkpoint A — Added explicit project and user grants, a local-only credential, bounded GitHub GET requests and deterministic HTTPX transport tests. Reclassified the locked HTTPX package for runtime use. Linux Ruff, formatting, targeted mypy and 19 provider tests passed. No live issue access.
 
-Checkpoint B — A pushed as `ae1edc4`. Added migration `20261229_0009`, scoped status, verification, connection, import and snapshot APIs, and manager audit events. Linux Ruff, formatting, mypy, Alembic check, 29 schema tests and 22 GitHub tests passed. Browser audit decoding accepts the three new action names. Continue with the GitHub project view and final regressions. Keep live access disabled for automated verification.
+Checkpoint B — A pushed as `ae1edc4`. Added migration `20261229_0009`, scoped status, verification, connection, import and snapshot APIs, and manager audit events. Linux Ruff, formatting, mypy, Alembic check, 29 schema tests and 22 GitHub tests passed. Browser audit decoding accepts the three new action names.
 
 - [x] Configure approved read-only GitHub integration.
 - [x] Implement authorized issue imports.
 - [x] Prevent duplicate imported records.
 - [x] Verify integration failure handling.
 
-Checkpoint C — B pushed as `9c38529`. Added the GitHub project view, source validation, issue drawer, manual import recovery and an explicitly labeled synthetic test server. Added a shared per-provider cooldown after rate limiting. Ruff, format, mypy and 23 targeted GitHub tests passed. ESLint, native-EOL Prettier, TypeScript, 40 Vitest cases and the production build passed. Chromium exercised the full API and PostgreSQL with GitHub HTTP mocked. Chromium and Firefox passed the separate simulated throttling and retry scenario. Finish the broad browser checks, setup guide, CI verification and review PR. No live GitHub issue import was attempted.
+Checkpoint C — B pushed as `9c38529` and C as `250d37c`. Added the GitHub project view, source validation, issue drawer, manual import recovery and an explicitly labeled synthetic test server. Added a shared per-provider cooldown after rate limiting. Ruff, formatting, mypy and 23 targeted GitHub tests passed. ESLint, native-EOL Prettier, TypeScript, 40 Vitest cases, the production build and 38 Chromium and Firefox cases passed. Chromium separately exercised the full API and PostgreSQL with GitHub HTTP mocked. Four issues were imported and a second request skipped all four.
+
+Local backend regression before the final cooldown test passed 303 cases with five optional skips and 93% coverage. The first run inherited local-cookie settings from the browser service. Removing those overrides from the test process resolved the configuration failure. The offline evaluation passed 32 cases with 8/11 mock label matches and zero security failures. See [branch CI](https://github.com/sujayv26/Orchestrix/actions?query=branch%3Afeat%2Fgithub-integration) for the exact submitted revisions and Linux WebKit results.
+
+Recovery — Check the latest branch and PR checks before review. Follow the [disposable demo](GITHUB_IMPORT.md#local-demo-with-no-github-account). Verify the source, duplicate counts, audit and unchanged official plan. Do not run live imports without an approved repository, user grant and fine-grained credential. Owner acceptance and merge remain pending.
 
 ### Milestone 4.2: Synchronization and permission-aware retrieval (deferred)
 
@@ -743,7 +747,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Complete only the approved 4.1 import workflow. Stop for owner review before merging, later milestones, deployment or paid provider evaluation.
+Review the 4.1 import workflow. Stop before merging, later milestones, deployment or paid provider evaluation.
 
 ## 20. Completion and authorization rules
 
