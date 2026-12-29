@@ -516,13 +516,17 @@ Checkpoint B pushed as `9aa62e4`. Both backend and frontend CI passed for A and 
 - [x] Implement project summaries.
 - [x] Implement evidence-backed reports.
 - [x] Verify reporting permissions.
-- [ ] Evaluate report grounding.
+- [x] Evaluate report grounding.
 
 - [x] Verify cited project answers and missing evidence handling.
 
 Checkpoint A pushed as `0d84f28`. Checkpoint B uses a typed offline mock to interpret a bounded question. The backend resolves exact active task names, computes graph facts and checks version identity, provenance and exact source ranges. A test caught a greedy task match in “Why is Checkout potentially affected?” and passed after correction. Ruff and strict mypy passed. The 16 intelligence and GitHub tests passed, then all five intelligence tests passed again after separating shared snapshot loading. Cases include fabricated quotes, revocation, CSRF, provider failures and the unchanged four-task acceptance plan.
 
 Checkpoint B pushed as `d72c4b1`. Checkpoint C adds the Intelligence route, weekly report, question form, task and graph links and an accessible version drawer. Local ESLint, Prettier, TypeScript, 45 Vitest tests and the production build passed. The build retained the existing React compiler directive warning. The focused journey passed on Chromium and Firefox. Chromium also passed the synthetic GitHub scenario through the real API, with automated accessibility checks and captures at 1440, 820 and 390 pixels in both themes. No live credentials were used.
+
+Checkpoint C pushed as `8dbb659`. Checkpoint D extends the core evaluation with six labelled question cases, a branching graph and an edit committed between version and graph reads. All 40 core cases passed. Question intent, factual checks and grounding each passed 6/6 on synthetic inputs. Two questions required no citations. Existing planning labels matched 8/11, with zero recorded security failures. No release threshold is inferred.
+
+Linux Ruff, format, strict mypy (151 files), Alembic upgrade and parity passed. The disposable PostgreSQL suite passed 326 tests with five optional skips and 93% coverage. The lockfile check passed offline. The evaluation emitted the existing AnyIO assertion-rewrite warning. BLK-002 remains open.
 
 This phase is optional. Phase 5 can proceed from a validated core MVP in Phase 3 when its release gates pass.
 
@@ -785,7 +789,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Complete Milestone 4.3 evaluation, concurrent snapshot verification, documentation, PR and mandatory CI. Keep BLK-002 open. Stop at owner review.
+Finish Milestone 4.3 review documentation and verify the PR workflows. No live GitHub access, paid AI, merge, deployment or Phase 5.
 
 ## 20. Completion and authorization rules
 
