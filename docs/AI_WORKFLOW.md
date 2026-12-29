@@ -8,6 +8,12 @@ The system combines probabilistic AI interpretation with deterministic business 
 
 AI is a decision-support component, not the authoritative source of project state.
 
+### GitHub evidence in blocker analysis (4.2)
+
+An authorized contributor can request a blocker analysis using a saved issue as supporting evidence. The backend resolves the project task and calculates downstream impact from the official graph. The offline planner produces an editable proposal. Imported text is untrusted and cannot authorize an operation.
+
+The draft carries the exact document version and excerpt offsets into review. Reopening a draft preserves those references. A reviewer follows the saved citation to inspect the version used, even if the external link has changed. Unavailable required evidence blocks application. Material changes require a linked refresh and fresh review. Only a manager decision under the existing project version and transaction checks can change the plan.
+
 ## 2. AI design principles
 
 - AI interprets natural language.

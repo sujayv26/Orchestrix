@@ -253,7 +253,7 @@ The following response was verified on a synthetic project containing Authentica
 | GET | /projects/{project_id}/documents/{document_id}/versions | Retrieve version history |
 | GET | /projects/{project_id}/documents/{document_id}/versions/{version_id} | Retrieve specific version |
 | DELETE | /projects/{project_id}/documents/{document_id} | Archive a note as a manager |
-| POST | /projects/{project_id}/evidence/search | Search current permitted note versions |
+| POST | /projects/{project_id}/evidence/search | Search permitted current notes and GitHub issues |
 | GET | /projects/{project_id}/evidence/capabilities | Discover configured retrieval modes and indexing permission |
 | POST | /projects/{project_id}/documents/{document_id}/versions/{version_id}/embeddings | Index an authorized current note version for optional semantic search |
 
@@ -263,7 +263,7 @@ The document endpoints accept and expose project notes entered as JSON with `tit
 
 Create returns 201 with document metadata and the current version identity. If an active note with the same title has exactly the same current content, it returns that note with 200. Append accepts `content` and integer `expected_version` and returns the new version with 201. Sending the current text returns the current version with 200. A conflicting edit returns 409 `DOCUMENT_VERSION_CONFLICT` with `current_version`. Archive preserves rows and returns 204. Subsequent document and historical version reads return 404. Evidence writes do not increment the official plan version.
 
-Search takes `q` (1–256 Unicode code points after trimming) and optional `limit` (1–20, default 10). The server accepts keywords separated by whitespace or punctuation, or an exact current document or version ID. Search text stays in the JSON body. Returns `{ "data": [...] }`, ordered by relevance, document creation time descending and document ID ascending. Each result includes document and version IDs, title, version number, project ID and an optional exact excerpt with offsets. An ID lookup alone returns provenance without offsets. No match returns an empty array. List and version history use `limit` and `cursor`. Evidence responses use `Cache-Control: no-store`.
+Search accepts an optional `source_type` of `manual_note` or `github_issue`. Filtering selects keyword retrieval. A GitHub-only search without a current permit returns 403 `GITHUB_NOT_GRANTED`. Omit the filter for mixed keyword results, which exclude inaccessible GitHub records. GitHub sources require current access as described in [section 16](#16-github-issue-import). Search takes `q` (1–256 Unicode code points after trimming) and optional `limit` (1–20, default 10). The server accepts keywords separated by whitespace or punctuation, or an exact current document or version ID. Search text stays in the JSON body. Returns `{ "data": [...] }`, ordered by relevance, document creation time descending and document ID ascending. Each result includes document and version IDs, title, version number, project ID and an optional exact excerpt with offsets. An ID lookup alone returns provenance without offsets. No match returns an empty array. List and version history use `limit` and `cursor`. Evidence responses use `Cache-Control: no-store`.
 
 The optional `mode` accepts `keyword` (default), `semantic`, or `hybrid`. `X-Evidence-Retrieval` identifies the mode used. Exact document and version ID lookups use the keyword path. If the runtime, optional schema, or current model index is unavailable, search uses keyword retrieval. Vector results carry the matching `chunk_id`, along with the same immutable version ID and original-text offsets. Scores are internal ranking signals.
 
@@ -567,17 +567,24 @@ Review events include `proposal_id` and `decision_id`, and a `review_reason` whe
 
 ## 16. GitHub issue import
 
-Use `/api/v1/projects/{project_id}/integrations/github` on an active project. All endpoints require an active session. Every non-GET requires the standard browser origin and CSRF token. Responses are non-cacheable JSON under `data`. GitHub identifiers and issue numbers are decimal strings. Internal identifiers are UUIDs. All operations except the availability check also require an explicit operator grant for the workspace, project, repository and local user.
+Use `/api/v1/projects/{project_id}/integrations/github` on an active project. All endpoints require an active session. Every non-GET requires the standard browser origin and CSRF token. Responses are non-cacheable JSON under `data`. GitHub identifiers and issue numbers are decimal strings. Internal resource identifiers are UUIDs except for numeric sync run IDs. All operations except the availability check also require an explicit operator grant for the workspace, project, repository and local user.
 
 | Method and suffix | Authorized caller and input | Successful result (200) |
 | --- | --- | --- |
-| GET base | Project member | Status with `available`, `simulated`, `repository`, `repository_id`, `connection_id`, `connected_at`, `can_configure`, `can_import`. Unavailable hides repository data. Only the offline test factory marks its data as simulated. Verification checks current access separately. |
+| GET base | Project member | Status with `available`, `simulated`, `repository`, `repository_id`, `connection_id`, `connected_at`, `can_configure`, `can_import` and nullable `last_sync` for this connection generation. Unavailable hides repository data. Only the offline test factory marks its data as simulated. Verification checks current access separately. |
 | POST /verify | Manager, `{"repository_id":"77"}` | Status after checking metadata and issue access. No local write. |
 | PUT /connection | Workspace administrator, same body | Verified status. Connecting the same binding again is idempotent. |
 | DELETE /connection/{connection_id} | Workspace administrator | Disconnected status. Retains snapshots but blocks reads. |
 | POST /imports | Manager, `{"connection_id":"<uuid>","request_id":"<uuid>","page":1}` | Receipt with those fields and `scanned`, `imported`, `skipped`, `next_page`, `imported_at`. Pages 1–1000, default 1. Up to two 25-entry pages, newest created first. Pull requests and duplicates count as skipped. A full batch may offer another page that returns no issues. |
 | GET /issues | Granted member, optional `state=open\|closed`, `limit` 1–100 (default 50), `cursor` | Array of `id`, `number`, `title`, `state`, `imported_at`. Continue with `meta.next_cursor` and unchanged filters. |
 | GET /issues/{issue_id} | Granted member, local issue UUID | Summary plus `repository`, `repository_id`, `external_id`, `source_url`, nullable `body`, string arrays `labels` and `assignees`, source `created_at` and `updated_at`. |
+| POST /sync | Manager, `{"connection_id":"<uuid>","request_id":"<uuid>"}` | Receipt with both UUIDs, integer `id`, `synced_at`, `scanned`, `imported`, `updated`, `unchanged` and boolean `has_more`. Scanned includes skipped pull requests. |
+| GET /sync | Granted member, optional positive `before` run ID | Up to 20 project receipts, newest ID first, excluding the boundary. |
+| GET /issues/{issue_id}/versions | Granted member, optional positive `before` version number | Up to 10 saved details with `version`, `document_version_id` and `captured_at`, descending and excluding the boundary. |
+
+For sync, retry the same UUID pair as the same actor after a lost response. Use a fresh request UUID for each continuation. A full batch of 50 raw entries can set `has_more` even when the next batch contains only previously seen issues. On 409 `GITHUB_SYNC_CONFLICT`, reload the latest receipt before resuming. A full final page at the 1,000-page cap fails with 502 `GITHUB_PAGE_LIMIT`. Failed batches commit no cursor or partial counts.
+
+Authorized issue search results include `source_type: "github_issue"`. Search results and exact version inspection can include a `github` object with `repository`, `repository_id`, `external_id`, `number`, `title`, `state`, `source_url` and `updated_at`. Use the pinned version UUID for inspection. The source URL points to GitHub's current issue. The note write API cannot create or edit this source type.
 
 Replay the same request UUID, connection generation and page to recover a lost receipt. A fresh UUID requests another manual import. These operations never update the official plan version. Imported text is data only.
 

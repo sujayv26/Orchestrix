@@ -411,9 +411,11 @@ Enforce security at every boundary:
 
 Prevent information leakage through AI context, API responses, logs, caching and external integrations.
 
-### Manual GitHub import (4.1)
+### Manual GitHub import and synchronization (4.1–4.2)
 
-The project GitHub route calls `app/api/github_routes.py`. The service in `app/github` resolves a project-specific operator grant and current membership, then releases the database session's transaction before bounded REST reads. The provider accepts a typed grant rather than a caller-selected URL. After I/O the service revalidates the session and scope. Import writes use the workspace and project locks and persist the snapshot, receipt and audit together. Issue inspection rechecks provider access. No worker, webhook, evidence index, planner, task conversion or GitHub write participates. See [data flow and limits](GITHUB_IMPORT.md).
+The project GitHub route calls `app/api/github_routes.py`. The service in `app/github` resolves a project-specific operator grant and current membership, then releases the database session's transaction before bounded REST reads. The provider accepts a typed grant rather than a caller-selected URL. After I/O the service revalidates the session and scope. Import writes use the workspace and project locks and persist the snapshot, receipt and audit together. Issue inspection rechecks provider access. Sync uses the same boundary. It reads all issue states in ascending update order, then checks the last committed run under lock before saving the new cursor, receipt, version history and current projection together.
+
+The evidence layer uses a request-local repository access check and a correlated database filter before ranking. Planning can attach authorized immutable versions. Proposal inspection and approval recheck them independently. Neither import nor synchronization invokes planning, changes tasks or writes to GitHub. There is no background worker or webhook. See [data flow and limits](GITHUB_IMPORT.md).
 
 ## 15. Deployment architecture
 

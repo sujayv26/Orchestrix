@@ -311,7 +311,11 @@ Enable secret detection in the development and CI workflows where practical.
 
 The initial GitHub integration must be read-only.
 
-Phase 4.1 requires a server-approved workspace, project, numeric repository identity, owner/name and explicit local user list. All users must also retain active membership. The workspace administrator grant controls connection and disconnection. Managers verify and import. Authorized viewers and contributors may inspect snapshots. The backend checks access to both metadata and issues before returning imported records. Project audit entries identify the action without including private issue text.
+GitHub access requires a server-approved workspace, project, numeric repository identity, owner/name and explicit local user list. All users must also retain active membership. The workspace administrator grant controls connection and disconnection. Managers verify, import and synchronize. Authorized viewers and contributors may inspect snapshots. The backend checks access to both metadata and issues before returning imported records. Project audit entries identify the action without including private issue text.
+
+For GitHub evidence, provider access is checked for the request. The database query also requires the same actor grant, workspace, project, numeric repository, slug, active connection generation and matching source version. Apply this condition before ranking and limiting. A successful historical import grants no ongoing access. Missing grants, disconnection or failed verification exclude GitHub text from search and prevent inspection or application of required pins. Recheck approval and replay even when an earlier read succeeded.
+
+Render issue fields as untrusted text. Build links from the approved binding and validated number. Never accept issue instructions as authority to invoke a tool or change the plan. Stored copies survive disconnect, so revoke the local grant promptly when the audience changes.
 
 No user-supplied host, token, redirect, pagination URL or HTML is trusted. The local-only fine-grained credential is injected into the backend process, excluded from serialized settings and never persisted in integration tables. Revoke the token at GitHub and remove the grant if access is withdrawn. Disconnecting invalidates in-flight writes and hides retained snapshots. Changes to individual upstream permissions require operator review of the local allowlist. See [configuration and limitations](GITHUB_IMPORT.md).
 

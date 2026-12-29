@@ -68,9 +68,15 @@ Permission-filtered keyword retrieval over real project evidence is the Phase 3 
 
 ### Enhanced release sources
 
-- Read-only GitHub issues.
+- Read-only GitHub issues in authorized projects (4.2).
 - Uploaded project documents.
 - Additional authorized project documentation.
+
+### GitHub evidence in 4.2
+
+Search considers each issue's latest saved version. The query checks project, current connection and repository authorization before ranking. The stored text joins title, body (empty when absent) and `State: open` or `State: closed` with two newlines between fields. Keyword matching considers the first 16,000 Unicode code points, with excerpts up to 480. Highlight ranges index that exact text, including separators. Inspection resolves the saved version ID and its original metadata, even after the issue changes.
+
+Explicit source filters use keyword search. In mixed hybrid search GitHub contributes through keyword candidates. Optional semantic indexing remains scoped to notes. When GitHub is inaccessible, mixed retrieval can still return eligible project notes.
 
 ### Future sources
 
