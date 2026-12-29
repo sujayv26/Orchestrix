@@ -67,6 +67,27 @@ def respond(request: httpx.Request) -> httpx.Response:
             ),
         )
     ]
+    if request.url.params.get("sort") == "updated":
+        rows.append(
+            {
+                **rows[0],
+                "id": 10051,
+                "number": 51,
+                "title": "Validate the payment sandbox",
+                "body": "Check the callback with the synthetic payment fixture.",
+                "html_url": f"https://github.com/{REPOSITORY}/issues/51",
+                "updated_at": "2026-12-18T08:00:00Z",
+            }
+        )
+        rows[0].update(
+            title="Restore the checkout test fixture · OAuth blocker",
+            body="Authentication integration is blocked by an OAuth configuration problem. "
+            "The gateway depends on a valid callback URL.\n\nSynthetic issue for offline review.",
+            updated_at="2026-12-19T10:20:00Z",
+        )
+        rows.sort(key=lambda r: str(r["updated_at"]))
+        since = request.url.params.get("since", "")
+        rows = [r for r in rows if str(r["updated_at"]) > since]
     return httpx.Response(200, json=rows[: int(request.url.params["per_page"])])
 
 

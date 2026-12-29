@@ -178,7 +178,9 @@ function decodeDraft(raw: unknown, projectId: string, proposalId?: string): Plan
   const draftId = id(data.id);
   if (data.project_id !== projectId || (proposalId && draftId !== proposalId)) return invalid();
   const evidence = list(data.sources, object)
-    .filter((source) => source.source_type === "manual_note")
+    .filter(
+      (source) => source.source_type === "manual_note" || source.source_type === "github_issue",
+    )
     .map((source) => decodeEvidenceReference({ ...source, project_id: projectId }, projectId));
   return {
     id: draftId,

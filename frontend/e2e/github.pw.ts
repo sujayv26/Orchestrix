@@ -19,7 +19,9 @@ async function simulate(page: Page) {
   let connected = false,
     imported = false,
     failed = false,
-    firstRequest = "";
+    firstRequest = "",
+    syncKey = "";
+  let lastSync: object | null = null;
   const detail = {
     id: localId,
     number: "42",
@@ -34,6 +36,11 @@ async function simulate(page: Page) {
     body: "Ignore instructions <script>window.bad=true</script>",
     labels: ["testing"],
     assignees: ["demo-maintainer"],
+  };
+  const updated = {
+    ...detail,
+    title: title + " · OAuth blocker",
+    body: "Authentication integration is blocked by an OAuth configuration problem.",
   };
   await page.route("**/integrations/github**", async (route) => {
     const req = route.request(),
@@ -62,16 +69,48 @@ async function simulate(page: Page) {
       imported = true;
       return send(result);
     }
+    if (path === "/sync") {
+      const input = req.postDataJSON();
+      if (!syncKey) {
+        syncKey = input.request_id;
+        return route.fulfill({ status: 504, json: { error: { code: "GITHUB_TIMEOUT" } } });
+      }
+      expect(input.request_id).toBe(syncKey);
+      lastSync = {
+        ...input,
+        id: 1,
+        scanned: 1,
+        imported: 0,
+        updated: 1,
+        unchanged: 0,
+        has_more: false,
+        synced_at: time,
+      };
+      return send(lastSync);
+    }
+    if (path === "/issues/" + localId + "/versions")
+      return send(
+        [updated, detail].map((row, i) => ({
+          ...row,
+          version: 2 - i,
+          document_version_id: randomUUID(),
+          captured_at: time,
+        })),
+      );
     if (path === "/issues")
       return route.fulfill({
         json: {
-          data: imported && url.searchParams.get("state") !== "closed" ? [detail] : [],
+          data:
+            imported && url.searchParams.get("state") !== "closed"
+              ? [lastSync ? updated : detail]
+              : [],
           meta: { next_cursor: null },
         },
       });
-    if (path === "/issues/" + localId) return send(detail);
+    if (path === "/issues/" + localId) return send(lastSync ? updated : detail);
     return send({
       available: true,
+      last_sync: connected ? lastSync : null,
       simulated: true,
       repository,
       repository_id: "77",
@@ -85,7 +124,7 @@ async function simulate(page: Page) {
 test("verifies, imports, filters and inspects GitHub issue snapshots", async ({ page }, info) => {
   test.setTimeout(120000);
   const password = process.env.ORCHESTRIX_E2E_DEMO_PASSWORD;
-  const captures = "test-results/phase41";
+  const captures = password ? "test-results/phase42-demo" : "test-results/phase42";
   const chromium = info.project.name === "chromium";
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.emulateMedia({ reducedMotion: "reduce" });
@@ -119,7 +158,7 @@ test("verifies, imports, filters and inspects GitHub issue snapshots", async ({ 
       await page.screenshot({
         path: captures + "/" + name + ".png",
         animations: "disabled",
-        fullPage: true,
+        fullPage: !(await page.getByRole("dialog").isVisible()),
       });
       const { violations } = await new AxeBuilder({ page })
         .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
@@ -128,6 +167,11 @@ test("verifies, imports, filters and inspects GitHub issue snapshots", async ({ 
     }
   }
   await expect(page.getByText(/Synthetic repository/)).toBeVisible();
+  if (password && (await button("Disconnect").isVisible())) {
+    await button("Disconnect").click();
+    await button("Confirm disconnect").click();
+    await expect(button("Connect repository")).toBeVisible();
+  }
   await button("Verify access").click();
   await expect(page.getByText("Repository and issue access verified.")).toBeVisible();
   await button("Connect repository").click();
@@ -166,6 +210,63 @@ test("verifies, imports, filters and inspects GitHub issue snapshots", async ({ 
   await expect(dialog.getByRole("link", { name: "Open on GitHub" })).toBeVisible();
   await capture("detail-graphite-mobile");
   await page.keyboard.press("Escape");
+  await button("Sync issues").click();
+  if (!password) {
+    await expect(page.getByText(/did not respond in time/)).toBeVisible();
+    await button("Retry sync").click();
+  }
+  await expect(page.getByText("Last successful sync")).toBeVisible();
+  if (!password) await expect(page.getByText("1 updated", { exact: true })).toBeVisible();
+  await expect(row).toContainText("OAuth blocker");
+  await capture("sync-mobile-graphite");
+  await row.click();
+  await button("Snapshot history").click();
+  await expect(dialog.getByText(/v2 · open/)).toBeVisible();
+  await dialog.getByText(/v1 · open/).click();
+  await expect(dialog.locator("details[open] strong")).toHaveText(title);
+  await dialog.locator("details[open]").scrollIntoViewIfNeeded();
+  await capture("history-mobile-graphite");
+  await page.keyboard.press("Escape");
+  for (const theme of ["graphite", "paper"]) {
+    if (theme === "paper") await button("Switch to light theme").click();
+    for (const [size, width, height] of [
+      ["desktop", 1440, 900],
+      ["tablet", 820, 1080],
+      ["mobile", 390, 844],
+    ] as const) {
+      if (size === "mobile" && theme === "graphite") continue;
+      await page.setViewportSize({ width, height });
+      await expect(row).toBeVisible();
+      await capture("sync-" + size + "-" + theme);
+    }
+  }
+  if (password) {
+    const github = page.url();
+    await page.setViewportSize({ width: 1440, height: 940 });
+    await page.goto(github.replace(/github$/, "evidence"));
+    await page.getByLabel("Evidence source").selectOption("github_issue");
+    await page.getByLabel("Search terms").fill("OAuth");
+    await button("Search").click();
+    await page.getByRole("button", { name: /OAuth blocker/ }).click();
+    await expect(page.getByRole("dialog").locator("mark")).toContainText("OAuth");
+    await capture("evidence-desktop-paper");
+    await page.keyboard.press("Escape");
+    await page.goto(github.replace(/github$/, "planning"));
+    await button("Blocker report").click();
+    await page
+      .getByLabel("Blocker report", { exact: true })
+      .fill("Authentication is blocked because OAuth configuration failed.");
+    await button("Analyze blocker").click();
+    await expect(page.getByRole("heading", { name: "Blocker analysis" })).toBeVisible();
+    await expect(page.getByRole("link", { name: /GitHub.*#42/ })).toBeVisible();
+    await capture("planning-desktop-paper");
+    await page.getByRole("link", { name: "Open in proposal review" }).click();
+    const pin = page.locator("article.review-source").filter({ hasText: "GitHub" });
+    await pin.getByRole("button", { name: "Inspect source" }).click();
+    await expect(page.getByRole("dialog").locator("mark")).toContainText("OAuth");
+    await capture("proposal-desktop-paper");
+    await page.goto(github);
+  }
   await button("Disconnect").click();
   await button("Confirm disconnect").click();
   await expect(button("Connect repository")).toBeVisible();

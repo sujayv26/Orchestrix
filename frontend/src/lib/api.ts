@@ -238,6 +238,10 @@ export function actionError(error: unknown) {
         "The connection changed. Refresh the repository before continuing.",
       GITHUB_NOT_CONNECTED: "The repository is disconnected. Refresh to check its status.",
       GITHUB_RATE_LIMITED: "Request limit reached. Wait before trying again.",
+      GITHUB_SYNC_CONFLICT: "Another sync finished first. Retry to use its saved position.",
+      GITHUB_PAGE_LIMIT:
+        "The provider page limit was reached. The last saved position is unchanged.",
+      GITHUB_IDENTITY_CONFLICT: "Issue identifiers conflict. No changes were saved for this batch.",
       GITHUB_TIMEOUT: "GitHub did not respond in time. Try again.",
       GITHUB_UNAVAILABLE: "GitHub is unavailable. Try again later.",
       GITHUB_INVALID_RESPONSE:

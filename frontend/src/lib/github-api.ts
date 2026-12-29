@@ -37,6 +37,7 @@ export function decodeBinding(value: unknown) {
     return invalid();
   return {
     repository,
+    lastSync: data.last_sync == null ? null : decodeSync(data.last_sync, id(data.connection_id)),
     simulated: data.simulated === true,
     repositoryId: decimal(data.repository_id),
     connection: data.connection_id === null ? null : id(data.connection_id),
@@ -102,6 +103,70 @@ export function runImport(projectId: string, connection: string, page: number, r
       return { scanned, imported, skipped, next, when: timestamp(data.imported_at) };
     },
     { connection_id: id(connection), request_id: id(requestId), page },
+  );
+}
+
+export function decodeSync(raw: unknown, connection: string, requestId?: string) {
+  const row = object(raw);
+  const scanned = count(row.scanned),
+    added = count(row.imported),
+    updated = count(row.updated),
+    unchanged = count(row.unchanged);
+  if (
+    row.connection_id !== connection ||
+    (requestId && row.request_id !== requestId) ||
+    typeof row.has_more !== "boolean" ||
+    scanned > 50 ||
+    added + updated + unchanged > scanned
+  )
+    return invalid();
+  return {
+    id: count(row.id),
+    requestId: id(row.request_id),
+    added,
+    updated,
+    unchanged,
+    more: row.has_more,
+    scanned,
+    when: timestamp(row.synced_at),
+  };
+}
+
+export function runSync(projectId: string, connection: string, requestId: string) {
+  return apiWrite(
+    endpoint(projectId) + "/sync",
+    "POST",
+    (value) => decodeSync(object(value).data, connection, requestId),
+    { connection_id: id(connection), request_id: id(requestId) },
+  );
+}
+
+export function getRevisions(
+  projectId: string,
+  binding: Binding,
+  issueId: string,
+  before: number | null,
+  signal: AbortSignal,
+) {
+  return apiRead(
+    endpoint(projectId) +
+      "/issues/" +
+      id(issueId) +
+      "/versions" +
+      (before ? "?before=" + before : ""),
+    (raw) =>
+      list(object(raw).data, (value) => {
+        const row = object(value);
+        const version = count(row.version);
+        if (!version || (before && version >= before)) return invalid();
+        return {
+          ...decodeDetail({ data: row }, binding, issueId),
+          version,
+          versionId: id(row.document_version_id),
+          captured: timestamp(row.captured_at),
+        };
+      }),
+    signal,
   );
 }
 

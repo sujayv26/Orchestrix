@@ -695,7 +695,7 @@ function PlanningEvidence({
 
 function PlanningCitation({ scope, item }: { scope: ProjectScope; item: EvidenceReference }) {
   const original = useQuery(originalOptions(scope, item.documentId, item.versionId));
-  if (original.isPending)
+  if (original.isPending || original.isFetching)
     return (
       <p role="status" className="workflow-muted">
         Checking source access…
@@ -716,7 +716,15 @@ function PlanningCitation({ scope, item }: { scope: ProjectScope; item: Evidence
           evidenceParams(item)
         }
       >
-        {item.title} · v{item.version}
+        {item.github
+          ? "GitHub · " +
+            item.github.repository +
+            " #" +
+            item.github.number +
+            " · " +
+            item.github.title
+          : item.title}{" "}
+        · v{item.version}
       </Link>
       {excerpt ? (
         <blockquote className="evidence-excerpt">{excerpt.match}</blockquote>

@@ -109,6 +109,23 @@
 .github-detail dd {
   margin: 0;
 }
+.github-version {
+  border-inline-start: 2px solid var(--primary);
+  background: var(--subtle);
+  border-radius: 0 var(--control-radius) var(--control-radius) 0;
+  padding: 4px 14px;
+  font-size: 14px;
+}
+.github-version summary {
+  cursor: pointer;
+  line-height: 1.6;
+  min-height: 44px;
+  padding-block: 11px;
+  font-weight: 600;
+}
+.github-version p {
+  margin-block: 8px;
+}
 .github-body {
   white-space: pre-wrap;
   line-height: 1.6;

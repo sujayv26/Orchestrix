@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { decodeBinding, decodeDetail } from "./github-api";
+import { decodeGitHubSource } from "./evidence-api";
+import { decodeBinding, decodeDetail, decodeSync } from "./github-api";
 
 const row = {
   available: true,
@@ -29,6 +30,43 @@ const data = {
 const binding = decodeBinding({ data: row })!;
 
 describe("GitHub contracts", () => {
+  it("validates sync receipts against the active connection and request", () => {
+    const result = {
+      id: 1,
+      connection_id: issueId,
+      request_id: issueId,
+      scanned: 5,
+      imported: 1,
+      updated: 2,
+      unchanged: 1,
+      has_more: true,
+      synced_at: date,
+    };
+    expect(decodeSync(result, issueId, issueId)).toMatchObject({
+      more: true,
+      added: 1,
+      updated: 2,
+    });
+    for (const patch of [
+      { connection_id: "other" },
+      { request_id: "other" },
+      { updated: 5 },
+      { scanned: 51 },
+      { unchanged: -1 },
+    ]) {
+      expect(() => decodeSync({ ...result, ...patch }, issueId, issueId)).toThrow();
+    }
+  });
+  it("reconstructs safe GitHub citation links", () => {
+    expect(decodeGitHubSource(data).url).toBe(data.source_url);
+    for (const patch of [
+      { repository: "example/.." },
+      { source_url: "javascript:alert(1)" },
+      { number: "43" },
+    ]) {
+      expect(() => decodeGitHubSource({ ...data, ...patch })).toThrow();
+    }
+  });
   it("keeps disconnected separate from unavailable", () => {
     expect(binding.connection).toBeNull();
     expect(decodeBinding({ data: { available: false } })).toBeNull();

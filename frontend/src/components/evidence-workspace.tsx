@@ -14,6 +14,7 @@ import {
   type EvidenceDocument,
   type EvidenceReference,
   type RetrievalMode,
+  type SourceFilter,
 } from "@/lib/evidence-api";
 import {
   documentOptions,
@@ -25,7 +26,7 @@ import {
 } from "@/lib/evidence-queries";
 import { canWriteTasks, type ProjectScope } from "@/lib/project-queries";
 import { useAction } from "@/lib/use-action";
-import { OriginalEvidenceText } from "./evidence-original";
+import { OriginalEvidenceText, GitHubProvenance } from "./evidence-original";
 import { ProjectTime } from "./project-status";
 import { Button, Input } from "./ui/controls";
 import { Dialog } from "./ui/dialog";
@@ -37,6 +38,7 @@ export default function EvidenceWorkspace({ scope }: { scope: ProjectScope }) {
   const [notice, setNotice] = useState("");
   const [results, setResults] = useState<{ hits: EvidenceHit[]; mode: RetrievalMode }>();
   const [mode, setMode] = useState<RetrievalMode>("keyword");
+  const [source, setSource] = useState<SourceFilter>("");
   const [searchError, setSearchError] = useState("");
   const opener = useRef<HTMLButtonElement>(null);
   const heading = useRef<HTMLHeadingElement>(null);
@@ -66,7 +68,12 @@ export default function EvidenceWorkspace({ scope }: { scope: ProjectScope }) {
     setResults(undefined);
     void action.run(async () =>
       setResults(
-        await searchEvidence(scope.project.id, query, caps.modes.includes(mode) ? mode : "keyword"),
+        await searchEvidence(
+          scope.project.id,
+          query,
+          caps.modes.includes(mode) ? mode : "keyword",
+          source,
+        ),
       ),
     );
   }
@@ -84,9 +91,26 @@ export default function EvidenceWorkspace({ scope }: { scope: ProjectScope }) {
             name="q"
             type="search"
             required
-            placeholder="Search project notes"
+            placeholder="Search notes and GitHub issues"
           />
-          {caps.modes.length > 1 && (
+          <label>
+            <span className="sr-only">Evidence source</span>
+            <select
+              className="input"
+              disabled={action.pending}
+              value={source}
+              onChange={(event) => {
+                setSource(event.target.value as SourceFilter);
+                setResults(undefined);
+                setMode("keyword");
+              }}
+            >
+              <option value="">All sources</option>
+              <option value="manual_note">Project notes</option>
+              <option value="github_issue">GitHub issues</option>
+            </select>
+          </label>
+          {!source && caps.modes.length > 1 && (
             <label className="evidence-mode">
               <span className="sr-only">Retrieval mode</span>
               <select
@@ -106,7 +130,7 @@ export default function EvidenceWorkspace({ scope }: { scope: ProjectScope }) {
             <Search size={16} aria-hidden="true" /> Search
           </Button>
         </form>
-        {action.pending && <p role="status">Searching permitted notes…</p>}
+        {action.pending && <p role="status">Searching permitted evidence…</p>}
         <ActionFeedback error={searchError || action.error} />
         {results && (
           <>
@@ -123,8 +147,18 @@ export default function EvidenceWorkspace({ scope }: { scope: ProjectScope }) {
                         className="task-title-link"
                         onClick={(event) => inspect(hit.documentId, event.currentTarget, hit)}
                       >
-                        {hit.title}
+                        {hit.github ? hit.github.title : hit.title}
                       </button>
+                      <p className="workflow-muted">
+                        {hit.github
+                          ? "GitHub · " +
+                            hit.github.repository +
+                            " #" +
+                            hit.github.number +
+                            " · " +
+                            hit.github.state
+                          : "Project note"}
+                      </p>
                       {hit.excerpt && (
                         <blockquote className="evidence-excerpt">{hit.excerpt}</blockquote>
                       )}
@@ -232,40 +266,83 @@ export default function EvidenceWorkspace({ scope }: { scope: ProjectScope }) {
         title="Evidence inspection"
         description={scope.project.name}
       >
-        {document && (
-          <EvidenceInspector
-            key={document}
-            scope={scope}
-            documentId={document}
-            selected={isResourceId(version) ? version.toLowerCase() : null}
-            start={params.get("start")}
-            end={params.get("end")}
-            onVersion={(versionId) =>
-              setParams({ document, version: versionId }, { replace: true })
-            }
-            onUnavailable={() =>
-              setResults(
-                (current) =>
-                  current && {
-                    ...current,
-                    hits: current.hits.filter((hit) => hit.documentId !== document),
-                  },
-              )
-            }
-            onArchive={() => {
-              setResults(
-                (current) =>
-                  current && {
-                    ...current,
-                    hits: current.hits.filter((hit) => hit.documentId !== document),
-                  },
-              );
-              setNotice("Evidence archived.");
-              setParams({}, { replace: true });
-            }}
-          />
+        {document && params.get("source") === "github_issue" && isResourceId(version) ? (
+          <IssueOriginal scope={scope} document={document} version={version} params={params} />
+        ) : (
+          document && (
+            <EvidenceInspector
+              key={document}
+              scope={scope}
+              documentId={document}
+              selected={isResourceId(version) ? version.toLowerCase() : null}
+              start={params.get("start")}
+              end={params.get("end")}
+              onVersion={(versionId) =>
+                setParams({ document, version: versionId }, { replace: true })
+              }
+              onUnavailable={() =>
+                setResults(
+                  (current) =>
+                    current && {
+                      ...current,
+                      hits: current.hits.filter((hit) => hit.documentId !== document),
+                    },
+                )
+              }
+              onArchive={() => {
+                setResults(
+                  (current) =>
+                    current && {
+                      ...current,
+                      hits: current.hits.filter((hit) => hit.documentId !== document),
+                    },
+                );
+                setNotice("Evidence archived.");
+                setParams({}, { replace: true });
+              }}
+            />
+          )
         )}
       </Dialog>
+    </div>
+  );
+}
+
+function IssueOriginal({
+  scope,
+  document,
+  version,
+  params,
+}: {
+  scope: ProjectScope;
+  document: string;
+  version: string;
+  params: URLSearchParams;
+}) {
+  const original = useQuery(originalOptions(scope, document, version));
+  if (original.isFetching) return <LoadingState label="Checking issue access…" />;
+  if (!original.isSuccess || !original.data.github)
+    return (
+      <div className="workflow-stack">
+        <ActionFeedback error="This issue version is unavailable." />
+        <Button variant="secondary" onClick={() => void original.refetch()}>
+          Retry evidence
+        </Button>
+      </div>
+    );
+  const row = original.data;
+  return (
+    <div className="workflow-stack evidence-inspector">
+      <div className="workflow-heading">
+        <h3 dir="auto">{original.data.github.title}</h3>
+        <Status tone="active">Pinned v{row.number}</Status>
+      </div>
+      <GitHubProvenance source={original.data.github} />
+      <OriginalEvidenceText
+        content={row.content}
+        start={params.has("start") ? Number(params.get("start")) : null}
+        end={params.has("end") ? Number(params.get("end")) : null}
+      />
     </div>
   );
 }

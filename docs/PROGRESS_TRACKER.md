@@ -497,6 +497,12 @@ Checkpoint A pushed as `bf93419`. Checkpoint B adds request-scoped GitHub author
 
 Linux checks passed with Ruff, formatting, strict mypy, Alembic parity and 313 tests passed, five optional skips and 93% coverage on disposable PostgreSQL. The locked dependency resolution check passed. Offline evaluation passed 32 cases with 8/11 mock label matches and zero security failures. The runner emitted a pytest assertion-rewrite warning for an already imported AnyIO module.
 
+Checkpoint B pushed as `9aa62e4`. Both backend and frontend CI passed for A and B. Checkpoint C extends the GitHub workspace, evidence search, planning and proposal review. The synthetic walkthrough caught a saved-draft filter that discarded GitHub citations. The corrected client retains the exact version and offsets. A regression test covers reopening the draft.
+
+- [x] Frontend lint, formatting (automatic line endings locally), type checking, production build and 43 Vitest tests passed.
+- [x] Focused Playwright checks passed in Chromium and Firefox. A Chromium walkthrough against FastAPI, disposable PostgreSQL and mocked GitHub passed through issue history, evidence, blocker analysis, proposal source inspection and disconnect. Captures include both themes at desktop, tablet and mobile widths with automated accessibility checks.
+- [ ] Confirm the complete Linux browser matrix and backend CI on the review branch and PR.
+
 ### Milestone 4.3: Evidence-grounded reporting and project Q&A (deferred)
 
 - [ ] Implement project summaries.
@@ -760,7 +766,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Continue 4.2 with frontend workflows, browser verification, documentation and PR delivery. Resume from the last pushed checkpoint. Use offline fixtures only and keep BLK-002 open.
+Finish 4.2 documentation, confirm CI and open the owner-review PR from the last pushed checkpoint. Use offline fixtures only and keep BLK-002 open.
 
 ## 20. Completion and authorization rules
 
