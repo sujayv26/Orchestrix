@@ -6,7 +6,7 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 4 — integrations and reporting.
-- Current milestone: None active. Milestone 4.3 awaits separate owner authorization.
+- Current milestone: 4.3 — read-only reporting and Q&A on `feat/project-intelligence` from `7212633`.
 - Latest completed milestone: 4.2 — synchronization and permission-aware retrieval, owner-accepted for its implemented and offline-verified scope.
 - Application implementation: Phases 1 and 2 and the approved offline scope of Phase 3 are complete. Live-provider evaluation and production readiness remain open.
 - Git initialization: Initialized locally on main.
@@ -509,11 +509,13 @@ Checkpoint B pushed as `9aa62e4`. Both backend and frontend CI passed for A and 
 - [x] Post-merge verification at `57a1a3d`. [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52535237232) passed 313 tests with five skips and 93% coverage. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52535237212) passed 43 Vitest tests and 57 Playwright cases across Chromium, Firefox and WebKit.
 - [ ] Verify live import and synchronization before release under BLK-002. No credential retry was performed for 4.2.
 
-### Milestone 4.3: Evidence-grounded reporting and project Q&A (deferred)
+### Milestone 4.3: Evidence-grounded reporting and project Q&A
 
-- [ ] Implement project summaries.
-- [ ] Implement evidence-backed reports.
-- [ ] Verify reporting permissions.
+**IN PROGRESS.** Checkpoint A adds a repeatable-read report using the existing graph, scoped evidence, issue freshness, role-filtered review counts and seven-day manager activity. Shared downstream tasks count once. No migration. Linux Ruff, formatting, strict mypy, Alembic upgrade and parity and nine focused PostgreSQL and graph tests passed.
+
+- [x] Implement project summaries.
+- [x] Implement evidence-backed reports.
+- [x] Verify reporting permissions.
 - [ ] Evaluate report grounding.
 
 - [ ] Verify cited project answers and missing evidence handling.
@@ -779,7 +781,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Await separate owner authorization for Milestone 4.3. Keep BLK-002 open as a release gate. Do not retry live credentials, execute paid AI calls or deploy without separate approval.
+Continue Milestone 4.3 with offline question interpretation and exact evidence validation. BLK-002 remains open. Do not retry credentials, run paid AI, merge or deploy.
 
 ## 20. Completion and authorization rules
 

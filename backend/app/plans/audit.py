@@ -16,7 +16,7 @@ from app.proposals.schemas import OperationKind
 from app.workspace_models import WorkspaceAuditEvent
 from app.workspaces import MANAGER_ROLES
 
-_PROJECT_ACTIONS = (
+PROJECT_ACTIONS = (
     "project.created",
     "project.updated",
     "project.archived",
@@ -186,7 +186,7 @@ def list_audit(
         statement = select(WorkspaceAuditEvent).where(
             WorkspaceAuditEvent.workspace_id == project.workspace_id,
             WorkspaceAuditEvent.project_id == project.id,
-            WorkspaceAuditEvent.action.in_(_PROJECT_ACTIONS),
+            WorkspaceAuditEvent.action.in_(PROJECT_ACTIONS),
         )
         if filters.action is not None:
             statement = statement.where(WorkspaceAuditEvent.action == filters.action)

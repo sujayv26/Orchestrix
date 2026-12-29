@@ -67,11 +67,16 @@ class DependencyGraph:
 
     def downstream(self, start: UUID) -> DownstreamPaths:
         """Find reachable tasks by breadth-first search with stable UUID tie-breaking."""
-        if start not in self._tasks:
+        return self.downstream_from([start])
+
+    def downstream_from(self, starts: Iterable[UUID]) -> DownstreamPaths:
+        """Visit shared descendants once, retaining a shortest path from any root."""
+        roots = sorted(set(starts))
+        if not self._tasks.issuperset(roots):
             raise ValueError("Starting task must belong to the graph")
-        distances = {start: 0}
+        distances = dict.fromkeys(roots, 0)
         predecessors: dict[UUID, UUID] = {}
-        pending = deque([start])
+        pending = deque(roots)
         while pending:
             task_id = pending.popleft()
             for dependent in self._outgoing.get(task_id, ()):
@@ -80,7 +85,8 @@ class DependencyGraph:
                     predecessors[dependent] = task_id
                     pending.append(dependent)
 
-        del distances[start]
+        for root in roots:
+            del distances[root]
         return DownstreamPaths(distances, predecessors)
 
     def topological_order(self) -> list[UUID]:
