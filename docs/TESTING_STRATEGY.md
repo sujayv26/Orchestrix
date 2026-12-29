@@ -20,6 +20,14 @@ The [integrated browser case](../frontend/e2e/live-proposal-review.pw.ts) connec
 - Measure performance under documented conditions.
 - Establish reliable release acceptance criteria.
 
+### GitHub synchronization acceptance (4.2)
+
+Use disposable PostgreSQL and HTTPX MockTransport. Exercise an initial import, newer changes, closure, reopening, duplicate and older data, overlapping pages, lost responses and rollback. Check the cursor, audit counts, historical pins and unchanged official plan. Cover a seeded 4.1 upgrade, empty downgrade and rejection of a populated downgrade.
+
+Test mixed and filtered search with another project, missing grants, disconnect and upstream access denial. Verify a contributor can create an editable mock blocker proposal with deterministic impact. Check that changed evidence requires fresh review and revoked required evidence blocks approval and replay.
+
+The [synthetic walkthrough](GITHUB_IMPORT.md#local-demo-with-no-github-account) connects the browser to the test factory. Hosted Playwright uses intercepted GitHub integration responses for deterministic timeout, retry and history checks. It exercises real Orchestrix sessions. Neither path validates live provider access (BLK-002).
+
 ## 2. Testing principles
 
 - Write tests alongside implementation.

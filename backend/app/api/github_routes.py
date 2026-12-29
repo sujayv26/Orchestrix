@@ -8,7 +8,18 @@ from fastapi import APIRouter, Depends, Query, Request
 from app.api.auth_routes import Actor, DBSession, current_user
 from app.api.browser_security import Browser
 from app.api.errors import APIError
-from app.github.schemas import Detail, ImportRequest, IssueQuery, Result, Selection, Status, Summary
+from app.github.schemas import (
+    Detail,
+    ImportRequest,
+    IssueQuery,
+    Result,
+    Revision,
+    Selection,
+    Status,
+    Summary,
+    SyncRequest,
+    SyncResult,
+)
 from app.github.service import Workspace
 from app.plans.schemas import PlanPage
 from app.workspaces import WorkspaceChange
@@ -58,6 +69,25 @@ def disconnect(connection_id: UUID, scope: Scoped) -> dict[str, Status]:
 @router.post("/imports")
 def manual_import(data: ImportRequest, scope: Scoped) -> dict[str, Result]:
     return {"data": scope.ingest(data)}
+
+
+@router.post("/sync")
+def synchronize(data: SyncRequest, scope: Scoped) -> dict[str, SyncResult]:
+    return {"data": scope.synchronize(data)}
+
+
+@router.get("/sync")
+def sync_history(
+    scope: Scoped, before: Annotated[int, Query(gt=0, le=2**63 - 1)] | None = None
+) -> dict[str, list[SyncResult]]:
+    return {"data": scope.runs(before)}
+
+
+@router.get("/issues/{issue_id}/versions")
+def revisions(
+    issue_id: UUID, scope: Scoped, before: Annotated[int, Query(gt=0, le=2**31 - 1)] | None = None
+) -> dict[str, list[Revision]]:
+    return {"data": scope.revisions(issue_id, before)}
 
 
 @router.get("/issues")

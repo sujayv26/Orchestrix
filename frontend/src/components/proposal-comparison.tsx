@@ -17,7 +17,7 @@ import {
   type ProposalReview,
   type ProposalSource,
 } from "@/lib/proposal-api";
-import { OriginalEvidenceText } from "./evidence-original";
+import { OriginalEvidenceText, GitHubProvenance } from "./evidence-original";
 import { Button } from "./ui/controls";
 import { Dialog } from "./ui/dialog";
 import { ActionFeedback, LoadingState, Status } from "./ui/state";
@@ -358,7 +358,16 @@ export function PinnedEvidence({
       )}
       {sources.map((source, index) => (
         <article className="review-source" key={source.versionId + "/" + index}>
-          <h4>{source.title}</h4>
+          <h4>
+            {source.github
+              ? "GitHub · " +
+                source.github.repository +
+                " #" +
+                source.github.number +
+                " · " +
+                source.github.title
+              : source.title}
+          </h4>
           <p className="review-version">
             Pinned v{source.version} · {source.required ? "Required" : "Optional"}
           </p>
@@ -395,7 +404,7 @@ export function PinnedEvidence({
 }
 
 function PinnedOriginal({ scope, source }: { scope: ProjectScope; source: ProposalSource }) {
-  const note = source.type === "manual_note";
+  const note = source.type === "manual_note" || source.type === "github_issue";
   const versionQuery = useQuery({
     ...originalOptions(scope, source.documentId, source.versionId),
     enabled: note,
@@ -430,7 +439,14 @@ function PinnedOriginal({ scope, source }: { scope: ProjectScope; source: Propos
           )}
         </>
       ) : (
-        <OriginalEvidenceText content={active.data.content} start={source.start} end={source.end} />
+        <>
+          {versionQuery.data?.github && <GitHubProvenance source={versionQuery.data.github} />}
+          <OriginalEvidenceText
+            content={active.data.content}
+            start={source.start}
+            end={source.end}
+          />
+        </>
       )}
     </div>
   );

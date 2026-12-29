@@ -53,7 +53,19 @@ class VersionSummary(BaseModel):
     created_at: datetime
 
 
+class GitHubSource(BaseModel):
+    repository: str
+    repository_id: str
+    number: str
+    external_id: str
+    source_url: str
+    title: str
+    state: Literal["open", "closed"]
+    updated_at: datetime
+
+
 class VersionView(VersionSummary):
+    github: GitHubSource | None = None
     content: str
 
 
@@ -77,6 +89,7 @@ class SearchQuery(PlanInput):
     ]
     limit: Annotated[int, Field(strict=True, ge=1, le=20)] = 10
     mode: EvidenceMode = "keyword"
+    source_type: Literal["manual_note", "github_issue"] | None = None
 
 
 class EvidenceReference(BaseModel):
@@ -85,7 +98,8 @@ class EvidenceReference(BaseModel):
     document_title: str
     document_version_id: UUID
     version: int
-    source_type: Literal["manual_note"] = "manual_note"
+    source_type: Literal["manual_note", "github_issue"] = "manual_note"
+    github: GitHubSource | None = None
     excerpt_start: int | None = None
     excerpt_end: int | None = None
     chunk_id: UUID | None = None

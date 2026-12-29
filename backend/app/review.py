@@ -16,7 +16,9 @@ from starlette.exceptions import HTTPException
 from starlette.responses import RedirectResponse, Response
 
 from app.api.auth_routes import Actor, DBSession
+from app.api.browser_security import Browser
 from app.api.errors import APIError
+from app.api.github_access import authorize
 from app.auth import SafeUser
 from app.evidence import service as evidence
 from app.evidence.semantic import request_embeddings
@@ -298,7 +300,10 @@ def proposals_page(
 
 
 @router.get("/proposals/{proposal_id}")
-def proposal_page(request: Request, proposal_id: UUID, actor: Actor, db: DBSession) -> Response:
+def proposal_page(
+    request: Request, proposal_id: UUID, actor: Actor, db: DBSession, security: Browser
+) -> Response:
+    authorize(request, db, security, actor.id, proposal_id=proposal_id)
     view, diff, decision = proposals.read_review(db, proposal_id, actor.id)
     context = _project_context(db, view.project_id, actor, include_archived=True)
     can_edit = context["role"] == Role.MANAGER or view.created_by == actor.id

@@ -8,6 +8,7 @@ from fastapi.concurrency import run_in_threadpool
 from app.api.auth_routes import Actor, DBSession
 from app.api.browser_security import Browser
 from app.api.errors import APIError
+from app.api.github_access import authorize
 from app.api.proposal_routes import ProposalActor, RequestKey
 from app.evidence.semantic import request_embeddings
 from app.planning import service
@@ -32,6 +33,15 @@ async def _execute(
     response: Response,
     security: Browser,
 ) -> PlanningResponse:
+    await run_in_threadpool(
+        authorize,
+        request,
+        db,
+        security,
+        actor.actor_id,
+        None if isinstance(data, BriefRetry) else data.project_id,
+        source_id=data.source_version_id if isinstance(data, BriefRetry) else None,
+    )
     reserved = await run_in_threadpool(service.reserve, db, data, actor, key)
     if isinstance(reserved, service.PreparedRun):
         mode = reserved.options.evidence_mode or security.settings.planning_evidence_mode
@@ -45,6 +55,10 @@ async def _execute(
             outcome = await run_in_threadpool(service.finish, db, reserved, actor, prepared)
         else:
             generated = await service.call_provider(prepared, actor.correlation_id)
+            if db.info.get("github_permit"):
+                await run_in_threadpool(
+                    authorize, request, db, security, actor.actor_id, prepared.key[0]
+                )
             outcome = await run_in_threadpool(service.finish, db, prepared, actor, generated)
     else:
         outcome = reserved

@@ -15,6 +15,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import Settings
 from app.core.database import create_migration_engine
+from app.github.models import Connection, Receipt, RevisionData, Snapshot
 from app.models import Membership, Project, Task, TaskDependency, User, Workspace
 from app.planning.models import PlanningAttempt
 from app.proposal_models import (
@@ -106,6 +107,8 @@ def test_fresh_migration_and_round_trip(
             "github_connections",
             "github_issues",
             "github_imports",
+            "github_sync_runs",
+            "github_revisions",
         }
         for table, names in expected_indexes.items():
             indexes = inspect(engine).get_indexes(table)
@@ -681,6 +684,64 @@ def test_planning_downgrade_preserves_recorded_attempts(
         assert "Cannot downgrade planning history" in str(error.value.__context__)
         with Session(engine) as db:
             assert db.get(PlanningAttempt, key) is not None
+        command.check(empty_migration_config)
+    finally:
+        engine.dispose()
+
+
+def test_backfill_github_import(empty_database: Settings, empty_migration_config: Config) -> None:
+    command.upgrade(empty_migration_config, "20261229_0009")
+    engine = create_migration_engine(empty_database)
+    try:
+        with Session(engine) as db, db.begin():
+            scope = add_scope(db)
+            cid = uuid4()
+            now = datetime.now(UTC)
+            db.add(
+                Connection(
+                    project_id=scope.project.id,
+                    workspace_id=scope.workspace.id,
+                    connection_id=cid,
+                    connected_at=now,
+                    repository="example/orbit",
+                    repository_id=77,
+                )
+            )
+            db.flush()
+            db.add(
+                Receipt(
+                    project_id=scope.project.id,
+                    actor_id=scope.user.id,
+                    connection_id=cid,
+                    request_id=uuid4(),
+                    page=1,
+                    imported=1,
+                    skipped=0,
+                    scanned=1,
+                )
+            )
+            db.add(
+                Snapshot(
+                    project_id=scope.project.id,
+                    repository_id=77,
+                    number=42,
+                    external_id=100,
+                    title="Blocker",
+                    body="OAuth",
+                    state="open",
+                    labels=[],
+                    assignees=[],
+                    created_at=now,
+                    updated_at=now,
+                )
+            )
+        command.upgrade(empty_migration_config, "head")
+        with Session(engine) as db:
+            version = db.scalars(select(DocumentVersion)).one()
+            assert version.content == "Blocker\n\nOAuth\n\nState: open"
+            assert db.scalars(select(RevisionData)).one().version_id == version.id
+        with pytest.raises((CommandError, RuntimeError)):
+            command.downgrade(empty_migration_config, "20261229_0009")
         command.check(empty_migration_config)
     finally:
         engine.dispose()

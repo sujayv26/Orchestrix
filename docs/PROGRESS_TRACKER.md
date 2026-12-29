@@ -6,7 +6,7 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 4 — integrations and reporting.
-- Current milestone: None active. Milestone 4.2 awaits separate owner authorization.
+- Current milestone: 4.2 — synchronization and permission-aware retrieval on `feat/github-synchronization` from `4a8c08e`.
 - Latest completed milestone: 4.1, owner-accepted for its implemented and offline-verified scope.
 - Application implementation: Phases 1 and 2 and the approved offline scope of Phase 3 are complete. Live-provider evaluation and production readiness remain open.
 - Git initialization: Initialized locally on main.
@@ -486,10 +486,24 @@ Both [backend](https://github.com/sujayv26/Orchestrix/actions/runs/52441273725) 
 
 - [ ] Before release, obtain separate authorization and verify read-only access to the selected private repository, project binding, real issue titles, states and source links, duplicate prevention, access isolation, audit history, unchanged official plan and zero GitHub writes. Record redacted evidence before closing BLK-002.
 
-### Milestone 4.2: Synchronization and permission-aware retrieval (deferred)
+### Milestone 4.2: Synchronization and permission-aware retrieval
 
-- [ ] Reconcile source changes and access revocation.
-- [ ] Restrict retrieval to authorized project sources.
+**REVIEW REQUIRED.** Checkpoint A implements manual incremental sync, versioned snapshots, project receipts, cursor recovery and manager audit. Migration `20261229_0010` backfills the 4.1 import history. Ruff, formatting, strict mypy, Alembic parity and 56 provider, PostgreSQL integration and schema tests passed. The synthetic #42 journey checks updates, closure, reopening, older responses and unchanged plan. BLK-002 remains open.
+
+Checkpoint A pushed as `bf93419`. Checkpoint B adds request-scoped GitHub authorization, mixed keyword retrieval, exact historical citations and approval-time checks. Revocation hides source data and blocks approval and replay. Changed required content leads to a linked refresh. The existing mock planner and deterministic graph produced an editable blocker proposal without changing the official plan.
+
+- [x] Reconcile source changes and access revocation.
+- [x] Restrict retrieval to authorized project sources.
+
+Linux checks passed with Ruff, formatting, strict mypy, Alembic parity and 313 tests passed, five optional skips and 93% coverage on disposable PostgreSQL. The locked dependency resolution check passed. Offline evaluation passed 32 cases with 8/11 mock label matches and zero security failures. The runner emitted a pytest assertion-rewrite warning for an already imported AnyIO module.
+
+Checkpoint B pushed as `9aa62e4`. Both backend and frontend CI passed for A and B. Checkpoint C extends the GitHub workspace, evidence search, planning and proposal review. The synthetic walkthrough caught a saved-draft filter that discarded GitHub citations. The corrected client retains the exact version and offsets. A regression test covers reopening the draft.
+
+- [x] Frontend lint, formatting (automatic line endings locally), type checking, production build and 43 Vitest tests passed.
+- [x] Focused Playwright checks passed in Chromium and Firefox. A Chromium walkthrough against FastAPI, disposable PostgreSQL and mocked GitHub passed through issue history, evidence, blocker analysis, proposal source inspection and disconnect. Captures include both themes at desktop, tablet and mobile widths with automated accessibility checks.
+- [x] Checkpoint C pushed as `3d648ed`. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52531099867) passed 43 unit tests and 57 Playwright cases (19 each in Chromium, Firefox and WebKit), including the GitHub workflow in all three. [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52531099837) passed 313 tests with five skips, 93% coverage and zero security failures in deterministic evaluation.
+- [x] Updated the API, schema, security, retrieval, planning and UI contracts. The [offline demonstration](GITHUB_IMPORT.md#local-demo-with-no-github-account) and [seven synthetic screenshots](GITHUB_IMPORT.md#review-captures) cover the issue-to-proposal workflow.
+- [ ] Owner acceptance of 4.2. Verify the final PR checks against the submitted head before any separately authorized merge. Live provider verification remains deferred under BLK-002.
 
 ### Milestone 4.3: Evidence-grounded reporting and project Q&A (deferred)
 
@@ -658,7 +672,7 @@ Do not treat proposed technologies or settings as finalized merely because they 
 | ID | Description | Impact | Status |
 |---|---|---|---|
 | BLK-001 | Owner approved the corrected baseline and Milestone 1.1 | Phase 1 repository setup authorized; later milestones remain gated | RESOLVED |
-| BLK-002 | GitHub repository metadata returned HTTP 404 on Windows and in the backend | Live issue import verification is required before release. Offline 4.1 acceptance stands. | OPEN — verification deferred |
+| BLK-002 | GitHub repository metadata returned HTTP 404 on Windows and in the backend | Live issue import and synchronization verification are required before release. Offline 4.1 acceptance stands. | OPEN — verification deferred |
 
 Add new blockers only when they are actually identified.
 
@@ -754,7 +768,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Stop after Milestone 4.1 closure. Milestone 4.2 is unstarted. Keep BLK-002 open and wait for separate owner authorization before any further live verification or development.
+Review the 4.2 PR from `feat/github-synchronization` against `main`. On recovery, compare the local and remote branch tips, then check the PR workflows for that SHA. Keep BLK-002 open. Do not retry live credentials, merge or start 4.3 without separate authorization.
 
 ## 20. Completion and authorization rules
 

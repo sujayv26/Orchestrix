@@ -18,6 +18,7 @@ export const auditActions = [
   "github.connected",
   "github.disconnected",
   "github.imported",
+  "github.synchronized",
   "proposal.created",
   "proposal.edited",
   "proposal.validated",

@@ -8,6 +8,9 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ### Added
 
+- Added manual, read-only GitHub synchronization with transactional cursors, replayable receipts and immutable issue history.
+- Added permission-filtered GitHub keyword search and exact version inspection in evidence, planning and proposal review. Required GitHub sources are rechecked before approval.
+
 - Added locked frontend CI with lint, formatting, type checking, unit tests, and Chromium, Firefox and WebKit verification against disposable FastAPI and PostgreSQL.
 - Added a cross-browser accessibility sweep, desktop and mobile screenshot captures, and Phase 3 acceptance evidence.
 - Added the native proposal queue, structured draft forms, frozen comparisons and exact pinned-source inspection.

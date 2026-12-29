@@ -32,6 +32,7 @@ _PROJECT_ACTIONS = (
     "github.connected",
     "github.disconnected",
     "github.imported",
+    "github.synchronized",
     "proposal.created",
     "proposal.edited",
     "proposal.validated",
@@ -66,6 +67,10 @@ _AUDIT_FIELDS = frozenset(
         "validation_issue_count",
         "version",
         "version_id",
+        "imported",
+        "updated",
+        "unchanged",
+        "skipped",
     }
 )
 

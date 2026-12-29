@@ -6,8 +6,9 @@ from uuid import UUID
 from sqlalchemy import func, literal_column, or_, select
 from sqlalchemy.orm import Session
 
-from app.evidence.repository import current_versions, note_scope
+from app.evidence.repository import current_versions
 from app.evidence.schemas import MAX_NOTE_LENGTH, EvidenceMatch, SearchQuery
+from app.github.evidence import issue_scope, provenance
 from app.models import Project
 from app.plans.service import authorized_project
 from app.proposal_models import Document, DocumentVersion, document_keyword_vector
@@ -47,27 +48,38 @@ def parse_identifier(value: str) -> UUID | None:
 
 
 def find_matches(
-    db: Session, project: Project, terms: list[str], limit: int, *, identifier: UUID | None = None
+    db: Session,
+    project: Project,
+    terms: list[str],
+    limit: int,
+    *,
+    identifier: UUID | None = None,
+    source_type: str | None = None,
 ) -> list[EvidenceMatch]:
-    """Search only current notes in the already-authorized project snapshot."""
+    """Search only current authorized evidence in the already-authorized project snapshot."""
     if identifier is None and not terms:
         return []
     query = (
         select(
             Document.id,
             Document.title,
+            Document.source_type,
             DocumentVersion.id,
             DocumentVersion.version,
             func.left(DocumentVersion.content, MAX_NOTE_LENGTH),
         )
         .join(DocumentVersion, DocumentVersion.document_id == Document.id)
         .where(
-            *note_scope(project),
+            Document.project_id == project.id,
+            Document.workspace_id == project.workspace_id,
+            or_(Document.source_type == "manual_note", issue_scope(db, project.id)),
             Document.archived_at.is_(None),
             DocumentVersion.project_id == project.id,
             DocumentVersion.version == current_versions(),
         )
     )
+    if source_type:
+        query = query.where(Document.source_type == source_type)
     if identifier is not None:
         query = query.where(or_(Document.id == identifier, DocumentVersion.id == identifier))
     else:
@@ -77,16 +89,21 @@ def find_matches(
         query = query.where(vector.bool_op("@@")(ts_query)).order_by(
             func.ts_rank(vector, ts_query).desc()
         )
-    rows = db.execute(query.order_by(Document.created_at.desc(), Document.id).limit(limit))
+    rows = db.execute(query.order_by(Document.created_at.desc(), Document.id).limit(limit)).all()
+    metadata = provenance(db, project.id, {r[3] for r in rows if r[2] == "github_issue"})
     matches = []
     words = set(terms)
-    for document_id, title, version_id, version, text in rows:
+    for document_id, title, kind, version_id, version, text in rows:
+        if kind == "github_issue" and version_id not in metadata:
+            continue
         span = excerpt_for(text, words)
         matches.append(
             EvidenceMatch(
                 project_id=project.id,
                 document_id=document_id,
                 document_title=title,
+                source_type="github_issue" if kind == "github_issue" else "manual_note",
+                github=metadata.get(version_id),
                 document_version_id=version_id,
                 version=version,
                 excerpt_start=span[0] if span else None,
@@ -105,4 +122,6 @@ def search_notes(
         project = authorized_project(db, project_id, actor, include_archived=True)
         identifier = parse_identifier(query.q)
         terms = [] if identifier is not None else keywords(query.q)
-        return find_matches(db, project, terms, query.limit, identifier=identifier)
+        return find_matches(
+            db, project, terms, query.limit, identifier=identifier, source_type=query.source_type
+        )

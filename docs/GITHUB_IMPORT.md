@@ -1,10 +1,14 @@
-# Phase 4.1 · GitHub issue import
+# GitHub import, synchronization and evidence
 
-**Review scope** — An authorized manager can manually import GitHub issues into an isolated project view. A workspace administrator connects or disconnects the one repository approved for that project. The application makes only GitHub GET requests. Live repository access remains unverified. All examples and images below use synthetic data.
+**Milestone 4.2** adds manual synchronization and permission-aware evidence to 4.1 import. An authorized manager can import new issues or sync changes into an isolated project view. A workspace administrator connects or disconnects the one repository approved for that project. The application makes only GitHub GET requests. Live repository access remains unverified. All examples and images below use synthetic data.
 
-[Desktop list](github-import/issues-paper.png) · [Desktop detail](github-import/detail-paper.png) · [Mobile list](github-import/issues-graphite-mobile.png) · [Mobile detail](github-import/detail-graphite-mobile.png)
+## Review captures
 
-![Synthetic GitHub import on the Orchestrix project page](github-import/issues-paper.png)
+[Desktop sync](github-sync/sync-desktop-paper.png) · [Tablet graphite](github-sync/sync-tablet-graphite.png) · [Mobile sync](github-sync/sync-mobile-paper.png) · [Snapshot history](github-sync/history-mobile-graphite.png) · [Evidence](github-sync/evidence-desktop-paper.png) · [Blocker analysis](github-sync/planning-desktop-paper.png) · [Proposal inspection](github-sync/proposal-desktop-paper.png)
+
+![Synthetic issue synchronization and current saved states](github-sync/sync-desktop-paper.png)
+
+Earlier 4.1 import views · [Desktop list](github-import/issues-paper.png) · [Desktop detail](github-import/detail-paper.png) · [Mobile list](github-import/issues-graphite-mobile.png) · [Mobile detail](github-import/detail-graphite-mobile.png)
 
 ## What happens on import
 
@@ -12,9 +16,22 @@
 2. The service resolves the workspace from the project, checks live membership, role and the operator grant, then releases the database transaction. No external request runs while holding a plan lock.
 3. The HTTPX provider checks the numeric repository ID, owner/name and issues capability. It reads up to two pages of 25 entries, sorted by creation time, and skips pull requests. It rejects wrong source URLs, unexpected IDs, malformed content and oversized payloads before persistence.
 4. After I/O, the server rechecks the session, membership, grant and connection generation. It locks the workspace and project in the existing order. New issue snapshots, the actor-scoped receipt and a project audit event commit together. The official project version stays unchanged.
-5. The UI displays the confirmed receipt and reloads permitted issues. Reads check repository and Issues access before exposing snapshots. Detail links are rebuilt from the authorized slug and validated issue number and checked again by the client. Text is rendered literally. No source enters a prompt, evidence store or task.
+5. The UI displays the confirmed receipt and reloads permitted issues. Reads check repository and Issues access before exposing snapshots. Detail links are rebuilt from the authorized slug and validated issue number and checked again by the client. Text is rendered literally. A new issue becomes a versioned evidence document. Import and sync never create official tasks or run the planner.
 
-Repeat the same request ID, connection and page after a lost response to get the same receipt. A new manual request skips existing issues, including changed ones. Disconnecting hides all snapshots and invalidates the active connection UUID. Reconnecting the same binding restores the original snapshots. This is an import history, not a mirror. The state filter applies to the imported state. Deleted, edited or transferred issues are not reconciled. Recheck GitHub for current status. Revoking local grants or disconnecting is essential if a project's audience changes.
+Repeat the same request ID, connection and page after a lost response to get the same receipt. A new manual request skips existing issues, including changed ones. Disconnecting hides all snapshots and invalidates the active connection UUID. Reconnecting the same binding restores saved history under a new connection ID. Revoke local grants or disconnect if the project's audience changes.
+
+## How synchronization works
+
+1. **Sync issues** reads all states in ascending source update order, including closed and reopened issues. The first run for a connection starts at the beginning. Each request scans up to two pages of 25 entries. Continue manually when the receipt indicates more pages.
+2. The service matches numeric repository and issue IDs and checks the issue number. New IDs create documents. Strictly newer source timestamps append versions and update the latest saved state. Older and equal timestamps leave existing versions intact. The state filter uses the latest saved state.
+3. The next request overlaps the last observed update second to cover ties. A full batch that cannot advance the timestamp uses a page offset. A successful batch commits the cursor, receipt, snapshots and count-only `github.synchronized` audit event together. A concurrent winner invalidates a stale cursor. Refresh the status before continuing.
+4. A failed page aborts the batch. The previous successful receipt stays visible. Retry the same operation after recovery. A timeout after commit can replay the receipt without duplicating history. A completed batch can still have more pages. Repeated observations can count as unchanged.
+
+This captures observed states only. It cannot reconstruct intermediate edits, distinguish changes with the same update timestamp, detect deletion by absence or track transfers. Page order can change during a scan. Source links open the current issue. Use the pinned version in Orchestrix for historical review.
+
+## How evidence stays scoped
+
+A project role alone does not grant access to GitHub evidence. Each request must also satisfy the server grant and active connection checks. Search applies authorization before ranking. Disconnected or inaccessible issues disappear from mixed results. Manual notes remain available. Each citation keeps its exact version, original-text offsets and source metadata. Inspecting a proposal does not substitute newer content. Changed required evidence needs linked refresh and fresh review. Missing required access blocks application.
 
 ## Local demo with no GitHub account
 
@@ -55,9 +72,14 @@ npm.cmd run dev
 1. Open [Orchestrix](http://127.0.0.1:5173), sign in as the seeded manager and choose **Workspace Alpha → Sample E-commerce → GitHub**.
 2. Check the **Synthetic repository** label. Verify access, connect and import. Four test issues should appear. Filter by state and open issue #42. Inspect its description, timestamps, labels and source link. The demo URL is illustrative.
 3. Import again. Expect zero new issues and four skipped entries. Check **Audit** for the import and confirm the official task graph and project version are unchanged.
-4. Sign in as the seeded viewer to check read-only access. As the manager, disconnect and confirm the list disappears. Stop both terminals with Ctrl+C. When done with the disposable data, run `docker compose -p orchestrix41demo --profile test stop postgres-test` from the repository root, then close the test shell.
+4. Select **Sync issues**. On a fresh fixture, expect one new issue (#51), one updated issue (#42) and three unchanged. Open #42 → **Snapshot history** and compare v1 with the OAuth blocker in v2. Repeat sync and confirm there is still one #42 and no v3.
+5. In **Evidence**, select GitHub issues and search for `OAuth`. Inspect the highlighted v2 text. In **Planning → Blocker report**, enter “Authentication is blocked because OAuth configuration failed.” Select **Analyze blocker**. The offline mock should cite #42 and show the Authentication → Checkout → Quality Assurance path.
+6. Select **Open in proposal review → Inspect source** on the GitHub citation. Compare the highlighted v2 text. Leave the proposal in draft and check the official plan is unchanged.
+7. Sign in as the seeded viewer to check read-only access. As the manager, disconnect and confirm the list disappears. Stop both terminals with Ctrl+C. When done with the disposable data, run `docker compose -p orchestrix41demo --profile test stop postgres-test` from the repository root, then close the test shell.
 
-## Optional live verification, pending authorization
+## Deferred live verification (BLK-002)
+
+The 4.1 attempt returned HTTP 404. Live repository access, real issue import and live synchronization remain unverified. The following setup is reference material for a separately authorized check. Do not retry credentials for 4.2.
 
 The normal application starts with no GitHub connection. Do not reuse the Git credential manager, the CI token or a general account token. A local operator must independently confirm which repository and Orchestrix accounts may see the issue data. Connecting a repository never grants any GitHub user access to Orchestrix.
 
@@ -82,7 +104,7 @@ Use the [standard local setup](../README.md#getting-started) and the normal `app
 }]
 ```
 
-Restart the backend after changing the grant. Verify access from the authorized project, compare the numeric issue IDs and links with the approved repository and repeat the import. Revoke the token and confirm issue reads fail closed. Remove the credential and grant and restart. The credential is shared by the explicitly permitted local bindings. Per-user GitHub OAuth and continuous upstream permission reconciliation are outside 4.1. The operator is responsible for authorizing the local audience.
+Restart the backend after changing the grant. Verify access from the authorized project, compare the numeric issue IDs and links with the approved repository and repeat the import. Revoke the token and confirm issue reads fail closed. Remove the credential and grant and restart. The credential is shared by the explicitly permitted local bindings. Per-user GitHub OAuth and continuous upstream permission reconciliation are outside this milestone. The operator is responsible for authorizing the local audience.
 
 For a hosted product, prefer a [GitHub App installation](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/authenticating-as-a-github-app-installation) per authorized installation, selected repositories and narrowly scoped installation tokens. They expire after one hour. This avoids binding a hosted service to one developer's personal token but requires installation ownership checks, private-key management and rotation. No GitHub App, credential or hosted infrastructure was created.
 
@@ -98,4 +120,4 @@ For a hosted product, prefer a [GitHub App installation](https://docs.github.com
 
 Run backend quality checks in a clean testing shell with the disposable PostgreSQL settings from [Testing](TESTING_STRATEGY.md). Use `uv run --locked ruff check .`, `uv run --locked ruff format --check .`, `uv run --locked mypy`, `uv run --locked python -m alembic check` and `uv run --locked python -m pytest --require-postgres`. Run the frontend lint, format, Vitest and build scripts from `frontend`. The [browser workflow](../.github/workflows/frontend-ci.yml) runs Playwright against a production build.
 
-The integration suite uses HTTPX MockTransport and disposable PostgreSQL to test grants, role checks, rollback, replay, revocation and unchanged plans. Standard browser CI uses actual Orchestrix sessions with intercepted GitHub integration responses to exercise failure and recovery. The separate local Chromium walkthrough used real Orchestrix endpoints and mocked only the external transport. Neither validates live GitHub permissions. No synchronization, webhooks, task conversion, reporting, Q&A or AI execution is part of the import.
+The integration suite uses HTTPX MockTransport and disposable PostgreSQL to test grants, role checks, rollback, replay, revocation and unchanged plans. Standard browser CI uses actual Orchestrix sessions with intercepted GitHub integration responses to exercise failure and recovery. The separate local Chromium walkthrough used real Orchestrix endpoints and mocked only the external transport. Neither validates live GitHub permissions. The local walkthrough exercises the offline mock planner separately after synchronization. There are no scheduled jobs, webhooks, automatic task conversion, GitHub writes, reporting or project Q&A. See the [progress tracker](PROGRESS_TRACKER.md) for verification and review status.

@@ -285,8 +285,9 @@ Enhanced release. Defer this phase if the core MVP requires additional developme
 
 ### Milestone 4.2 — Synchronization and permission-aware retrieval
 
-- Reconcile authorized changes and permission revocation before retrieval.
-- Preserve source identity and enforce project access at retrieval time.
+- Let authorized managers synchronize bounded batches of new, edited, closed and reopened issues. Keep immutable versions and advance the cursor only with a committed batch.
+- Check project and repository access before ranking evidence, inspecting citations or applying a proposal. Preserve the original version and require fresh review for changed required evidence.
+- Verify the issue-to-proposal path with synthetic GitHub responses and disposable PostgreSQL. Live GitHub access remains a separate release gate (BLK-002).
 
 ### Milestone 4.3 — Evidence-grounded reporting and project Q&A
 

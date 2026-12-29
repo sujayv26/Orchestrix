@@ -41,6 +41,9 @@ export function versionsOptions(scope: ProjectScope, document: string) {
 export function originalOptions(scope: ProjectScope, document: string, version: string) {
   return queryOptions({
     queryKey: [...documentOptions(scope, document).queryKey, version],
+    gcTime: 0,
+    staleTime: 0,
+    refetchOnMount: "always",
     queryFn: ({ signal }) => readEvidenceOriginal(scope.project.id, document, version, signal),
   });
 }

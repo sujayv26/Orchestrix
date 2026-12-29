@@ -29,7 +29,32 @@ export interface EvidenceDocument {
   current: EvidenceVersion;
 }
 
+export function decodeGitHubSource(raw: unknown) {
+  const data = object(raw);
+  const repository = name(data.repository);
+  const number = name(data.number);
+  const url = "https://github.com/" + repository + "/issues/" + number;
+  if (
+    !/^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}\/[a-zA-Z0-9_.-]{1,100}$/.test(repository) ||
+    [".", ".."].includes(repository.split("/")[1] ?? "") ||
+    !/^[1-9]\d{0,18}$/.test(number) ||
+    data.source_url !== url
+  )
+    return invalid();
+  return {
+    url,
+    repository,
+    number,
+    title: name(data.title),
+    state: enumValue(data.state, ["open", "closed"] as const),
+    updated: timestamp(data.updated_at),
+  };
+}
+export type GitHubSource = ReturnType<typeof decodeGitHubSource>;
+export type SourceFilter = "manual_note" | "github_issue" | "";
+
 export interface EvidenceReference {
+  github?: GitHubSource;
   documentId: string;
   versionId: string;
   title: string;
@@ -81,6 +106,7 @@ export function decodeEvidenceReference(raw: unknown, projectId: string): Eviden
   if ((start === null) !== (end === null) || (start !== null && end !== null && end <= start))
     return invalid();
   return {
+    ...(row.source_type === "github_issue" ? { github: decodeGitHubSource(row.github) } : {}),
     documentId: id(row.document_id),
     versionId: id(row.document_version_id),
     title: name(row.document_title),
@@ -149,13 +175,22 @@ export function readEvidenceOriginal(
       const row = object(object(raw).data);
       const version = evidenceVersion(row, projectId, documentId);
       if (version.id !== versionId || typeof row.content !== "string") return invalid();
-      return { ...version, content: row.content };
+      return {
+        ...version,
+        content: row.content,
+        github: row.github ? decodeGitHubSource(row.github) : null,
+      };
     },
     signal,
   );
 }
 
-export function searchEvidence(projectId: string, q: string, mode: RetrievalMode) {
+export function searchEvidence(
+  projectId: string,
+  q: string,
+  mode: RetrievalMode,
+  source: SourceFilter = "",
+) {
   return apiWrite(
     projectEndpoint(projectId, "evidence/search"),
     "POST",
@@ -167,7 +202,7 @@ export function searchEvidence(projectId: string, q: string, mode: RetrievalMode
         return { ...decodeEvidenceReference(item, projectId), excerpt };
       }),
     }),
-    { q, mode },
+    { q, mode, ...(source ? { source_type: source } : {}) },
   );
 }
 
@@ -231,6 +266,7 @@ export function evidenceParams(reference: EvidenceReference) {
     document: reference.documentId,
     version: reference.versionId,
   });
+  if (reference.github) params.set("source", "github_issue");
   if (reference.start !== null && reference.end !== null) {
     params.set("start", String(reference.start));
     params.set("end", String(reference.end));

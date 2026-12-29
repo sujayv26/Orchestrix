@@ -7,6 +7,7 @@ from sqlalchemy import delete
 from sqlalchemy.orm import Session
 
 from app.api.errors import APIError
+from app.github.evidence import provenance, restricted
 from app.models import Project
 from app.plans.task_repository import find_task
 from app.plans.task_schemas import TaskPatch, TaskStatus
@@ -97,9 +98,15 @@ def replace_sources(
 def visible_sources(db: Session, proposal: Proposal) -> tuple[list[SourceView], int]:
     sources: list[SourceView] = []
     unavailable_required = 0
-    for source, version, document in repository.source_rows(db, proposal):
-        if document.archived_at is not None or (
-            source.excerpt_end is not None and source.excerpt_end > len(version.content)
+    rows = repository.source_rows(db, proposal)
+    metadata = provenance(
+        db, proposal.project_id, {v.id for _, v, d in rows if d.source_type == "github_issue"}
+    )
+    for source, version, document in rows:
+        if (
+            (document.source_type == "github_issue" and version.id not in metadata)
+            or document.archived_at is not None
+            or (source.excerpt_end is not None and source.excerpt_end > len(version.content))
         ):
             unavailable_required += source.is_required
             continue
@@ -119,6 +126,7 @@ def visible_sources(db: Session, proposal: Proposal) -> tuple[list[SourceView], 
                 version=version.version,
                 excerpt=excerpt,
                 source_type=document.source_type,
+                github=metadata.get(version.id),
                 is_synthetic=document.external_source_id == _FIXTURE_SOURCE
                 or (
                     document.source_type == "blocker_report" and version.content == _FIXTURE_CONTENT
@@ -149,6 +157,12 @@ def review_issue(
     db: Session, project: Project, proposal: Proposal, *, check_current: bool
 ) -> str | None:
     rows = repository.source_rows(db, proposal)
+    if restricted(
+        db,
+        project.id,
+        {v.id for s, v, d in rows if s.is_required and d.source_type == "github_issue"},
+    ):
+        return "REQUIRED_EVIDENCE_UNAVAILABLE"
     if any(
         source.is_required
         and (
@@ -181,6 +195,10 @@ def review_issue(
 
 def refreshed_sources(db: Session, proposal: Proposal) -> list[SourceInput]:
     rows = repository.source_rows(db, proposal)
+    if restricted(
+        db, proposal.project_id, {v.id for _, v, d in rows if d.source_type == "github_issue"}
+    ):
+        raise APIError(409, "REQUIRED_EVIDENCE_UNAVAILABLE")
     latest = repository.latest_versions(db, proposal.project_id, {doc.id for _, _, doc in rows})
     anchors: dict[tuple[UUID, int | None, int | None], SourceInput] = {}
     for source, version, document in rows:

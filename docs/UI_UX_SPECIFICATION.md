@@ -26,7 +26,9 @@ The Relationships view lists stored dependencies with cursor pagination. Large i
 
 ## Evidence workspace
 
-Search current authorized notes and inspect the exact returned source version in a drawer. Show current and historical versions separately. Render matched excerpts against the original text using Unicode code-point offsets and preserve whitespace. A missing or archived note or version opens an unavailable state with no source text.
+In the GitHub workspace, separate initial import from manual synchronization. Show the last confirmed receipt, a retry for failures and the latest saved state alongside expandable snapshot history. Use only authorized actions and server counts.
+
+In Evidence, search all eligible sources or filter by project notes or GitHub issues. Display repository, issue number, state and source time for issue results. Inspect the exact returned source version in a drawer. Planning and proposal review use the same pinned version and distinguish it from the external link. Show current and historical versions separately. Render matched excerpts against the original text using Unicode code-point offsets and preserve whitespace. A missing or archived note or version opens an unavailable state with no source text.
 
 Managers and contributors create notes and append immutable versions. Managers archive notes with confirmation. Index the current version only when the project capability response permits it. Keyword is the default even when semantic and hybrid modes are available. Label search results with the actual response mode.
 

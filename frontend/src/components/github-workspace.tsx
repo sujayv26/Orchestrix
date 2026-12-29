@@ -1,5 +1,13 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpRight, CircleDot, Download, GitBranch, ShieldCheck } from "lucide-react";
+import {
+  ArrowUpRight,
+  CircleDot,
+  Download,
+  GitBranch,
+  ShieldCheck,
+  RefreshCw,
+  History,
+} from "lucide-react";
 import { useState } from "react";
 import { actionError } from "@/lib/api";
 import {
@@ -8,6 +16,8 @@ import {
   getIssue,
   getIssues,
   runImport,
+  runSync,
+  getRevisions,
   setBinding,
 } from "@/lib/github-api";
 import { projectKey, type ProjectScope } from "@/lib/project-queries";
@@ -75,12 +85,30 @@ function Repository({ scope, binding }: Props) {
   const client = useQueryClient();
   const { project } = scope;
   const action = useAction(scope.actorId, project.workspaceId);
+  const [syncId, setSyncId] = useState<string | null>(null);
+  const last = binding.lastSync;
   const [operation, setOperation] = useState("");
   const [receipt, setReceipt] = useState<Receipt>();
   const [confirm, setConfirm] = useState(false);
   const [retry, setRetry] = useState<{ page: number; id: string } | null>(null);
   const connected = binding.connection !== null;
   const key = sourceKey(scope);
+  function sync() {
+    const connection = binding.connection;
+    if (!connection) return;
+    const requestId = syncId ?? crypto.randomUUID();
+    setOperation("Checking GitHub for issue updates…");
+    setSyncId(requestId);
+    setReceipt(undefined);
+    setRetry(null);
+    void action.run(async () => {
+      const result = await runSync(project.id, connection, requestId);
+      setSyncId(null);
+      await client.cancelQueries({ queryKey: key });
+      client.setQueryData(key, { ...binding, lastSync: result });
+      await client.invalidateQueries({ queryKey: projectKey(scope) });
+    });
+  }
   function change(kind: "verify" | "connect" | "disconnect") {
     setOperation(
       kind === "verify"
@@ -94,7 +122,7 @@ function Repository({ scope, binding }: Props) {
       async () => {
         const next = await setBinding(project.id, binding, kind);
         await client.cancelQueries({ queryKey: key });
-        client.setQueryData(key, next);
+        client.setQueryData(key, kind === "verify" ? { ...next, lastSync: last } : next);
         if (kind === "verify") void client.invalidateQueries({ queryKey: [...key, "issues"] });
       },
       kind === "verify" ? "Repository and issue access verified." : "",
@@ -136,8 +164,8 @@ function Repository({ scope, binding }: Props) {
           </Status>
         </div>
         <p className="workflow-muted">
-          Read-only access. Imports save issue snapshots here. They never change GitHub or the
-          official plan.
+          Read-only access. Sync saves new issues and changes as evidence. GitHub and your official
+          plan stay unchanged.
         </p>
         <div className="github-actions">
           {!connected && binding.canConfigure && (
@@ -146,7 +174,17 @@ function Repository({ scope, binding }: Props) {
             </Button>
           )}
           {connected && binding.canImport && (
-            <Button disabled={action.pending} onClick={() => start(1)}>
+            <Button disabled={action.pending} onClick={sync}>
+              <RefreshCw size={16} aria-hidden="true" />
+              {syncId && action.error
+                ? "Retry sync"
+                : last?.more
+                  ? "Sync next batch"
+                  : "Sync issues"}
+            </Button>
+          )}
+          {connected && binding.canImport && (
+            <Button variant="secondary" disabled={action.pending} onClick={() => start(1)}>
               <Download size={16} aria-hidden="true" />
               Import issues
             </Button>
@@ -188,11 +226,34 @@ function Repository({ scope, binding }: Props) {
         )}
         {connected && binding.canImport && (
           <p className="workflow-muted">
-            Up to 50 entries per batch, newest first. Existing snapshots and pull requests are
-            skipped.
+            Up to 50 entries per batch. Import adds unseen issues only. Sync checks for changes,
+            including closed and reopened issues.
           </p>
         )}
+        {connected && !last && (
+          <p className="workflow-muted">No successful sync for this connection yet.</p>
+        )}
+        {connected && last && (
+          <div className="github-line github-receipt" role="status">
+            <div>
+              <strong>{last.more ? "Batch saved · More to sync" : "Last successful sync"}</strong>
+              <p className="workflow-muted">
+                <ProjectTime time value={last.when} />
+              </p>
+            </div>
+            <div className="github-actions" aria-label="Saved batch counts">
+              <Status tone="active">{last.added} new</Status>
+              <Status tone="neutral">{last.updated} updated</Status>
+              <span className="workflow-muted">{last.unchanged} unchanged</span>
+            </div>
+          </div>
+        )}
         {action.pending && <p role="status">{operation}</p>}
+        {action.error && syncId && (
+          <p className="workflow-muted">
+            No new sync result confirmed. Retry sync to recover this request.
+          </p>
+        )}
         <ActionFeedback error={action.error} success={action.success} />
         {action.error && retry && (
           <div>
@@ -310,6 +371,64 @@ function IssueList({ scope, binding, blocked }: Props & { blocked: boolean }) {
   );
 }
 
+function RevisionHistory({ scope, binding, issueId }: Props & { issueId: string }) {
+  const [opened, setOpened] = useState(false);
+  const [before, setBefore] = useState<number | null>(null);
+  const query = useQuery({
+    queryKey: [...sourceKey(scope), "issues", binding.connection, issueId, "versions", before],
+    queryFn: ({ signal }) => getRevisions(scope.project.id, binding, issueId, before, signal),
+    enabled: opened,
+    gcTime: 0,
+  });
+  const rows = query.data ?? [];
+  return (
+    <section className="workflow-stack" aria-label="Issue history">
+      <div>
+        <Button variant="secondary" aria-expanded={opened} onClick={() => setOpened(!opened)}>
+          <History size={16} aria-hidden="true" />
+          Snapshot history
+        </Button>
+      </div>
+      {opened &&
+        (query.isFetching ? (
+          <LoadingState label="Checking snapshot access…" />
+        ) : query.isError ? (
+          <Failure error={query.error} retry={() => void query.refetch()} />
+        ) : (
+          <>
+            {rows.map((v) => (
+              <details className="github-version" key={v.versionId}>
+                <summary>
+                  v{v.version} · {v.state} · <ProjectTime time value={v.updated} />
+                </summary>
+                <strong dir="auto">{v.title}</strong>
+                <p dir="auto" className="github-body">
+                  {v.body || "No description provided."}
+                </p>
+                <p className="workflow-muted">
+                  Saved <ProjectTime time value={v.captured} />
+                </p>
+              </details>
+            ))}
+            {!rows.length && <p>No snapshots available.</p>}
+            <div className="github-actions">
+              {before && (
+                <Button variant="ghost" onClick={() => setBefore(null)}>
+                  Latest versions
+                </Button>
+              )}
+              {(rows.at(-1)?.version ?? 0) > 1 && (
+                <Button variant="secondary" onClick={() => setBefore(rows.at(-1)!.version)}>
+                  Older versions
+                </Button>
+              )}
+            </div>
+          </>
+        ))}
+    </section>
+  );
+}
+
 function IssueDetail({ scope, binding, issueId }: Props & { issueId: string }) {
   const query = useQuery({
     queryKey: [...sourceKey(scope), "issues", binding.connection, issueId],
@@ -323,7 +442,7 @@ function IssueDetail({ scope, binding, issueId }: Props & { issueId: string }) {
     <div className="workflow-stack github-detail">
       <h3 dir="auto">{issue.title}</h3>
       <dl>
-        <dt>State at import</dt>
+        <dt>Latest saved state</dt>
         <dd>{issue.state}</dd>
         <dt>Labels</dt>
         <dd>{issue.labels.join(", ") || "None"}</dd>
@@ -342,6 +461,7 @@ function IssueDetail({ scope, binding, issueId }: Props & { issueId: string }) {
           <ProjectTime time value={issue.imported} />
         </dd>
       </dl>
+      <RevisionHistory scope={scope} binding={binding} issueId={issueId} />
       <h4>Issue description</h4>
       <p className="github-body" dir="auto">
         {issue.body || "No description provided."}

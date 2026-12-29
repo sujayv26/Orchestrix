@@ -1,5 +1,19 @@
 import { ActionFeedback } from "@/components/ui/state";
-import { splitExcerpt } from "@/lib/evidence-api";
+import { splitExcerpt, type GitHubSource } from "@/lib/evidence-api";
+import { ProjectTime } from "./project-status";
+
+export function GitHubProvenance({ source }: { source: GitHubSource }) {
+  return (
+    <div className="workflow-stack">
+      <a className="text-action" href={source.url} target="_blank" rel="noopener noreferrer">
+        {source.repository} #{source.number} ↗
+      </a>
+      <p className="workflow-muted">
+        GitHub issue · {source.state} · Updated <ProjectTime time value={source.updated} />
+      </p>
+    </div>
+  );
+}
 
 export function OriginalEvidenceText({
   content,

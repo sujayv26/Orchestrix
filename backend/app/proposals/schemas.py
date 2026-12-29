@@ -16,6 +16,7 @@ from pydantic import (
     model_validator,
 )
 
+from app.evidence.schemas import GitHubSource
 from app.plans.impact_schemas import TaskImpact
 from app.plans.schemas import ListQuery, PlanInput
 from app.plans.task_schemas import TaskCreate, TaskPatch
@@ -173,6 +174,7 @@ class ProposalSummary(BaseModel):
 
 
 class SourceView(SourceInput):
+    github: GitHubSource | None = None
     document_id: UUID
     document_title: str
     version: int

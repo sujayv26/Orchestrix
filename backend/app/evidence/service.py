@@ -10,6 +10,7 @@ from sqlalchemy.orm import Session, load_only
 from app.api.errors import APIError
 from app.evidence import repository
 from app.evidence.schemas import NoteCreate, NoteUpdate, NoteView, VersionSummary, VersionView
+from app.github.evidence import provenance
 from app.models import Project
 from app.plans.repository import keyset_page
 from app.plans.schemas import ListQuery, PageMeta, PlanPage
@@ -226,6 +227,20 @@ def get_version(
     with db.begin():
         db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
         project = authorized_project(db, project_id, actor, include_archived=True)
+        github = provenance(db, project.id, {version_id}).get(version_id)
+        if github:
+            version = db.scalar(
+                select(DocumentVersion)
+                .join(Document, Document.id == DocumentVersion.document_id)
+                .where(
+                    DocumentVersion.id == version_id,
+                    DocumentVersion.document_id == document_id,
+                    Document.archived_at.is_(None),
+                )
+            )
+            if version is None:
+                raise APIError(404, "RESOURCE_NOT_FOUND")
+            return VersionView.model_validate(version).model_copy(update={"github": github})
         document = _note(db, project, document_id)
         version = db.scalar(
             repository.versions_for(document).where(DocumentVersion.id == version_id)
