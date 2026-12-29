@@ -734,4 +734,10 @@ The identities use synthetic emails reserved for testing and have no local crede
 
 Resolve these decisions before implementing the affected modules.
 
+## GitHub issue snapshots (4.1)
+
+Revision `20261229_0009` follows `20261222_0008`. A composite workspace/project foreign key scopes `github_connections`. Each project and numeric repository has one binding. Disconnection clears the active generation UUID. Reconnecting the same binding restores access with a new generation. Moving a repository between projects is deliberately unsupported.
+
+`github_issues` references the project and repository pair. Unique repository/issue-ID and repository/number pairs prevent duplicate or conflicting snapshots. Issues store the first observed text, labels and assignee logins, source timestamps and import time. Source URLs are reconstructed from the verified repository and number. The project, import time and ID index supports cursor pagination. `github_imports` stores receipts by project, actor and request UUID. Imports, receipts and audit events commit together. No task, proposal or evidence rows change. Downgrading to 0008 removes these three tables and all their data. Back up first and use disposable databases for round trips.
+
 ---

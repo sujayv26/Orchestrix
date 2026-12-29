@@ -411,6 +411,10 @@ Enforce security at every boundary:
 
 Prevent information leakage through AI context, API responses, logs, caching and external integrations.
 
+### Manual GitHub import (4.1)
+
+The project GitHub route calls `app/api/github_routes.py`. The service in `app/github` resolves a project-specific operator grant and current membership, then releases the database session's transaction before bounded REST reads. The provider accepts a typed grant rather than a caller-selected URL. After I/O the service revalidates the session and scope. Import writes use the workspace and project locks and persist the snapshot, receipt and audit together. Issue inspection rechecks provider access. No worker, webhook, evidence index, planner, task conversion or GitHub write participates. See [data flow and limits](GITHUB_IMPORT.md).
+
 ## 15. Deployment architecture
 
 ### Local development

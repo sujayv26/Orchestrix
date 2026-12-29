@@ -275,40 +275,40 @@ Weeks 8–9.
 
 Enhanced release. Defer this phase if the core MVP requires additional development.
 
-### Milestone 4.1 — GitHub integration
+### Milestone 4.1 — GitHub integration and read-only issue import
 
 - Configure read-only GitHub integration.
 - Import authorized repository issues.
-- Map issues to project tasks.
+- Keep imports in project-scoped issue records. No automatic task conversion or GitHub writes.
 - Prevent duplicate imports.
 - Handle integration errors.
 
-### Milestone 4.2 — Reporting
+### Milestone 4.2 — Synchronization and permission-aware retrieval
+
+- Reconcile authorized changes and permission revocation before retrieval.
+- Preserve source identity and enforce project access at retrieval time.
+
+### Milestone 4.3 — Evidence-grounded reporting and project Q&A
 
 - Generate evidence-backed project summaries.
 - Generate weekly project reports.
 - Summarize approved changes and current risks.
 - Respect workspace permissions.
 
-### Milestone 4.3 — Workflow enhancements
-
-- Evaluate LangGraph for resumable agent workflows.
-- Introduce persistent workflow state if justified.
-- Preserve human approval checkpoints.
-- Introduce background workers only when measured workload requires them.
+- Answer project questions with authorized evidence and explicit gaps.
 
 ### Acceptance criteria
 
 - GitHub imports are read-only and repeatable without duplicate records.
 - Reports use authorized project information.
 - Generated summaries are evidence-backed.
-- Workflow extensions preserve existing security and approval requirements.
+- Retrieval and answers preserve existing security and approval requirements.
 
 ### Example commits
 
 - feat(integrations): implement read-only GitHub issue import
 - feat(reporting): generate evidence-backed project summaries
-- feat(workflow): add resumable planning checkpoints
+- feat(retrieval): scope synchronized sources to permitted projects
 
 ## 7. Phase 5 — DevOps, testing and deployment
 

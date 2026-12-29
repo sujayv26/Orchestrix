@@ -1,5 +1,6 @@
 import {
   Network,
+  GitBranch,
   ListChecks,
   Files,
   History,
@@ -33,6 +34,7 @@ const icons = {
   tasks: ListChecks,
   dependencies: Network,
   evidence: Files,
+  github: GitBranch,
   planning: Sparkles,
   proposals: ClipboardCheck,
   audit: History,

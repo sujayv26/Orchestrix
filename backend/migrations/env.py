@@ -4,6 +4,7 @@ from alembic import context
 from alembic.util import CommandError
 from sqlalchemy.exc import SQLAlchemyError
 
+import app.github.models  # noqa: F401
 import app.planning.models  # noqa: F401
 import app.proposal_models  # noqa: F401
 from app.core.config import Settings

@@ -20,6 +20,7 @@ import {
 import { projectPath, sections, type ProjectSection } from "@/lib/routes";
 
 const EvidenceWorkspace = lazy(() => import("@/components/evidence-workspace"));
+const GitHubWorkspace = lazy(() => import("@/components/github-workspace"));
 const PlanningStudio = lazy(() => import("@/components/planning-studio"));
 const DependencyExplorer = lazy(() => import("@/components/dependency-explorer"));
 const ProposalStudio = lazy(() => import("@/components/proposal-studio"));
@@ -359,6 +360,10 @@ function ProjectRoute({
           }
         >
           <DependencyExplorer key={project.id} scope={scope} />
+        </Suspense>
+      ) : section.id === "github" ? (
+        <Suspense fallback={<LoadingState label="Opening GitHub issues…" />}>
+          <GitHubWorkspace key={project.id + session.id} scope={scope} />
         </Suspense>
       ) : section.id === "evidence" ? (
         <Suspense fallback={<LoadingState label="Opening evidence workspace…" />}>

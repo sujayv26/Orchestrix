@@ -103,6 +103,9 @@ def test_fresh_migration_and_round_trip(
             "proposal_requests",
             "approval_decisions",
             "planning_attempts",
+            "github_connections",
+            "github_issues",
+            "github_imports",
         }
         for table, names in expected_indexes.items():
             indexes = inspect(engine).get_indexes(table)
@@ -717,6 +720,8 @@ def test_keyword_index_upgrade_and_downgrade_preserve_note_history(
                 command.downgrade(empty_migration_config, revision)
             else:
                 command.upgrade(empty_migration_config, revision)
+                # Metadata includes later revisions. Compare it only at the current head.
+                command.upgrade(empty_migration_config, "head")
                 command.check(empty_migration_config)
             indexes = {index["name"] for index in inspect(engine).get_indexes("document_versions")}
             assert ("ix_document_versions_keywords" in indexes) == (revision == "20261222_0008")

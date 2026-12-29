@@ -565,16 +565,23 @@ Project audit history is manager-only and remains available for archived project
 
 Review events include `proposal_id` and `decision_id`, and a `review_reason` when supplied. `proposal.applied` includes the affected entities, operation indexes, and safe official before-and-after values in `operations`. Applied audit history excludes source text. An optional `proposal_id` filter matches the scoped proposal reference, including older proposal lifecycle events whose entity ID was the proposal ID. It combines with the existing action, actor and date filters.
 
-## 16. Future integration endpoints
+## 16. GitHub issue import
 
-Introduce only when the corresponding features are approved:
+Use `/api/v1/projects/{project_id}/integrations/github` on an active project. All endpoints require an active session. Every non-GET requires the standard browser origin and CSRF token. Responses are non-cacheable JSON under `data`. GitHub identifiers and issue numbers are decimal strings. Internal identifiers are UUIDs. All operations except the availability check also require an explicit operator grant for the workspace, project, repository and local user.
 
-- POST /integrations/github/connections
-- GET /integrations/github/repositories
-- POST /projects/{project_id}/integrations/github/imports
-- GET /projects/{project_id}/integrations/github/imports/{import_id}
+| Method and suffix | Authorized caller and input | Successful result (200) |
+| --- | --- | --- |
+| GET base | Project member | Status with `available`, `simulated`, `repository`, `repository_id`, `connection_id`, `connected_at`, `can_configure`, `can_import`. Unavailable hides repository data. Only the offline test factory marks its data as simulated. Verification checks current access separately. |
+| POST /verify | Manager, `{"repository_id":"77"}` | Status after checking metadata and issue access. No local write. |
+| PUT /connection | Workspace administrator, same body | Verified status. Connecting the same binding again is idempotent. |
+| DELETE /connection/{connection_id} | Workspace administrator | Disconnected status. Retains snapshots but blocks reads. |
+| POST /imports | Manager, `{"connection_id":"<uuid>","request_id":"<uuid>","page":1}` | Receipt with those fields and `scanned`, `imported`, `skipped`, `next_page`, `imported_at`. Pages 1–1000, default 1. Up to two 25-entry pages, newest created first. Pull requests and duplicates count as skipped. A full batch may offer another page that returns no issues. |
+| GET /issues | Granted member, optional `state=open\|closed`, `limit` 1–100 (default 50), `cursor` | Array of `id`, `number`, `title`, `state`, `imported_at`. Continue with `meta.next_cursor` and unchanged filters. |
+| GET /issues/{issue_id} | Granted member, local issue UUID | Summary plus `repository`, `repository_id`, `external_id`, `source_url`, nullable `body`, string arrays `labels` and `assignees`, source `created_at` and `updated_at`. |
 
-GitHub integration must initially remain read-only with narrowly scoped permissions.
+Replay the same request UUID, connection generation and page to recover a lost receipt. A fresh UUID requests another manual import. These operations never update the official plan version. Imported text is data only.
+
+The standard error envelope carries a stable code. Expect 401 for expired sessions, 403 for CSRF, role, grant or upstream access denial, 404 for inaccessible projects or unknown snapshots, 409 for stale bindings, disconnected projects, identity or replay conflicts, 422 for invalid inputs, 429 for throttling (optional `details.retry_after` seconds), 502 for invalid provider data, 503 for unavailability and 504 for timeouts. No provider response bodies or credentials are returned.
 
 ## 17. Response conventions
 
