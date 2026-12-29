@@ -19,6 +19,24 @@ class ImportRequest(PlanInput):
     page: int = Field(default=1, ge=1, le=1000, strict=True)
 
 
+class SyncRequest(PlanInput):
+    request_id: UUID
+    connection_id: UUID
+
+
+class SyncResult(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+    request_id: UUID
+    connection_id: UUID
+    id: int
+    synced_at: datetime
+    scanned: int
+    imported: int
+    updated: int
+    unchanged: int
+    has_more: bool
+
+
 class Status(BaseModel):
     available: bool
     simulated: bool = False
@@ -28,6 +46,7 @@ class Status(BaseModel):
     connected_at: datetime | None = None
     can_configure: bool = False
     can_import: bool = False
+    last_sync: SyncResult | None = None
 
 
 class Result(BaseModel):
@@ -64,3 +83,9 @@ class Detail(Summary):
     assignees: list[str]
     created_at: datetime
     updated_at: datetime
+
+
+class Revision(Detail):
+    version: int
+    document_version_id: UUID
+    captured_at: datetime

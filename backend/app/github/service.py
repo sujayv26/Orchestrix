@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID, uuid4
 
 from sqlalchemy import select
@@ -13,12 +13,24 @@ from app.api.browser_security import AttemptLimiter
 from app.api.errors import APIError
 from app.core.config import RepositoryGrant, Settings
 from app.github import repository
-from app.github.models import Connection, Receipt, Snapshot
+from app.github.models import Connection, Receipt, RevisionData, Snapshot, SyncRun
 from app.github.provider import Batch, GitHub, GitHubError, IssueProvider
-from app.github.schemas import Detail, ImportRequest, IssueQuery, Result, Selection, Status, Summary
+from app.github.schemas import (
+    Detail,
+    ImportRequest,
+    IssueQuery,
+    Result,
+    Revision,
+    Selection,
+    Status,
+    Summary,
+    SyncRequest,
+    SyncResult,
+)
 from app.models import Project
 from app.plans.schemas import PlanPage
 from app.plans.service import authorized_project
+from app.proposal_models import DocumentVersion
 from app.workspaces import MANAGER_ROLES, WorkspaceChange, require_workspace
 
 
@@ -119,20 +131,37 @@ class Workspace:
     def status(self) -> Status:
         with self.db.begin():
             try:
-                return self._access().status()
+                access = self._access()
+                status = access.status()
+                if access.generation:
+                    last = repository.latest_run(self.db, self.project_id, access.generation)
+                    if last:
+                        status.last_sync = SyncResult.model_validate(last)
+                return status
             except APIError as error:
                 if error.code == "GITHUB_NOT_GRANTED":
                     return Status(available=False)
                 raise
 
-    def _request(self, access: Access, page: int | None = None) -> Batch | None:
+    def _request(
+        self,
+        access: Access,
+        page: int | None = None,
+        *,
+        sync: bool = False,
+        since: datetime | None = None,
+    ) -> Batch | None:
         if not self.integration.limiter.allow(
             (("user", str(self.actor.actor_id), 30), ("all", "", 300))
         ):
             raise APIError(429, "GITHUB_RATE_LIMITED", details={"retry_after": 60})
         try:
             if page is not None:
-                batch = access.provider.retrieve(access.grant, page)
+                batch = (
+                    access.provider.changes(access.grant, page, since)
+                    if sync
+                    else access.provider.retrieve(access.grant, page)
+                )
             else:
                 access.provider.verify(access.grant)
                 batch = None
@@ -226,8 +255,8 @@ class Workspace:
             replay = self._receipt(access, data)
             if replay:
                 return replay
-            added = repository.insert_new(
-                self.db, self.project_id, access.grant.repository_id, batch
+            added, _, _ = repository.persist(
+                self.db, access.grant, self.actor.actor_id, batch, sync=False
             )
             row = Receipt(
                 project_id=self.project_id,
@@ -246,6 +275,135 @@ class Workspace:
             )
             self.db.flush()
             return Result.model_validate(row)
+
+    def _sync_receipt(self, access: Access, data: SyncRequest) -> SyncResult | None:
+        if data.connection_id != access.generation:
+            raise APIError(409, "GITHUB_CONNECTION_CHANGED")
+        row = self.db.scalar(
+            select(SyncRun).where(
+                SyncRun.project_id == self.project_id,
+                SyncRun.actor_id == self.actor.actor_id,
+                SyncRun.request_id == data.request_id,
+            )
+        )
+        if row and row.connection_id != data.connection_id:
+            raise APIError(409, "GITHUB_REQUEST_CONFLICT")
+        return SyncResult.model_validate(row) if row else None
+
+    def synchronize(self, data: SyncRequest) -> SyncResult:
+        with self.db.begin():
+            before = self._access(manager=True)
+            replay = self._sync_receipt(before, data)
+            if replay:
+                return replay
+            last = repository.latest_run(self.db, self.project_id, data.connection_id)
+            baseline = last.id if last else None
+            page = last.next_page if last else 1
+            since = last.since if last else None
+        batch = self._request(before, page, sync=True, since=since)
+        assert batch is not None
+        with self.db.begin():
+            access = self._access(lock=True, manager=True)
+            replay = self._sync_receipt(access, data)
+            if replay:
+                return replay
+            current = repository.latest_run(self.db, self.project_id, data.connection_id)
+            if (current.id if current else None) != baseline:
+                raise APIError(409, "GITHUB_SYNC_CONFLICT")
+            new, updated, unchanged = repository.persist(
+                self.db, access.grant, self.actor.actor_id, batch, sync=True
+            )
+            # Re-read the boundary second. Use page offsets only when a full batch
+            # cannot move the time boundary forward (ties or pull requests).
+            times = [i.updated_at for i in batch.issues]
+            next_page = batch.next_page or 1
+            if times and times == sorted(times):
+                boundary = times[-1].replace(microsecond=0) - timedelta(seconds=1)
+                if since is None or boundary > since:
+                    since = boundary
+                    next_page = 1
+            run = SyncRun(
+                project_id=self.project_id,
+                actor_id=self.actor.actor_id,
+                connection_id=data.connection_id,
+                request_id=data.request_id,
+                scanned=batch.scanned,
+                imported=new,
+                updated=updated,
+                unchanged=unchanged,
+                since=since,
+                next_page=next_page,
+                has_more=batch.next_page is not None,
+            )
+            self.db.add(run)
+            self._audit(
+                access,
+                "github.synchronized",
+                data.request_id,
+                imported=new,
+                updated=updated,
+                unchanged=unchanged,
+            )
+            self.db.flush()
+            return SyncResult.model_validate(run)
+
+    def runs(self, before: int | None) -> list[SyncResult]:
+        generation = self._verify_read()
+        with self.db.begin():
+            self._read_grant(generation)
+            query = select(SyncRun).where(SyncRun.project_id == self.project_id)
+            if before is not None:
+                query = query.where(SyncRun.id < before)
+            return [
+                SyncResult.model_validate(r)
+                for r in self.db.scalars(query.order_by(SyncRun.id.desc()).limit(20))
+            ]
+
+    def revisions(self, issue_id: UUID, before: int | None) -> list[Revision]:
+        generation = self._verify_read()
+        with self.db.begin():
+            grant = self._read_grant(generation)
+            row = self.db.scalar(
+                select(Snapshot).where(
+                    Snapshot.id == issue_id,
+                    Snapshot.project_id == self.project_id,
+                    Snapshot.repository_id == grant.repository_id,
+                )
+            )
+            if not row:
+                raise APIError(404, "RESOURCE_NOT_FOUND")
+            query = (
+                select(DocumentVersion, RevisionData)
+                .join(RevisionData, RevisionData.version_id == DocumentVersion.id)
+                .where(
+                    DocumentVersion.project_id == self.project_id,
+                    DocumentVersion.document_id == issue_id,
+                    RevisionData.project_id == self.project_id,
+                )
+            )
+            if before is not None:
+                query = query.where(DocumentVersion.version < before)
+            return [
+                Revision.model_validate(
+                    dict(
+                        **revision.payload,
+                        id=row.id,
+                        number=str(row.number),
+                        external_id=str(row.external_id),
+                        created_at=row.created_at,
+                        imported_at=row.imported_at,
+                        repository_id=str(grant.repository_id),
+                        repository=grant.repository,
+                        source_url=f"https://github.com/{grant.repository}/issues/{row.number}",
+                        document_version_id=v.id,
+                        version=v.version,
+                        captured_at=v.created_at,
+                    )
+                )
+                for v, revision in self.db.execute(
+                    query.order_by(DocumentVersion.version.desc()).limit(10)
+                )
+            ]
 
     def _verify_read(self) -> UUID:
         with self.db.begin():

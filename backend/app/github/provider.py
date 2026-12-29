@@ -2,6 +2,7 @@
 
 import json
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from math import ceil
 from threading import Lock
 from time import monotonic, time
@@ -59,6 +60,7 @@ class Batch:
 class IssueProvider(Protocol):
     def verify(self, grant: RepositoryGrant) -> None: ...
     def retrieve(self, grant: RepositoryGrant, page: int) -> Batch: ...
+    def changes(self, grant: RepositoryGrant, page: int, since: datetime | None) -> Batch: ...
 
 
 class GitHub:
@@ -165,6 +167,15 @@ class GitHub:
                 raise GitHubError("GITHUB_INVALID_RESPONSE")
 
     def retrieve(self, grant: RepositoryGrant, page: int) -> Batch:
+        return self._pages(grant, page, "sort=created&direction=desc")
+
+    def changes(self, grant: RepositoryGrant, page: int, since: datetime | None) -> Batch:
+        query = "sort=updated&direction=asc"
+        if since is not None:
+            query += since.astimezone(UTC).strftime("&since=%Y-%m-%dT%H:%M:%SZ")
+        return self._pages(grant, page, query)
+
+    def _pages(self, grant: RepositoryGrant, page: int, query: str) -> Batch:
         if not 1 <= page <= 1000:
             raise ValueError("Invalid page")
         issues: list[Issue] = []
@@ -174,7 +185,7 @@ class GitHub:
             for current in range(page, min(page + MAX_PAGES, 1001)):
                 rows = self._get(
                     client,
-                    f"{path}?state=all&sort=created&direction=desc&per_page={PAGE_SIZE}&page={current}",
+                    f"{path}?state=all&{query}&per_page={PAGE_SIZE}&page={current}",
                 )
                 if not isinstance(rows, list) or len(rows) > PAGE_SIZE:
                     raise GitHubError("GITHUB_INVALID_RESPONSE")
@@ -183,6 +194,8 @@ class GitHub:
                     if isinstance(row, dict) and "pull_request" in row:
                         continue
                     issues.append(self._issue(grant, row))
+                if len(rows) == PAGE_SIZE and current == 1000 and query.startswith("sort=updated"):
+                    raise GitHubError("GITHUB_PAGE_LIMIT")
                 if len(rows) < PAGE_SIZE or current == 1000:
                     return Batch(issues, scanned, None)
         return Batch(issues, scanned, page + MAX_PAGES)

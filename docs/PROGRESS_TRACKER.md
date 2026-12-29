@@ -6,7 +6,7 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 4 — integrations and reporting.
-- Current milestone: None active. Milestone 4.2 awaits separate owner authorization.
+- Current milestone: 4.2 — synchronization and permission-aware retrieval on `feat/github-synchronization` from `4a8c08e`.
 - Latest completed milestone: 4.1, owner-accepted for its implemented and offline-verified scope.
 - Application implementation: Phases 1 and 2 and the approved offline scope of Phase 3 are complete. Live-provider evaluation and production readiness remain open.
 - Git initialization: Initialized locally on main.
@@ -486,7 +486,9 @@ Both [backend](https://github.com/sujayv26/Orchestrix/actions/runs/52441273725) 
 
 - [ ] Before release, obtain separate authorization and verify read-only access to the selected private repository, project binding, real issue titles, states and source links, duplicate prevention, access isolation, audit history, unchanged official plan and zero GitHub writes. Record redacted evidence before closing BLK-002.
 
-### Milestone 4.2: Synchronization and permission-aware retrieval (deferred)
+### Milestone 4.2: Synchronization and permission-aware retrieval
+
+**IN PROGRESS.** Checkpoint A implements manual incremental sync, versioned snapshots, project receipts, cursor recovery and manager audit. Migration `20261229_0010` backfills the 4.1 import history. Ruff, formatting, strict mypy, Alembic parity and 56 provider, PostgreSQL integration and schema tests passed. The synthetic #42 journey checks updates, closure, reopening, older responses and unchanged plan. BLK-002 remains open.
 
 - [ ] Reconcile source changes and access revocation.
 - [ ] Restrict retrieval to authorized project sources.
@@ -754,7 +756,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Stop after Milestone 4.1 closure. Milestone 4.2 is unstarted. Keep BLK-002 open and wait for separate owner authorization before any further live verification or development.
+Continue 4.2 with permission-aware retrieval, planning, approval and frontend verification. Resume from the last pushed checkpoint. Use offline fixtures only and keep BLK-002 open.
 
 ## 20. Completion and authorization rules
 

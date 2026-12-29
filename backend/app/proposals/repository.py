@@ -90,6 +90,7 @@ def versions_for_inputs(
             DocumentVersion.project_id == project_id,
             Document.project_id == project_id,
             Document.workspace_id == workspace_id,
+            Document.source_type != "github_issue",
             Document.archived_at.is_(None),
         )
     ).tuples()

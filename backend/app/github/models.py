@@ -1,4 +1,4 @@
-"""Imported snapshots are independent of tasks, evidence and proposals."""
+"""The issue row is a current projection. Document versions keep immutable source history."""
 
 from datetime import datetime
 from uuid import UUID
@@ -73,6 +73,49 @@ class Snapshot(Base):
     imported_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now()
     )
+
+
+class RevisionData(Base):
+    __tablename__ = "github_revisions"
+    __table_args__ = (
+        ForeignKeyConstraint(
+            ["project_id", "version_id"],
+            ["document_versions.project_id", "document_versions.id"],
+            name="fk_github_version",
+        ),
+    )
+    version_id: Mapped[UUID] = mapped_column(primary_key=True)
+    project_id: Mapped[UUID]
+    payload: Mapped[dict[str, object]] = mapped_column(JSONB)
+
+
+class SyncRun(Base):
+    __tablename__ = "github_sync_runs"
+    __table_args__ = (
+        UniqueConstraint("project_id", "actor_id", "request_id", name="uq_sync_request"),
+        CheckConstraint(
+            "scanned BETWEEN 0 AND 50 AND imported >= 0 AND updated >= 0 "
+            "AND unchanged >= 0 AND imported + updated + unchanged <= scanned "
+            "AND next_page BETWEEN 1 AND 1000",
+            name="ck_sync_counts",
+        ),
+        Index("ix_sync_history", "project_id", "id"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("github_connections.project_id"))
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    connection_id: Mapped[UUID]
+    request_id: Mapped[UUID]
+    synced_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.clock_timestamp()
+    )
+    scanned: Mapped[int]
+    imported: Mapped[int]
+    updated: Mapped[int]
+    unchanged: Mapped[int]
+    since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    next_page: Mapped[int]
+    has_more: Mapped[bool]
 
 
 class Receipt(Base):

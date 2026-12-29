@@ -114,7 +114,7 @@ Identify conflicts, explain their consequences and request clarification when im
 
 ## 7. Current development restriction
 
-The owner accepted the approved offline scope through Phase 3.7 and the implemented, offline-verified scope of Milestone 4.1. PR #18 merged the read-only GitHub issue import. Keyword retrieval and the mock planner remain the defaults. No further milestone is authorized. Do not start Milestone 4.2 without explicit owner approval.
+The owner accepted the approved offline scope through Phase 3.7 and the implemented, offline-verified scope of Milestone 4.1. PR #18 merged the read-only GitHub issue import. Keyword retrieval and the mock planner remain the defaults. The owner authorized Milestone 4.2 only on `feat/github-synchronization`. Use mocked GitHub transport, disposable PostgreSQL and the offline planner. Synchronization may append immutable evidence and update imported issue projections. It must never write to GitHub or change official plans. Stop at the PR review boundary before merging or starting 4.3.
 
 Live GitHub verification remains an open release gate. Repository metadata requests returned HTTP 404 from both Windows and the backend. See BLK-002 in `docs/PROGRESS_TRACKER.md`. Keep the repository private. Do not retry credentials, expand token permissions or modify authentication to work around the failure. A future live check requires separate owner authorization. Live LLM execution and deployment also require separate approval.
 
