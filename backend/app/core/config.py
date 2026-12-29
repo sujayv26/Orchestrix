@@ -3,12 +3,30 @@
 from pathlib import Path
 from typing import Annotated, Literal, Self
 from urllib.parse import urlsplit
+from uuid import UUID
 
-from pydantic import Field, SecretStr, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ENV_FILE = Path(__file__).resolve().parents[2] / ".env"
 PostgresIdentifier = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]{0,62}$")]
+
+
+class RepositoryGrant(BaseModel):
+    """An operator binds a GitHub identity to one project and explicit local users."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+    workspace_id: UUID
+    project_id: UUID
+    repository_id: int = Field(strict=True, gt=0, le=2**63 - 1)
+    repository: str = Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9-]{0,38}/[a-zA-Z0-9_.-]{1,100}$")
+    user_ids: frozenset[UUID] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def safe_path(self) -> Self:
+        if self.repository.split("/")[1] in {".", ".."}:
+            raise ValueError("Invalid repository name")
+        return self
 
 
 class Settings(BaseSettings):
@@ -48,6 +66,31 @@ class Settings(BaseSettings):
     auth_registration_limit: Annotated[int, Field(gt=0, le=1000)] = 5
     auth_global_limit: Annotated[int, Field(gt=0, le=10000)] = 120
     semantic_model_dir: Path | None = None
+    github_grants: tuple[RepositoryGrant, ...] = ()
+    github_token: SecretStr | None = Field(default=None, repr=False, exclude=True)
+    github_timeout_seconds: float = Field(default=5, ge=1, le=15)
+
+    @model_validator(mode="after")
+    def validate_github(self) -> Self:
+        grants = self.github_grants
+        if len({g.project_id for g in grants}) != len(grants) or len(
+            {g.repository_id for g in grants}
+        ) != len(grants):
+            raise ValueError("Each GitHub project and repository must have a unique grant")
+        if self.github_token is not None:
+            token = self.github_token.get_secret_value()
+            if (
+                self.environment != "local"
+                or not grants
+                or not token.startswith("github_pat_")
+                or not token.isascii()
+                or not token.isprintable()
+                or " " in token
+                or len(token) <= 11
+            ):
+                raise ValueError("GitHub requires a local fine-grained credential and grants")
+        return self
+
     planning_evidence_mode: Literal["keyword", "semantic", "hybrid"] = "keyword"
 
     @model_validator(mode="after")

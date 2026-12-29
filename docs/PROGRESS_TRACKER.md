@@ -5,13 +5,13 @@
 - Project name: Orchestrix.
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
-- Current phase: Phase 3.7 — frontend experience complete on `main`.
-- Current milestone: None active. Further development requires owner approval.
+- Current phase: Phase 4 — integrations and reporting.
+- Current milestone: 4.1 only, on `feat/github-integration` from `e151047`.
 - Latest completed milestone: 3.7.3, accepted by the owner. See the [Phase 3.7 acceptance report](PHASE_3_7_ACCEPTANCE.md).
 - Application implementation: Phases 1 and 2 and the approved offline scope of Phase 3 are complete. Live-provider evaluation and production readiness remain open.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
-- Application-level GitHub integration: Deferred to its optional milestone.
+- Application-level GitHub integration: Read-only issue import in development. Live verification pending.
 - Deployment status: Not deployed.
 
 ## 2. Status definitions
@@ -65,7 +65,7 @@ Track content preparation separately from final owner approval.
 | Phase 1 | Backend and database foundation | COMPLETED |
 | Phase 2 | Dependency engine and approval workflow | COMPLETED |
 | Phase 3 | AI planning, retrieval and frontend | IN PROGRESS |
-| Phase 4 | Optional integrations and reporting | NOT STARTED |
+| Phase 4 | Integrations and reporting | IN PROGRESS |
 | Phase 5 | Deployment and release | NOT STARTED |
 
 Documentation completion does not represent equivalent application implementation completion.
@@ -461,29 +461,30 @@ Baseline verified at local and remote main `ca397c7`. The owner approved the loc
 - Verification — Frontend lint, format with native line endings, typecheck, production build and 33 Vitest tests passed. All 36 local Chromium and Firefox journeys passed with live checks on disposable PostgreSQL and FastAPI plus the existing intercepted failure fixtures. The Chromium axe checks used WCAG A and AA tags at 390 and 1440 px. Layout checks cover six widths in both themes. The 3.7.1 Windows WebKit Code Integrity restriction remains in force. Use Linux CI. Backend Ruff, formatting and mypy passed.
 - Acceptance — The owner accepted 3.7.2 at [`c52e442`](https://github.com/sujayv26/Orchestrix/actions/runs/52261958756) before 3.7.3 began.
 
-## 9. Phase 4 — Optional integrations and reporting
+## 9. Phase 4 — Integrations and reporting
 
-### Milestone 4.1: GitHub integration
+### Milestone 4.1: GitHub integration and read-only issue import
+
+Checkpoint A — Added explicit project and user grants, a local-only credential, bounded GitHub GET requests and deterministic HTTPX transport tests. Reclassified the locked HTTPX package for runtime use. Linux Ruff, formatting, targeted mypy and 19 provider tests passed. No live issue access. Resume with the project-scoped database and API, then the frontend and acceptance checks.
 
 - [ ] Configure approved read-only GitHub integration.
 - [ ] Implement authorized issue imports.
 - [ ] Prevent duplicate imported records.
 - [ ] Verify integration failure handling.
 
-### Milestone 4.2: Reporting
+### Milestone 4.2: Synchronization and permission-aware retrieval (deferred)
+
+- [ ] Reconcile source changes and access revocation.
+- [ ] Restrict retrieval to authorized project sources.
+
+### Milestone 4.3: Evidence-grounded reporting and project Q&A (deferred)
 
 - [ ] Implement project summaries.
 - [ ] Implement evidence-backed reports.
 - [ ] Verify reporting permissions.
 - [ ] Evaluate report grounding.
 
-### Milestone 4.3: Advanced workflows
-
-- [ ] Evaluate need for LangGraph.
-- [ ] Implement resumable workflows if justified.
-- [ ] Preserve human review checkpoints.
-- [ ] Evaluate need for Redis and Celery.
-- [ ] Implement background processing if justified.
+- [ ] Verify cited project answers and missing evidence handling.
 
 This phase is optional. Phase 5 can proceed from a validated core MVP in Phase 3 when its release gates pass.
 
@@ -738,7 +739,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Phase 3.7 is closed. Phase 4 (optional integrations and reporting) and Phase 5 (DevOps and release) remain deferred. Starting Milestone 5.1, deploying the application or running a live-provider experiment requires separate owner approval.
+Complete only the approved 4.1 import workflow. Stop for owner review before merging, later milestones, deployment or paid provider evaluation.
 
 ## 20. Completion and authorization rules
 
