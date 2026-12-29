@@ -6,12 +6,12 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 4 — integrations and reporting.
-- Current milestone: 4.1 only, on `feat/github-integration` from `e151047`.
-- Latest completed milestone: 3.7.3, accepted by the owner. See the [Phase 3.7 acceptance report](PHASE_3_7_ACCEPTANCE.md).
+- Current milestone: None active. Milestone 4.2 awaits separate owner authorization.
+- Latest completed milestone: 4.1, owner-accepted for its implemented and offline-verified scope.
 - Application implementation: Phases 1 and 2 and the approved offline scope of Phase 3 are complete. Live-provider evaluation and production readiness remain open.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
-- Application-level GitHub integration: [Read-only issue import](GITHUB_IMPORT.md) implemented for 4.1 review. Live verification pending.
+- Application-level GitHub integration: [Read-only issue import](GITHUB_IMPORT.md) merged. Live verification is deferred and remains a release gate (BLK-002).
 - Deployment status: Not deployed.
 
 ## 2. Status definitions
@@ -465,6 +465,8 @@ Baseline verified at local and remote main `ca397c7`. The owner approved the loc
 
 ### Milestone 4.1: GitHub integration and read-only issue import
 
+**COMPLETED for the approved offline scope.** The owner accepted the implementation and offline results. [PR #18](https://github.com/sujayv26/Orchestrix/pull/18) merged into `main` at `7e1486d`, preserving `ae1edc4`, `9c38529`, `250d37c` and `a46b1d0`.
+
 Checkpoint A — Added explicit project and user grants, a local-only credential, bounded GitHub GET requests and deterministic HTTPX transport tests. Reclassified the locked HTTPX package for runtime use. Linux Ruff, formatting, targeted mypy and 19 provider tests passed. No live issue access.
 
 Checkpoint B — A pushed as `ae1edc4`. Added migration `20261229_0009`, scoped status, verification, connection, import and snapshot APIs, and manager audit events. Linux Ruff, formatting, mypy, Alembic check, 29 schema tests and 22 GitHub tests passed. Browser audit decoding accepts the three new action names.
@@ -478,7 +480,11 @@ Checkpoint C — B pushed as `9c38529` and C as `250d37c`. Added the GitHub proj
 
 Local backend regression before the final cooldown test passed 303 cases with five optional skips and 93% coverage. The first run inherited local-cookie settings from the browser service. Removing those overrides from the test process resolved the configuration failure. The offline evaluation passed 32 cases with 8/11 mock label matches and zero security failures. See [branch CI](https://github.com/sujayv26/Orchestrix/actions?query=branch%3Afeat%2Fgithub-integration) for the exact submitted revisions and Linux WebKit results.
 
-Recovery — Check the latest branch and PR checks before review. Follow the [disposable demo](GITHUB_IMPORT.md#local-demo-with-no-github-account). Verify the source, duplicate counts, audit and unchanged official plan. Do not run live imports without an approved repository, user grant and fine-grained credential. Owner acceptance and merge remain pending.
+Both [backend](https://github.com/sujayv26/Orchestrix/actions/runs/52441273725) and [frontend](https://github.com/sujayv26/Orchestrix/actions/runs/52441273726) checks passed on PR head `a46b1d0`. On merged `main` at `7e1486d`, [backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52482619400) recorded 304 passes, five skips and 93% coverage. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52482619521) passed 40 Vitest tests and 57 Playwright tests, 19 each in Chromium, Firefox and WebKit. The [disposable demo](GITHUB_IMPORT.md#local-demo-with-no-github-account) uses synthetic issues.
+
+**DEFERRED — live GitHub release gate (BLK-002).** GitHub returned HTTP 404 for repository metadata from both the backend container and Windows. The cause remains unresolved. No live connection, import, issue snapshot or integration audit event was created. No GitHub writes were attempted by the integration.
+
+- [ ] Before release, obtain separate authorization and verify read-only access to the selected private repository, project binding, real issue titles, states and source links, duplicate prevention, access isolation, audit history, unchanged official plan and zero GitHub writes. Record redacted evidence before closing BLK-002.
 
 ### Milestone 4.2: Synchronization and permission-aware retrieval (deferred)
 
@@ -652,6 +658,7 @@ Do not treat proposed technologies or settings as finalized merely because they 
 | ID | Description | Impact | Status |
 |---|---|---|---|
 | BLK-001 | Owner approved the corrected baseline and Milestone 1.1 | Phase 1 repository setup authorized; later milestones remain gated | RESOLVED |
+| BLK-002 | GitHub repository metadata returned HTTP 404 on Windows and in the backend | Live issue import verification is required before release. Offline 4.1 acceptance stands. | OPEN — verification deferred |
 
 Add new blockers only when they are actually identified.
 
@@ -661,9 +668,9 @@ Record resolution and supporting evidence before closing blockers.
 
 - Repository initialization: Initialized locally in Orchestrix.build.
 - Authorized remote: https://github.com/sujayv26/Orchestrix.git.
-- Current development branch: `feat/frontend-application`, based on the verified Milestone 3.5 merge.
+- Accepted implementation baseline: `main` at `7e1486d` after PR #18.
 - Initial commit and push: Verified on origin/main at `38360162daa642d9516819fcbef97386cc3bf6b7`.
-- Pull requests: Phase 1 PRs #1 through #4, Phase 2 PRs #5 through #9 and Milestones 3.1 through 3.5 PRs #10 through #14 are merged.
+- Pull requests: PRs #1 through #18 are merged, including Phase 3 (#15), [Phase 3.7](PHASE_3_7_ACCEPTANCE.md) (#16 and #17) and Milestone 4.1 (#18).
 - Release tags: None verified.
 
 Inspect repository state before modifying these values.
@@ -747,7 +754,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the 4.1 import workflow. Stop before merging, later milestones, deployment or paid provider evaluation.
+Stop after Milestone 4.1 closure. Milestone 4.2 is unstarted. Keep BLK-002 open and wait for separate owner authorization before any further live verification or development.
 
 ## 20. Completion and authorization rules
 
