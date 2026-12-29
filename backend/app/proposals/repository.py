@@ -6,6 +6,7 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, case, func, or_, select
 from sqlalchemy.orm import Session
 
+from app.github.evidence import issue_scope
 from app.plans.repository import keyset_page
 from app.proposal_models import (
     ApprovalDecision,
@@ -90,7 +91,7 @@ def versions_for_inputs(
             DocumentVersion.project_id == project_id,
             Document.project_id == project_id,
             Document.workspace_id == workspace_id,
-            Document.source_type != "github_issue",
+            or_(Document.source_type != "github_issue", issue_scope(db, project_id)),
             Document.archived_at.is_(None),
         )
     ).tuples()

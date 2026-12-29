@@ -348,7 +348,7 @@ class Workspace:
             return SyncResult.model_validate(run)
 
     def runs(self, before: int | None) -> list[SyncResult]:
-        generation = self._verify_read()
+        generation = self.verify_read()
         with self.db.begin():
             self._read_grant(generation)
             query = select(SyncRun).where(SyncRun.project_id == self.project_id)
@@ -360,7 +360,7 @@ class Workspace:
             ]
 
     def revisions(self, issue_id: UUID, before: int | None) -> list[Revision]:
-        generation = self._verify_read()
+        generation = self.verify_read()
         with self.db.begin():
             grant = self._read_grant(generation)
             row = self.db.scalar(
@@ -405,7 +405,7 @@ class Workspace:
                 )
             ]
 
-    def _verify_read(self) -> UUID:
+    def verify_read(self) -> UUID:
         with self.db.begin():
             access = self._access()
             generation = access.generation
@@ -421,13 +421,13 @@ class Workspace:
         return access.grant
 
     def issues(self, query: IssueQuery) -> PlanPage[Summary]:
-        generation = self._verify_read()
+        generation = self.verify_read()
         with self.db.begin():
             grant = self._read_grant(generation)
             return repository.list_issues(self.db, self.project_id, grant.repository_id, query)
 
     def detail(self, issue_id: UUID) -> Detail:
-        generation = self._verify_read()
+        generation = self.verify_read()
         with self.db.begin():
             grant = self._read_grant(generation)
             row = self.db.scalar(

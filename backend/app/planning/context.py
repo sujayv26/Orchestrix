@@ -114,7 +114,7 @@ def build_context(
     task_id: UUID | None,
     report: str,
 ) -> tuple[PlanningContext, PlanResult[ProjectGraph]]:
-    """Read the authorized graph and attach at most five exact note excerpts."""
+    """Read the authorized graph and attach at most five exact authorized excerpts."""
     require_sources(db, project, evidence_ids)
     graph = read_graph(db, project)
     nodes = graph.data.nodes

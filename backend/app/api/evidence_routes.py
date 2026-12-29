@@ -8,7 +8,9 @@ from fastapi.routing import APIRoute
 from starlette.types import Message, Receive, Scope, Send
 
 from app.api.auth_routes import Actor, DBSession
+from app.api.browser_security import Browser
 from app.api.errors import APIError
+from app.api.github_access import authorize
 from app.evidence import service
 from app.evidence.schemas import (
     EvidenceCapabilities,
@@ -64,6 +66,7 @@ def evidence_capabilities(
 def search(
     project_id: UUID,
     data: SearchQuery,
+    security: Browser,
     request: Request,
     response: Response,
     actor: Actor,
@@ -71,9 +74,13 @@ def search(
 ) -> SearchResponse:
     response.headers["Cache-Control"] = "no-store"
     mode: EvidenceMode
-    if data.mode == "keyword":
+    if data.source_type != "manual_note" and (data.mode != "semantic" or data.source_type):
+        authorize(request, db, security, actor.id, project_id)
+        if data.source_type == "github_issue" and "github_permit" not in db.info:
+            raise APIError(403, "GITHUB_NOT_GRANTED")
+    if data.mode == "keyword" or data.source_type:
         matches = search_notes(db, project_id, actor.id, data)
-        mode = data.mode
+        mode = "keyword"
     else:
         matches, mode = ranked_search(
             db,
@@ -175,6 +182,8 @@ def list_versions(
 
 @router.get("/documents/{document_id}/versions/{version_id}")
 def get_version(
+    request: Request,
+    security: Browser,
     project_id: UUID,
     document_id: UUID,
     version_id: UUID,
@@ -183,6 +192,7 @@ def get_version(
     db: DBSession,
 ) -> dict[str, VersionView]:
     response.headers["Cache-Control"] = "no-store"
+    authorize(request, db, security, actor.id, project_id)
     return {"data": service.get_version(db, project_id, document_id, version_id, actor.id)}
 
 

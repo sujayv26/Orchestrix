@@ -490,8 +490,12 @@ Both [backend](https://github.com/sujayv26/Orchestrix/actions/runs/52441273725) 
 
 **IN PROGRESS.** Checkpoint A implements manual incremental sync, versioned snapshots, project receipts, cursor recovery and manager audit. Migration `20261229_0010` backfills the 4.1 import history. Ruff, formatting, strict mypy, Alembic parity and 56 provider, PostgreSQL integration and schema tests passed. The synthetic #42 journey checks updates, closure, reopening, older responses and unchanged plan. BLK-002 remains open.
 
-- [ ] Reconcile source changes and access revocation.
-- [ ] Restrict retrieval to authorized project sources.
+Checkpoint A pushed as `bf93419`. Checkpoint B adds request-scoped GitHub authorization, mixed keyword retrieval, exact historical citations and approval-time checks. Revocation hides source data and blocks approval and replay. Changed required content leads to a linked refresh. The existing mock planner and deterministic graph produced an editable blocker proposal without changing the official plan.
+
+- [x] Reconcile source changes and access revocation.
+- [x] Restrict retrieval to authorized project sources.
+
+Linux checks passed with Ruff, formatting, strict mypy, Alembic parity and 313 tests passed, five optional skips and 93% coverage on disposable PostgreSQL. The locked dependency resolution check passed. Offline evaluation passed 32 cases with 8/11 mock label matches and zero security failures. The runner emitted a pytest assertion-rewrite warning for an already imported AnyIO module.
 
 ### Milestone 4.3: Evidence-grounded reporting and project Q&A (deferred)
 
@@ -756,7 +760,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Continue 4.2 with permission-aware retrieval, planning, approval and frontend verification. Resume from the last pushed checkpoint. Use offline fixtures only and keep BLK-002 open.
+Continue 4.2 with frontend workflows, browser verification, documentation and PR delivery. Resume from the last pushed checkpoint. Use offline fixtures only and keep BLK-002 open.
 
 ## 20. Completion and authorization rules
 
