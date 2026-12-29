@@ -8,7 +8,7 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage** The owner accepted the offline MVP and 3.7.2. The [Phase 3.7 acceptance report](docs/PHASE_3_7_ACCEPTANCE.md) covers the 3.7.3 review candidate, verification and local demo. Owner acceptance and merge remain pending. [Frontend implementation plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md) · [Phase 3 acceptance matrix](docs/PHASE_3_ACCEPTANCE.md)
+**Current stage** The owner accepted the offline MVP and the Phase 3.7 frontend experience. [PR #16](https://github.com/sujayv26/Orchestrix/pull/16) merged into `main`. The [Phase 3.7 acceptance report](docs/PHASE_3_7_ACCEPTANCE.md) covers verification, limitations and the local demo. [Frontend implementation plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md) · [Phase 3 acceptance matrix](docs/PHASE_3_ACCEPTANCE.md)
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 

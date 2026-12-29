@@ -1,6 +1,6 @@
 # Orchestrix Phase 3.7 acceptance report
 
-**Awaiting owner review.** The feature branch is `feat/frontend-experience`. The accepted 3.7.2 baseline is `c52e442`. The application and regression tests reviewed here are at `3c9e507`. This report records offline verification. No production release, deployment or live model evaluation is implied.
+**Owner approved.** [PR #16](https://github.com/sujayv26/Orchestrix/pull/16) merged `fdc1536` into `main` as [`b5bd1e1`](https://github.com/sujayv26/Orchestrix/commit/b5bd1e1f0df46661c8c6cbdcb353745fe10fd9aa). The accepted 3.7.2 baseline is `c52e442`. The application and regression tests reviewed here are at `3c9e507`. The final PR commit changed documentation only.
 
 ## What to review
 
@@ -76,4 +76,4 @@ npm.cmd run dev
 4. Inspect the proposed change and source, validate the draft and submit it. Show that submission preserves the official version.
 5. Switch to the demo manager. Review the diff and confirm approval only on the isolated fixture. Follow the receipt to the updated task and matching audit event. Show the single version increment.
 
-Owner review and a separate merge decision remain open. Live-provider quality, deployment and production readiness are outside this acceptance scope.
+[PR verification](https://github.com/sujayv26/Orchestrix/actions/runs/52369483802) and [post-merge verification](https://github.com/sujayv26/Orchestrix/actions/runs/52435307725) each passed all 34 unit tests and 54 browser tests. Live-provider quality, deployment and production readiness are outside this acceptance scope.
