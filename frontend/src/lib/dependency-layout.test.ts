@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
 import type { Dependency, GraphTask, ProjectGraph, TaskImpact } from "./dependency-api";
-import { canvasGraph, highlightedEdges, placeGraph } from "./dependency-layout";
+import {
+  layoutGraph,
+  upstreamOf,
+  canvasGraph,
+  highlightedEdges,
+  placeGraph,
+} from "./dependency-layout";
 
 const nodes: GraphTask[] = ["Authentication", "Checkout", "Quality Assurance", "Marketing"].map(
   (title, index) => ({
@@ -57,4 +63,35 @@ it("bounds the visual neighborhood without discarding the full graph data", () =
   expect(subset.nodes).toHaveLength(60);
   expect(subset.edges).toHaveLength(59);
   expect(graph.nodes).toHaveLength(2000);
+});
+
+it("keeps interleaved components separate and gives a shared dependent distinct arrow ports", () => {
+  const all = [
+    ...nodes,
+    ...["4", "5", "6"].map((id) => ({ id, title: "Task " + id, status: "todo" as const })),
+  ];
+  const graph = {
+    nodes: all,
+    version: 7,
+    edges: [
+      ...edges,
+      { id: "c", source: "0", target: "4" },
+      { id: "d", source: "4", target: "2" },
+      { id: "e", source: "5", target: "6" },
+    ],
+  };
+  const { positions, bands, ports, before, independent } = layoutGraph(graph);
+  expect(bands.map((b) => b.count)).toEqual([4, 2, 1]);
+  expect(positions.get("5")!.y).toBeGreaterThan(positions.get("4")!.y);
+  expect(ports.get("b")!.end).not.toBe(ports.get("d")!.end);
+  expect(upstreamOf("2", before)).toEqual(new Set(["0", "1", "4"]));
+  expect(independent).toEqual(new Set(["3"]));
+});
+it("routes a shortcut below the intermediate rank", () => {
+  const { ports, positions } = layoutGraph({
+    nodes,
+    version: 1,
+    edges: [...edges, { id: "shortcut", source: "0", target: "2" }],
+  });
+  expect(ports.get("shortcut")!.lane).toBeGreaterThan(positions.get("1")!.y + 126);
 });

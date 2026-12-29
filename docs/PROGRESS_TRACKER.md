@@ -1,13 +1,14 @@
-# Orchestrix AI — Development Progress Tracker
+# Orchestrix — Development Progress Tracker
 
 ## 1. Project information
 
-- Project name: Orchestrix AI.
+- Project name: Orchestrix.
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
-- Current phase: Phase 3 — AI planning, retrieval and frontend.
-- Current milestone: Milestone 3.6-F — frontend refinement, CI and Phase 3 acceptance. Implementation and local acceptance verified.
-- Application implementation: Phases 1 and 2 and Milestones 3.1–3.5 are complete within their approved scope. Live OpenAI verification requires separate owner approval.
+- Current phase: Phase 3.7 — frontend experience, following completion of the approved offline Phase 3 scope.
+- Current milestone: 3.7.3 on `feat/frontend-experience`, awaiting owner acceptance. See the [Phase 3.7 acceptance report](PHASE_3_7_ACCEPTANCE.md).
+- Latest completed milestone: 3.7.2, accepted by the owner.
+- Application implementation: Phases 1 and 2 and the approved offline scope of Phase 3 are complete. Live-provider evaluation and production readiness remain open.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: Deferred to its optional milestone.
@@ -427,7 +428,34 @@ Frontend lint, format, types, production build and 30 Vitest tests passed. The 4
 
 Standard PostgreSQL regression passed 281 tests with five optional skips at 93% application line coverage. The separate pgvector/BGE profile passed all 286 tests at 95% coverage. Both deterministic AI evaluations passed 32 cases with zero security failures. Mock output matched 8 of 11 planning labels in each profile. Frontend CI covers the production browser matrix on disposable FastAPI and PostgreSQL, and Backend CI continues to cover the core suite and deterministic evaluation.
 
-Completion gate: The complete MVP user workflow functions securely, including AI interpretation, deterministic impact analysis, evidence and human approval.
+Milestone 3.6 and the approved offline Phase 3 scope are complete. The owner approved [PR #15](https://github.com/sujayv26/Orchestrix/pull/15) at `84ec611` after verification of the scope and mandatory CI. GitHub merged it as `ca397c7` with all 15 submitted commits preserved. Local `main` fast-forwarded to the same commit.
+
+Both post-merge workflows passed on `ca397c7`. Frontend CI passed 30 Vitest tests and 48 Playwright tests. Backend CI passed 281 tests with five optional skips at 93% line coverage, plus 32 deterministic evaluation cases with zero security failures. The accepted configuration uses the offline mock and permission-filtered keyword retrieval. The approved offline gate includes validated planning, deterministic impact, scoped evidence and transactional human approval. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52047458550) · [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52047458520)
+
+### 3.7.3 — Final frontend refinement
+
+- A · Standardized Orchestrix branding, tokens, account and project navigation, role-aware filters, task validation and graph relationships. Fit now prioritizes a selected task, with a 0.88 floor. Both 12- and 36-task chains measured at least 14.08 CSS px, 16 after selected Fit in Chromium at 1440, 834 and 390 px.
+- Verified clean baseline c52e442 and main ca397c7, including [feature CI](https://github.com/sujayv26/Orchestrix/actions/runs/52261958756). Lint, native-EOL Prettier, types, build and 33 Vitest tests passed. Chromium visual/axe matrix passed. Seven targeted browser tests passed on rerun after distinguishing duplicate dashboard links. Linux Ruff, formatting, mypy and migration checks passed. Pytest reported 281 passed, 5 skipped, 93% coverage. Core offline evaluation passed 32 cases, with 8/11 planning labels matching and no security failures.
+
+- B · A pushed at d812f35 and passed [Linux CI](https://github.com/sujayv26/Orchestrix/actions/runs/52311459150). Task and graph blocker links preserve the task in Planning, including scoped resolution beyond page one. Saved-input retry, editable drafts, proposal progress, changed text and exact pins lead into manager decisions. The confirmed approval receipt links to tasks, refreshed dependencies and the matching audit event.
+- B validation · Lint, native-EOL format, typecheck, build and 34 Vitest cases passed. Seven Chromium checks passed including the interrupted-response replay, one version change, one applied event, refreshed graph status, stale evidence, revocation, rejection and revision, plus the visual and axe matrix. The synthetic recovery fixture is separate from the live PostgreSQL journeys.
+- B passed [Linux CI at 995ad87](https://github.com/sujayv26/Orchestrix/actions/runs/52312513444).
+
+- C · Preserved all eight commits after `c52e442` and pushed the six local commits through `3c9e507` by fast-forward. The existing synchronous router change and proposal URL assertions passed six consecutive Firefox runs. No further application changes were needed.
+- C validation · ESLint, native-EOL formatting, TypeScript, 34 Vitest cases, production build and all 36 local Chromium and Firefox cases passed. The two-theme, six-width layout checks passed. All 24 Chromium axe scans reported zero violations. Windows Code Integrity blocked local WebKit. [Linux Frontend CI at 3c9e507](https://github.com/sujayv26/Orchestrix/actions/runs/52367941557) passed all 54 cases across Chromium, Firefox and WebKit.
+- C evidence · Reviewed all 81 existing gallery captures. The seven-sample measurement repeated the 400-task workload. Median graph readiness was 969 ms and selection to highlight was 396 ms. See the [report](PHASE_3_7_ACCEPTANCE.md) for comparisons, accessibility review, prior unchanged backend evidence and the local demo. Final PR checks are tracked on GitHub. Owner acceptance remains pending.
+
+### 3.7.2 — Frontend experience
+
+Baseline verified at local and remote main `ca397c7`. The owner approved the local 3.7.1 prototype, brand motion kit, experience guide and supplemental diagram. Figma Starter denied fresh reads. Use the approved local review captures for comparison.
+
+- A — The React shell uses the supplied Royal Orbit mark, reduced-motion reveal, static sidebar, compact emblem and favicon. The overview shows official status distribution, a task search, up to three recent blockers with separate server impact counts, links to Dependencies, the authorized proposal queue and manager activity. No schedule inference or combined downstream total. Frontend lint, format (native line endings), types, production build and 30 unit tests passed. Browser verification uses a dedicated FastAPI instance and disposable PostgreSQL.
+- A delivery — `5850174` and `42d34dc` pushed and remote head verified. Six local Chromium checks passed. [Hosted A](https://github.com/sujayv26/Orchestrix/actions/runs/52225767149) exposed an ambiguous Workspaces heading after viewer login in three engines. The B test now selects the page h1 and retains the restricted proposal and audit assertions.
+- B — React Flow separates connected components, independent tasks and ranked branches. Curved paths use ordered endpoints. Automatic sizing has a 0.88 floor, with explicit overview fit, minimap, reset and temporary drag. Search, filters and synchronized task list retain the stored relationship editor and large-project fallback. The ten focused Chromium and Firefox cases passed, followed by four Chromium checks including drag and the visual accessibility matrix. Live 12- and 36-stage fixtures measured 14.08 CSS px at 1440, 834 and 390 widths. Backend regression passed 281 tests with five optional skips at 93% coverage after separating browser-only auth settings. Offline evaluation passed 32 cases with no security failures.
+- B delivery — Pushed and verified `baa540f`. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52260424229) passed on Linux including WebKit.
+- C — The dependency inspector joins scoped task details, assignment when permitted, dates, estimates, direct prerequisites and authoritative potential impact. It leads to the existing editor and planning controls, versioned evidence search results and manager-only recent activity. Escape restores focus. The mobile list opens the inspector first. The client rejects inconsistent counts and duplicate descendants. No server contracts changed.
+- Verification — Frontend lint, format with native line endings, typecheck, production build and 33 Vitest tests passed. All 36 local Chromium and Firefox journeys passed with live checks on disposable PostgreSQL and FastAPI plus the existing intercepted failure fixtures. The Chromium axe checks used WCAG A and AA tags at 390 and 1440 px. Layout checks cover six widths in both themes. The 3.7.1 Windows WebKit Code Integrity restriction remains in force. Use Linux CI. Backend Ruff, formatting and mypy passed.
+- Recovery — Verify the latest `feat/frontend-experience` push and its Linux frontend workflow before acceptance. Stop for the owner's hands-on 3.7.2 review. No merge, 3.7.3, deployment, paid model calls or later phases.
 
 ## 9. Phase 4 — Optional integrations and reporting
 
@@ -706,7 +734,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the Milestone 3.6 frontend pull request and its hosted checks. Merging, live-provider experiments, later phases and deployment require separate owner approval.
+Review the Phase 3.7 pull request and run the [hands-on walkthrough](PHASE_3_7_ACCEPTANCE.md#three-to-five-minute-walkthrough). Owner acceptance and merge remain separate decisions. Milestone 5.1 containerization and local release validation still require owner approval. A live-provider experiment requires approval of its provider, model, budget and acceptance criteria. Hosted deployment and optional Phase 4 work require separate approval.
 
 ## 20. Completion and authorization rules
 
@@ -719,6 +747,6 @@ Review the Milestone 3.6 frontend pull request and its hosted checks. Merging, l
 - Do not silently introduce changes outside the approved scope.
 - Maintain accurate project status across sessions.
 
-This file is the authoritative progress record for Orchestrix AI, supported by actual code, test evidence and Git history.
+This file is the authoritative progress record for Orchestrix, supported by actual code, test evidence and Git history.
 
 ---

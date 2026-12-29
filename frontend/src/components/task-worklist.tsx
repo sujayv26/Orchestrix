@@ -154,14 +154,19 @@ export function TaskWorklist({ scope }: { scope: ProjectScope }) {
                 onChange={(event) => changeParam("assigned_to", event.target.value)}
               >
                 <option value="">All assignees</option>
-                {filters.assigned_to && !people.some(({ id }) => id === filters.assigned_to) && (
-                  <option value={filters.assigned_to}>Selected assignee</option>
-                )}
-                {people.map(({ id, fullName }) => (
-                  <option key={id} value={id}>
-                    {fullName}
-                  </option>
-                ))}
+                <option value={scope.actorId}>My tasks</option>
+                {filters.assigned_to &&
+                  filters.assigned_to !== scope.actorId &&
+                  !people.some(({ id }) => id === filters.assigned_to) && (
+                    <option value={filters.assigned_to}>Selected assignee</option>
+                  )}
+                {people
+                  .filter((person) => person.id !== scope.actorId)
+                  .map(({ id, fullName }) => (
+                    <option key={id} value={id}>
+                      {fullName}
+                    </option>
+                  ))}
               </select>
             </label>
           )}

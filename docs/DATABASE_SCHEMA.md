@@ -1,4 +1,4 @@
-# Orchestrix AI — Database Schema
+# Orchestrix — Database Schema
 
 ## 1. Database overview
 

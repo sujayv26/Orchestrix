@@ -14,29 +14,36 @@
 
 :root {
   color-scheme: light;
-  --background: #f6f5f8;
-  --masthead: #fcfbfd;
+  --background: #f6f7f9;
+  --masthead: #ffffff;
   --surface: #ffffff;
-  --subtle: #f0eef5;
-  --foreground: #1d1b27;
-  --muted-foreground: #565367;
-  --technical: #686578;
-  --border: #dad5e2;
-  --control-border: #817b90;
-  --primary: #6443b3;
-  --primary-hover: #54359d;
+  --subtle: #eef0f4;
+  --foreground: #171a21;
+  --muted-foreground: #4f5869;
+  --border: #dde1e8;
+  --control-border: #7a8394;
+  --primary: #5b3fd1;
+  --primary-hover: #4831b3;
   --primary-foreground: #ffffff;
-  --focus: #6443b3;
-  --selected: #ebe3fa;
-  --evidence: #17665a;
-  --evidence-surface: #ddf1eb;
-  --attention: #8c4727;
-  --attention-surface: #f8e8dc;
-  --error: #943957;
-  --error-surface: #fae7ed;
+  --brand-gold: #85560a;
+  --progress: #1a58b0;
+  --attention: #8f4700;
+  --evidence: #0a654e;
+  --error: #b42318;
+  --wire: #67647c;
+  --grid-dot: #bfc7d6;
+  --focus: var(--primary);
+  --technical: var(--muted-foreground);
+  --selected: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  --progress-surface: color-mix(in srgb, var(--progress) 12%, var(--surface));
+  --attention-surface: color-mix(in srgb, var(--attention) 12%, var(--surface));
+  --error-surface: color-mix(in srgb, var(--error) 12%, var(--surface));
+  --evidence-surface: color-mix(in srgb, var(--evidence) 12%, var(--surface));
+  --orbit: #101218;
+  --orbit-gold: #e8be72;
   --overlay: rgb(29 27 39 / 39%);
-  --panel-radius: 13px;
-  --control-radius: 9px;
+  --panel-radius: 10px;
+  --control-radius: 6px;
   --motion-fast: 160ms;
   --motion-ease: cubic-bezier(0.2, 0, 0.15, 1);
   --inline-gutter: clamp(18px, 3vw, 42px);
@@ -44,28 +51,34 @@
   background: var(--background);
   color: var(--foreground);
 }
-:root[data-theme="graphite"] {
+:root[data-theme="graphite"],
+.workspace-rail.surface {
   color-scheme: dark;
-  --background: #111319;
-  --masthead: #0d0f14;
-  --surface: #181c24;
-  --subtle: #151920;
-  --foreground: #f1f4f9;
-  --muted-foreground: #a0acbe;
-  --technical: #8795a9;
-  --border: #303744;
-  --control-border: #677587;
-  --primary: #beabff;
-  --primary-hover: #d0c1ff;
-  --primary-foreground: #201633;
-  --focus: #beabff;
-  --selected: #2a2041;
-  --evidence: #87dac8;
-  --evidence-surface: #15342f;
-  --attention: #ffc38c;
-  --attention-surface: #36261d;
-  --error: #ffadc5;
-  --error-surface: #412432;
+  --background: #101218;
+  --masthead: #181b23;
+  --surface: #181b23;
+  --subtle: #20242e;
+  --foreground: #f2f4f8;
+  --muted-foreground: #a6aebf;
+  --border: #2e3442;
+  --control-border: #697386;
+  --primary: #b9a5ff;
+  --primary-hover: #cebeff;
+  --primary-foreground: #1b1233;
+  --brand-gold: #e8be72;
+  --progress: #6cb6ff;
+  --attention: #ffb86b;
+  --evidence: #5fd6b4;
+  --error: #ff8f8f;
+  --wire: #b2adcb;
+  --grid-dot: #45516a;
+  --focus: var(--primary);
+  --technical: var(--muted-foreground);
+  --selected: color-mix(in srgb, var(--primary) 12%, var(--surface));
+  --progress-surface: color-mix(in srgb, var(--progress) 12%, var(--surface));
+  --attention-surface: color-mix(in srgb, var(--attention) 12%, var(--surface));
+  --error-surface: color-mix(in srgb, var(--error) 12%, var(--surface));
+  --evidence-surface: color-mix(in srgb, var(--evidence) 12%, var(--surface));
   --overlay: rgb(5 6 10 / 67%);
 }
 
@@ -166,12 +179,7 @@ p {
   margin-bottom: 25px;
 }
 .section-label {
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.045em;
-  line-height: 1.4;
-  text-transform: uppercase;
+  font: 600 12px/1.4 var(--font-sans);
   color: var(--technical);
   overflow-wrap: anywhere;
 }
@@ -200,15 +208,6 @@ p {
 .workspace-content {
   min-width: 0;
   scroll-margin-block: 16px;
-}
-.app-frame-feature .shell-layout {
-  grid-template-columns: clamp(172px, 16vw, 224px) minmax(0, 1fr);
-}
-.app-frame-feature .context-rail {
-  display: none;
-}
-.app-frame-feature .inspection-toggle {
-  display: inline-flex;
 }
 .intelligence-grid {
   display: grid;
@@ -251,7 +250,7 @@ p {
 .dependency-canvas {
   position: relative;
   width: 100%;
-  height: clamp(360px, 57vh, 560px);
+  height: clamp(490px, 66vh, 760px);
   border-block: 1px solid var(--border);
   background: var(--subtle);
 }
@@ -608,7 +607,7 @@ p {
 }
 @media (max-width: 720px) {
   .dependency-canvas {
-    height: 360px;
+    height: 480px;
   }
   .dependency-canvas .react-flow__controls button {
     width: 44px;
@@ -855,8 +854,8 @@ p {
   background: var(--evidence-surface);
 }
 .status-pending {
-  color: var(--primary);
-  background: var(--selected);
+  color: var(--progress);
+  background: var(--progress-surface);
 }
 .status-attention {
   color: var(--attention);
@@ -1066,7 +1065,7 @@ p {
   background: var(--control-border);
 }
 .distribution-in_progress {
-  background: var(--primary);
+  background: var(--progress);
 }
 .distribution-blocked {
   background: var(--attention);
@@ -1942,20 +1941,6 @@ p {
 .audit-metadata dd {
   font: 0.76rem var(--font-mono);
   overflow-wrap: anywhere;
-}
-@media (min-width: 721px) and (max-width: 1050px) {
-  .masthead-inner:has(.top-nav a:nth-child(6)) {
-    grid-template-columns: 1fr auto;
-    gap: 0 12px;
-  }
-  .masthead-inner:has(.top-nav a:nth-child(6)) .top-nav {
-    grid-area: 2 / 1 / auto / -1;
-    padding-bottom: 8px;
-  }
-  .masthead-inner:has(.top-nav a:nth-child(6)) .masthead-actions {
-    grid-area: 1 / 2;
-    min-height: 62px;
-  }
 }
 @media (min-width: 375px) and (max-width: 720px) {
   .top-nav:has(a:nth-child(7)) {

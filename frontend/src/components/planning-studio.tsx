@@ -5,7 +5,7 @@ import {
   type UseQueryResult,
 } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpRight, FileText, GitMerge, Pencil } from "lucide-react";
-import { useRef, useState, type FormEvent } from "react";
+import { lazy, Suspense, useRef, useState, type FormEvent } from "react";
 import { Link, useSearchParams } from "react-router";
 import { ApiError, isResourceId } from "@/lib/api";
 import {
@@ -39,6 +39,7 @@ import {
 import {
   canWriteTasks,
   projectKey,
+  taskOptions,
   refreshProjectData,
   type ProjectScope,
 } from "@/lib/project-queries";
@@ -49,6 +50,7 @@ import { Button, Input } from "./ui/controls";
 import { Dialog } from "./ui/dialog";
 import { ActionFeedback, LoadingState, StateCard, Status } from "./ui/state";
 
+const DraftEditor = lazy(() => import("./planning-draft-editor"));
 const kindLabels: Record<PlanningKind, string> = {
   project_brief: "Project brief",
   blocker_report: "Blocker report",
@@ -121,8 +123,35 @@ function Studio({ scope }: { scope: ProjectScope }) {
       : []
     : (result?.evidence ?? []);
   const taskList = tasks.data?.pages.flatMap((page) => page.items) ?? [];
+  const missingTask = !!taskId && !taskList.some((t) => t.id === taskId);
+  const linked = useQuery({
+    ...taskOptions(scope, taskId),
+    enabled: missingTask && kind === "blocker_report" && project.status !== "archived",
+  });
+  if (missingTask && linked.isSuccess) taskList.unshift(linked.data.task);
+  const unresolved = kind === "blocker_report" && missingTask && !linked.isSuccess;
   const documents = notes.data?.pages.flatMap((page) => page.items) ?? [];
   const active = project.status !== "archived";
+  function planningStatus() {
+    if (action.pending) return "Processing input";
+    if (action.error)
+      return sourceId && original.isSuccess ? "Input saved · retry available" : "Request failed";
+    if (proposalId) {
+      if (draft.isError) return "Draft unavailable";
+      return draft.isSuccess
+        ? "Proposal · " + draft.data.state.replaceAll("_", " ")
+        : "Reading proposal";
+    }
+    if (result?.status === "clarification_required") return "Clarification needed";
+    if (result?.status === "analysis") return "Analysis ready";
+    if (sourceId)
+      return original.isSuccess
+        ? "Saved input"
+        : original.isError
+          ? "Input unavailable"
+          : "Reading saved input";
+    return "Ready for input";
+  }
   function selection(id: string, enabled: boolean) {
     setSelectionTouched(true);
     setSources((current) =>
@@ -139,7 +168,7 @@ function Studio({ scope }: { scope: ProjectScope }) {
   }
 
   function generate(retry: boolean) {
-    if (!active || (retry && (!sourceId || !original.data))) return;
+    if (!active || (!retry && unresolved) || (retry && (!sourceId || !original.data))) return;
     const currentKind = retry ? original.data!.kind : kind;
     const selectedTask = retry ? chosen : taskId;
     const raw = inputs[kind];
@@ -255,7 +284,12 @@ function Studio({ scope }: { scope: ProjectScope }) {
                       onChange={(event) => setTaskId(event.target.value)}
                       disabled={action.pending}
                     >
-                      <option value="">Resolve from the report</option>
+                      <option value="">Detect from my description</option>
+                      {unresolved && (
+                        <option value={taskId}>
+                          {linked.isError ? "Task unavailable" : "Checking task…"}
+                        </option>
+                      )}
                       {taskList.map((item) => (
                         <option key={item.id} value={item.id}>
                           {item.title} · {item.id.slice(0, 8)}
@@ -263,6 +297,24 @@ function Studio({ scope }: { scope: ProjectScope }) {
                       ))}
                     </select>
                   </label>
+                  {unresolved && linked.isError && (
+                    <p role="alert">
+                      This task could not be verified. Choose another task or{" "}
+                      <button
+                        type="button"
+                        className="text-action"
+                        onClick={() => void linked.refetch()}
+                      >
+                        retry
+                      </button>
+                      .
+                    </p>
+                  )}
+                  {tasks.isError && (
+                    <Button variant="secondary" onClick={() => void tasks.refetch()}>
+                      Retry task list
+                    </Button>
+                  )}
                   {tasks.hasNextPage && (
                     <Button
                       variant="secondary"
@@ -386,7 +438,7 @@ function Studio({ scope }: { scope: ProjectScope }) {
                 </div>
               </details>
               <div className="workflow-actions">
-                <Button type="submit" disabled={action.pending}>
+                <Button type="submit" disabled={action.pending || unresolved}>
                   {kind === "project_brief" ? "Generate draft" : "Analyze blocker"}{" "}
                   <ArrowRight size={16} aria-hidden="true" />
                 </Button>
@@ -419,7 +471,12 @@ function Studio({ scope }: { scope: ProjectScope }) {
             {original.isPending ? (
               <LoadingState label="Loading saved input…" />
             ) : original.isError ? (
-              <ActionFeedback error="The saved input is unavailable." />
+              <>
+                <ActionFeedback error="The saved input is unavailable." />
+                <Button variant="secondary" onClick={() => void original.refetch()}>
+                  Retry saved input read
+                </Button>
+              </>
             ) : (
               <>
                 <p className="workflow-muted">{kindLabels[original.data.kind]}</p>
@@ -514,13 +571,24 @@ function Studio({ scope }: { scope: ProjectScope }) {
       </div>
       <aside className="project-flow planning-summary" aria-label="Planning context and evidence">
         <section className="surface workflow-panel planning-context">
-          <h2>Project context</h2>
+          <h2>Planning status</h2>
+          <p className="stage-summary" role="status">
+            {planningStatus()}
+          </p>
+          <p className="workflow-muted">
+            Drafts leave the official plan unchanged. A manager reviews and approves any changes.
+          </p>
           <strong>{project.name}</strong>
           <p className="workflow-muted">
             Plan {project.version === null ? "version unavailable" : "v" + project.version}
           </p>
           <Button asChild variant="secondary">
-            <Link to={route("dependencies")}>
+            <Link
+              to={
+                route("dependencies") +
+                (kind === "blocker_report" && taskId && !unresolved ? "?task=" + taskId : "")
+              }
+            >
               <GitMerge size={15} aria-hidden="true" /> Explore dependencies
             </Link>
           </Button>
@@ -535,16 +603,6 @@ function Studio({ scope }: { scope: ProjectScope }) {
         )}
         {proposalId && (
           <DraftPreview scope={scope} proposalId={proposalId} query={draft} taskList={taskList} />
-        )}
-        {!proposalId && (
-          <section className="surface workflow-panel">
-            <h2>Review handoff</h2>
-            <Button asChild variant="secondary">
-              <Link to={proposalPath(project.workspaceId, project.id)}>
-                Open proposal review <ArrowUpRight size={15} aria-hidden="true" />
-              </Link>
-            </Button>
-          </section>
         )}
       </div>
     </div>
@@ -575,7 +633,8 @@ function BlockerAnalysis({ result, graphPath }: { result: PlanningResult; graphP
               <div>
                 <strong>{task.title}</strong>
                 <p className="workflow-muted">
-                  {task.hops} {task.hops === 1 ? "hop" : "hops"} ·{" "}
+                  {task.path.map((step) => step.title).join(" → ")} · {task.hops}{" "}
+                  {task.hops === 1 ? "hop" : "hops"} ·{" "}
                   {task.risk === "potential" ? "Potential impact" : "Structural relationship"}
                 </p>
               </div>
@@ -762,7 +821,7 @@ function DraftPreview({
         </ol>
       </section>
       <section className="surface workflow-panel">
-        <h2>Deterministic validation</h2>
+        <h2>Validation</h2>
         {draft.state === "stale" ? (
           <p className="workflow-muted">
             The committed plan changed. Open proposal review to refresh this draft.
@@ -780,7 +839,9 @@ function DraftPreview({
           <p className="workflow-muted" role="status">
             {draft.state === "validated"
               ? "This draft passed deterministic validation."
-              : "Validate the draft before handing it off for review."}
+              : validationAllowed
+                ? "Validate the draft before requesting review."
+                : "Open the proposal to see its review history."}
           </p>
         )}
         <ActionFeedback error={action.error} />
@@ -798,9 +859,11 @@ function DraftPreview({
             {action.pending ? "Validating…" : "Validate draft"}
           </Button>
         )}
-      </section>
-      <section className="surface workflow-panel planning-handoff">
-        <h2>Review handoff</h2>
+        {validationAllowed && (
+          <Suspense fallback={<LoadingState label="Opening editor…" />}>
+            <DraftEditor scope={scope} proposalId={draft.id} />
+          </Suspense>
+        )}
         <Button asChild>
           <Link to={proposalPath(scope.project.workspaceId, scope.project.id, draft.id)}>
             Open in proposal review <ArrowUpRight size={15} aria-hidden="true" />

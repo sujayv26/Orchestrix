@@ -1,8 +1,8 @@
-# AGENTS.md — Orchestrix AI
+# AGENTS.md — Orchestrix
 
 ## 1. Project identity
 
-- Project name: Orchestrix AI.
+- Project name: Orchestrix.
 - Project root: Orchestrix.build.
 - Project owner: Sujay V.
 - Product category: AI-assisted project orchestration and decision support.

@@ -1,0 +1,139 @@
+.dependency-canvas .react-flow__handle {
+  opacity: 0;
+}
+.graph-band {
+  pointer-events: none;
+  position: absolute;
+  border: 1px dashed color-mix(in srgb, var(--primary) 40%, var(--border));
+  border-radius: 18px;
+  padding: 14px 20px;
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+  color: var(--primary);
+  font-size: 12px;
+  z-index: -1;
+}
+.graph-band:nth-child(even) {
+  color: var(--evidence);
+  border-color: color-mix(in srgb, var(--evidence) 45%, var(--border));
+  background: color-mix(in srgb, var(--evidence) 7%, transparent);
+}
+.dependency-node {
+  width: 100%;
+  height: 100%;
+  padding: 10px 12px;
+  align-content: space-between;
+  gap: 3px;
+  box-shadow: 0 5px 14px color-mix(in srgb, var(--foreground) 6%, transparent);
+  border-radius: 12px;
+  border-color: color-mix(in srgb, var(--control-border) 60%, var(--border));
+}
+[data-theme="graphite"] .dependency-node {
+  background: var(--surface);
+}
+.dependency-node strong {
+  font-size: 16px;
+  letter-spacing: -0.025em;
+}
+.dependency-node-state .status-indicator {
+  font-size: 12px;
+  padding: 3px 6px;
+}
+.dependency-node-state {
+  justify-content: space-between;
+}
+.dependency-node-state .dependency-risk {
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.node-kind {
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 7px;
+  background: var(--selected);
+  color: var(--primary);
+}
+.node-grip {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 8px;
+  cursor: grab;
+  color: var(--muted-foreground);
+}
+.node-grip:active {
+  cursor: grabbing;
+}
+.dependency-node[data-status="in_progress"] .node-kind {
+  background: var(--progress-surface);
+  color: var(--progress);
+}
+.dependency-node[data-status="in_progress"] {
+  box-shadow: inset 3px 0 var(--progress);
+}
+.dependency-node[data-status="completed"] {
+  box-shadow: inset 3px 0 var(--evidence);
+}
+.dependency-node[data-status="blocked"] .node-kind {
+  background: var(--attention-surface);
+  color: var(--attention);
+}
+.dependency-node[data-status="completed"] .node-kind {
+  background: var(--evidence-surface);
+  color: var(--evidence);
+}
+.dependency-node[data-status="blocked"] {
+  border-color: var(--attention);
+  box-shadow: inset 3px 0 var(--attention);
+}
+.dependency-node[data-relation="Upstream"] {
+  border-color: var(--evidence);
+}
+.dependency-node[data-relation="Downstream"],
+.dependency-node:hover {
+  border-color: var(--primary);
+}
+.dependency-node[aria-pressed="true"] {
+  background: var(--selected);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px var(--primary);
+}
+.dependency-canvas .nonmatch:not(:focus-within):not(:hover) {
+  opacity: 0.36;
+}
+.dependency-canvas .react-flow__minimap {
+  border-radius: 9px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  bottom: 16px;
+}
+.dependency-canvas .react-flow__controls {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  overflow: hidden;
+}
+.dependency-canvas .react-flow__controls button:focus-visible {
+  outline-offset: -3px;
+}
+@media (max-width: 580px) {
+  .dependency-canvas .react-flow__minimap {
+    max-width: 90px;
+    max-height: 52px;
+  }
+}
+
+.compact-cards .dependency-node {
+  padding-inline: 9px;
+}
+.compact-cards .dependency-node-state .status-indicator {
+  font-size: 12px;
+  gap: 2px;
+  padding-inline: 4px;
+}
+.compact-cards .dependency-risk {
+  font-size: 12px;
+}
+.compact-cards .dependency-node-state {
+  gap: 2px;
+}

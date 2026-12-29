@@ -1,8 +1,8 @@
-# Orchestrix AI — Frontend UI and UX Specification
+# Orchestrix — Frontend UI and UX Specification
 
 ## Shell
 
-Use a project masthead, a workspace sidebar, a main reading column, and a contextual inspection pane. The masthead carries the wordmark and project destinations when a real project is selected. The sidebar links to permitted workspace/project destinations and the existing review interface. At medium widths open context in a sheet. At narrow widths open navigation and context in separate modal sheets with named controls, Escape, focus containment and focus return. Keep the mobile reading order header, project navigation, main content.
+Use the Royal Orbit wordmark on the desktop rail and the emblem in compact navigation. Group Work, Changes and History by permitted routes. The breadcrumb opens a paginated project switcher. The Account dialog includes role, plan version, theme and sign-out controls. Keep touch navigation, keyboard focus containment and return.
 
 Use the server's session and resource reads. Distinguish checking, signed out, expired, unavailable and signed-in states. Clear scoped query data on session loss and account change, and clear the old project scope on workspace change. A selected resource gives context only after an authorized response. Use the native sign-in form to resume the current location on expiration. Show workspace settings and membership actions only for a confirmed administrator. Keep the review app available through the workspace navigation.
 
@@ -16,7 +16,11 @@ Lock the expected plan version to the editor's starting snapshot. If a version c
 
 ## Dependency explorer
 
-The dependency canvas and inspector adapt the Systems Observatory graph composition to the approved paper and graphite shell. Arrows point from prerequisite to dependent. Violet identifies the selected node and teal identifies returned explanation paths. Committed task status, potential downstream impact and schedule assessment have separate labels.
+The dependency canvas and inspector adapt the Systems Observatory graph composition to the approved paper and graphite shell. Arrows point from prerequisite to dependent. Long teal dashes identify upstream links. Violet marks selection and shorter dashes indicate downstream paths. Expanding a path isolates the server-returned route. Connected bands reflect only stored edges. Automatic framing keeps 16 px titles at or above 14.08 CSS px. Fit centers the focused task when present and observes the same floor. For a wider overview zoom out manually or use the minimap. Drag the grip for a temporary arrangement and use Reset graph to restore automatic layout. The List view includes independent tasks. Committed task status, potential downstream impact and schedule assessment have separate labels.
+
+On phones the task list opens by default unless a task is deep-linked. Selecting a task brings its inspector above the graph on narrow screens. On desktop it opens beside the graph. Follow direct prerequisite and downstream controls without leaving Dependencies. The inspector withholds details when plan versions differ. Official status stays separate from potential effects. The API does not assess schedule delay.
+
+Only authorized roles can look up assignee names. The project evidence action searches the selected title on demand and links up to three keyword matches to exact source versions. A match is not a verified task citation. Manager activity shows up to three matching records among the latest 20 project events. The task drawer links back to impact.
 
 The Relationships view lists stored dependencies with cursor pagination. Large in-limit graphs use a focused neighborhood. If the graph API rejects the project size, the Relationships view remains available. Archived projects have a read-only graph and no impact analysis.
 
@@ -28,7 +32,7 @@ Managers and contributors create notes and append immutable versions. Managers a
 
 ## Planning studio
 
-The input column holds the project brief or blocker report, selectable current notes and the preserved original. The context and evidence column links to the dependency explorer and the exact authorized source versions. The results continue in the main column with proposed operations, deterministic validation and the existing proposal review handoff. On small screens the sections follow the same reading order.
+The input column holds the project brief or blocker report, selectable current notes and the preserved original. The context and evidence column links to the dependency explorer and the exact authorized source versions. The results continue in the main column with proposed operations, deterministic validation and an editable preview and a direct proposal link. On small screens the sections follow the same reading order.
 
 During requests, show an honest pending state. Keep the original brief or report available by its authorized source ID on clarification or recoverable failure. Let users choose a candidate task, specify a delay with a unit, retry the saved original, or create a manual draft. A timeout or uncertain network response reuses the same idempotency key for the same request. A deliberate retry after a definitive failure uses a fresh key.
 
@@ -38,7 +42,7 @@ The project review queue uses the authorized cursor and lifecycle filters. Searc
 
 Draft editing uses labelled task and dependency operations with explicit field selection for updates. Validation results reference operation numbers. Submission freezes the server comparison and evidence. Before and proposed values identify additions, removals and modifications. Use the server's exact potential-impact paths and show the historical version for reviewed comparisons. Original inputs and cited document versions use authorized reads. Never substitute the current version for a pin.
 
-Managers open a decision dialog from the frozen comparison. Approval requires an explicit checkbox and button, a reviewed plan version and a count of each operation type. Rejection and requests for changes require a reason. Show pending status while the server decides. An interrupted response can be confirmed again with the same proposal, reviewed version and decision. The success announcement and version transition use the confirmed receipt. A stale proposal or materially changed required evidence leads to a linked draft for validation and fresh review.
+Managers open a decision dialog from the frozen comparison. Approval requires an explicit checkbox and button, a reviewed plan version and a count of each operation type. Rejection and requests for changes require a reason. Show pending status while the server decides. An interrupted response can be confirmed again with the same proposal, reviewed version and decision. The success announcement and version transition use the confirmed receipt. Link to the first updated task that remains active, its dependency view and the authorized filtered ledger with the returned event expanded. For changes without an updated task, use the official tasks and graph views. A stale proposal or materially changed required evidence leads to a linked draft for validation and fresh review.
 
 ## Project audit history
 

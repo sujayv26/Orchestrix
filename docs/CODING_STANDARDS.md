@@ -1,8 +1,8 @@
-# Orchestrix AI — Coding Standards
+# Orchestrix — Coding Standards
 
 ## 1. Purpose
 
-Establish consistent engineering practices for developing, reviewing, testing and maintaining Orchestrix AI.
+Establish consistent engineering practices for developing, reviewing, testing and maintaining Orchestrix.
 
 These standards apply to both human-written and AI-generated code.
 

@@ -1,4 +1,4 @@
-# Orchestrix AI — Motion Design Guidelines
+# Orchestrix — Motion Design Guidelines
 
 Use motion to communicate a state transition. Keep the shell transitions short enough to preserve navigation and reading order.
 

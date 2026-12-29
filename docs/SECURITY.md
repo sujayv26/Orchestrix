@@ -1,4 +1,4 @@
-# Orchestrix AI — Security Architecture
+# Orchestrix — Security Architecture
 
 ## 1. Security objectives
 

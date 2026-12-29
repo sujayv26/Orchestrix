@@ -1,6 +1,6 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, LogOut } from "lucide-react";
-import { useId, type FormEvent } from "react";
+import { useId, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { signIn, signOut } from "@/lib/api";
 import { endSession, startSession } from "@/lib/queries";
@@ -14,6 +14,7 @@ export function SignInForm({ expired }: { expired: boolean }) {
   const client = useQueryClient();
   const action = useAction();
   const base = useId();
+  const [visible, setVisible] = useState(false);
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -25,13 +26,16 @@ export function SignInForm({ expired }: { expired: boolean }) {
         startSession(client, actor);
       } finally {
         password.value = "";
+        setVisible(false);
       }
     });
   }
 
   return (
     <section className="surface workflow-panel sign-in-panel" aria-labelledby={base + "-title"}>
-      <h2 id={base + "-title"}>{expired ? "Your session expired" : "Sign in to Orchestrix"}</h2>
+      <div className="section-label">Workspace access</div>
+      <h1 id={base + "-title"}>{expired ? "Your session expired" : "Welcome back"}</h1>
+      <p className="workflow-muted">Sign in to explore dependencies and review changes.</p>
       {expired && <p role="status">Sign in again to return to this page.</p>}
       <form className="workflow-form" onSubmit={submit}>
         <label htmlFor={base + "-email"}>Email</label>
@@ -48,12 +52,21 @@ export function SignInForm({ expired }: { expired: boolean }) {
         <Input
           id={base + "-password"}
           name="password"
-          type="password"
+          type={visible ? "text" : "password"}
           autoComplete="current-password"
           required
           maxLength={128}
           readOnly={action.pending}
         />
+        <label className="password-option">
+          <input
+            type="checkbox"
+            checked={visible}
+            disabled={action.pending}
+            onChange={(e) => setVisible(e.target.checked)}
+          />
+          Show characters
+        </label>
         <ActionFeedback error={action.error} />
         <div className="workflow-actions">
           <Button type="submit" disabled={action.pending}>
@@ -91,7 +104,8 @@ export function SignOutControl({ actorId }: { actorId: string }) {
       title="Sign out"
       description="End this browser session."
       trigger={
-        <Button variant="ghost" size="icon" aria-label="Sign out" title="Sign out">
+        <Button variant="secondary">
+          Sign out
           <LogOut size={17} aria-hidden="true" />
         </Button>
       }

@@ -1,4 +1,4 @@
-# Orchestrix AI — API Contract
+# Orchestrix — API Contract
 
 ## 1. API overview
 

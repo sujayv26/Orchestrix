@@ -1,14 +1,14 @@
-# Orchestrix AI
+# Orchestrix
 
 ### Intelligent Project Orchestration and Decision Support
 
-Orchestrix AI is an AI-assisted project orchestration platform designed to transform unstructured project information into actionable plans, identify downstream dependency risks and recommend evidence-backed changes through human approval workflows.
+Orchestrix is an AI-assisted project orchestration platform designed to transform unstructured project information into actionable plans, identify downstream dependency risks and recommend evidence-backed changes through human approval workflows.
 
 AI interprets. Algorithms calculate. Humans decide. The backend enforces. The database records.
 
 ## Project status
 
-**Current stage** Milestone 3.6-F refines the Intelligence Workspace, verifies the offline MVP across browser engines and adds frontend CI. [Frontend implementation plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md) · [Phase 3 acceptance matrix](docs/PHASE_3_ACCEPTANCE.md)
+**Current stage** The owner accepted the offline MVP and 3.7.2. The [Phase 3.7 acceptance report](docs/PHASE_3_7_ACCEPTANCE.md) covers the 3.7.3 review candidate, verification and local demo. Owner acceptance and merge remain pending. [Frontend implementation plan](docs/FRONTEND_IMPLEMENTATION_PLAN.md) · [Phase 3 acceptance matrix](docs/PHASE_3_ACCEPTANCE.md)
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
@@ -708,7 +708,7 @@ B.Tech — Computer Science and Engineering (AI-Driven DevOps).
 
 Jain University, Bengaluru.
 
-Orchestrix AI is a software engineering portfolio project focused on backend systems, Agentic AI, retrieval-augmented generation, system design and DevOps.
+Orchestrix is a software engineering portfolio project focused on backend systems, Agentic AI, retrieval-augmented generation, system design and DevOps.
 
 ## License
 

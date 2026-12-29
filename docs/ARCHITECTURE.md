@@ -1,8 +1,8 @@
-# Orchestrix AI — System Architecture
+# Orchestrix — System Architecture
 
 ## 1. Architecture overview
 
-Orchestrix AI will initially follow a modular monolithic architecture consisting of a frontend application, a modular FastAPI backend, PostgreSQL database and external AI provider.
+Orchestrix will initially follow a modular monolithic architecture consisting of a frontend application, a modular FastAPI backend, PostgreSQL database and external AI provider.
 
 Backend modules will have clearly defined responsibilities and interfaces while remaining within one deployable application.
 

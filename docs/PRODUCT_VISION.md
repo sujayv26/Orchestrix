@@ -1,8 +1,8 @@
-# Orchestrix AI — Product Vision
+# Orchestrix — Product Vision
 
 ## 1. Product overview
 
-Orchestrix AI is an intelligent project orchestration platform that helps teams transform unstructured project information into actionable plans, analyze task dependencies, identify project risks and recommend changes through human-approved workflows.
+Orchestrix is an intelligent project orchestration platform that helps teams transform unstructured project information into actionable plans, analyze task dependencies, identify project risks and recommend changes through human-approved workflows.
 
 ## 2. Problem statement
 
@@ -112,7 +112,7 @@ An exploratory comparison will record investigation time, correctness and user f
 
 ## 12. Product positioning
 
-Orchestrix AI is not merely a chatbot, task tracker or autonomous AI agent. It is a secure, AI-assisted project orchestration and decision-support platform designed to improve project planning and execution.
+Orchestrix is not merely a chatbot, task tracker or autonomous AI agent. It is a secure, AI-assisted project orchestration and decision-support platform designed to improve project planning and execution.
 
 ## 13. Product motto
 

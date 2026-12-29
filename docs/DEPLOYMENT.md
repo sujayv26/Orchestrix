@@ -1,4 +1,4 @@
-# Orchestrix AI — Deployment and DevOps Strategy
+# Orchestrix — Deployment and DevOps Strategy
 
 ## 1. Deployment objectives
 

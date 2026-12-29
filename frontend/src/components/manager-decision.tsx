@@ -62,7 +62,11 @@ export function ManagerDecision({
   const [reason, setReason] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [failure, setFailure] = useState("");
-  const [receipt, setReceipt] = useState<{ summary: string; applied?: number } | null>(null);
+  const [receipt, setReceipt] = useState<{
+    summary: string;
+    applied?: number;
+    auditId?: string;
+  } | null>(null);
   const [attempt, setAttempt] = useState<{
     kind: ReviewAction;
     version: number;
@@ -94,6 +98,7 @@ export function ManagerDecision({
             summary:
               "Proposal applied. Official plan v" + result.previous + " → v" + result.applied + ".",
             applied: result.applied,
+            auditId: result.auditId,
           });
         } else {
           await closeProposalReview(scope.project.id, proposal.id, data.kind, data.reason);
@@ -132,11 +137,20 @@ export function ManagerDecision({
 
   if (!allowed || (!eligible && !attempt && !receipt && !failure && !selection)) return null;
 
+  const { workspaceId, id: projectId } = scope.project;
+  const updated = proposal.operations.find(
+    (op) =>
+      op.operation === "update_task" &&
+      !proposal.operations.some(
+        (other) => other.operation === "archive_task" && other.task_id === op.task_id,
+      ),
+  );
+  const taskQuery = updated?.operation === "update_task" ? "?task=" + updated.task_id : "";
   const audit =
     projectPath(scope.project.workspaceId, scope.project.id, "audit") +
     "?proposal=" +
     encodeURIComponent(proposal.id) +
-    (receipt?.applied ? "&action=proposal.applied" : "");
+    (receipt?.auditId ? "&action=proposal.applied&event=" + receipt.auditId : "");
 
   return (
     <section className="review-manager" aria-labelledby="review-manager-title">
@@ -150,6 +164,16 @@ export function ManagerDecision({
         <div className="review-receipt">
           <CheckCircle2 size={21} aria-hidden="true" />
           <p role="status">{receipt.summary}</p>
+          {receipt.applied && (
+            <>
+              <Link to={projectPath(workspaceId, projectId, "tasks") + taskQuery}>
+                {taskQuery ? "View updated task" : "View official tasks"}
+              </Link>
+              <Link to={projectPath(workspaceId, projectId, "dependencies") + taskQuery}>
+                View updated graph
+              </Link>
+            </>
+          )}
           <Link to={audit}>View recorded activity</Link>
         </div>
       ) : eligible && !failure && !attempt ? (
@@ -209,6 +233,10 @@ export function ManagerDecision({
             </p>
             {selection === "approve" ? (
               <>
+                <p>
+                  Approval applies all listed changes together and records your decision in project
+                  history.
+                </p>
                 <ul className="review-operation-counts">
                   {operationKinds.map((kind) => {
                     const count = proposal.operations.filter(

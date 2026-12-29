@@ -1,8 +1,8 @@
-# Orchestrix AI — Product Requirements Document
+# Orchestrix — Product Requirements Document
 
 ## 1. Product information
 
-- Product name: Orchestrix AI
+- Product name: Orchestrix
 - Version: 1.0
 - Product owner: Sujay V.
 - Product category: AI-powered project orchestration and decision support

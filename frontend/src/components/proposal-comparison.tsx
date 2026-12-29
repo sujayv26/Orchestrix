@@ -84,7 +84,14 @@ export function ValueComparison({
                 {visible.map((key) => (
                   <div key={key}>
                     <dt>{fieldLabels[key] ?? humanLabel(key)}</dt>
-                    <dd>{formatValue(fields[key], labels)}</dd>
+                    <dd>
+                      <ChangedValue
+                        value={formatValue(fields[key], labels)}
+                        other={formatValue((index ? before : after)?.[key], labels)}
+                        added={index === 1}
+                        empty={fields[key] == null || fields[key] === ""}
+                      />
+                    </dd>
                   </div>
                 ))}
               </dl>
@@ -96,6 +103,35 @@ export function ValueComparison({
   );
 }
 
+// Preserve the shared words at each end. Linear memory even for long descriptions.
+function ChangedValue({
+  value,
+  other,
+  added,
+  empty,
+}: {
+  value: string;
+  other: string;
+  added: boolean;
+  empty: boolean;
+}) {
+  if (empty) return <>{value}</>;
+  const words = value.split(/(\s+)/);
+  const previous = other.split(/(\s+)/);
+  let start = 0,
+    end = 0;
+  const limit = Math.min(words.length, previous.length);
+  while (start < limit && words[start] === previous[start]) start++;
+  while (end < limit - start && words.at(-end - 1) === previous.at(-end - 1)) end++;
+  const Mark = added ? "ins" : "del";
+  return (
+    <>
+      {words.slice(0, start).join("")}
+      <Mark>{words.slice(start, words.length - end).join("")}</Mark>
+      {words.slice(words.length - end).join("")}
+    </>
+  );
+}
 function formatValue(value: unknown, labels?: Map<string, string>) {
   if (value == null || value === "") return "—";
   if (typeof value === "boolean") return value ? "Yes" : "No";
@@ -151,7 +187,7 @@ export function ProposalComparison({
       <div className="workflow-heading">
         <div>
           <p className="section-label">
-            {historical ? "Frozen or historical snapshot" : "Current draft comparison"}
+            {historical ? "Saved comparison" : "Current draft comparison"}
           </p>
           <h3 id="comparison-title">Proposed changes</h3>
         </div>
@@ -379,6 +415,9 @@ function PinnedOriginal({ scope, source }: { scope: ProjectScope; source: Propos
         <h3>Original text</h3>
         <Status tone="active">Pinned v{source.version}</Status>
       </div>
+      <p className="workflow-muted">
+        This is the exact version saved with the proposal. Later edits are kept separately.
+      </p>
       {active.isFetching ? (
         <LoadingState label="Verifying this source version…" />
       ) : active.isError || !active.data ? (

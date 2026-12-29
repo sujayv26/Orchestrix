@@ -1,5 +1,5 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowRight, CircleAlert, FolderKanban } from "lucide-react";
+import { Network, ArrowRight, CircleAlert, FolderKanban } from "lucide-react";
 import { lazy, Suspense, useEffect } from "react";
 import { Link, Route, Routes, useParams } from "react-router";
 import { ApplicationFrame } from "@/components/application-frame";
@@ -17,7 +17,7 @@ import {
   workspaceOptions,
   workspacesOptions,
 } from "@/lib/queries";
-import { sections, type ProjectSection } from "@/lib/routes";
+import { projectPath, sections, type ProjectSection } from "@/lib/routes";
 
 const EvidenceWorkspace = lazy(() => import("@/components/evidence-workspace"));
 const PlanningStudio = lazy(() => import("@/components/planning-studio"));
@@ -76,21 +76,11 @@ function ApplicationRoute({
     clearOtherScopes(client, actorId, scopeId);
   }, [client, actorId, scopeId]);
 
-  if (session.isPending) {
-    return (
-      <ApplicationFrame title="Workspaces" context="Engineering workspace" sessionState="checking">
-        <LoadingState label="Checking your session…" />
-      </ApplicationFrame>
-    );
-  }
+  if (session.isPending) return <LoadingState label="Checking your session…" />;
 
   if (session.isError) {
     return (
-      <ApplicationFrame
-        title="Workspaces"
-        context="Engineering workspace"
-        sessionState="unavailable"
-      >
+      <ApplicationFrame title="Workspaces" sessionState="unavailable">
         <StateCard
           icon={CircleAlert}
           title="Cannot verify your session"
@@ -107,11 +97,7 @@ function ApplicationRoute({
 
   if (!actor) {
     return (
-      <ApplicationFrame
-        title="Workspaces"
-        context="Engineering workspace"
-        sessionState="signed-out"
-      >
+      <ApplicationFrame title="Workspaces" sessionState="signed-out">
         <SignInForm expired={sessionExpired(client)} />
       </ApplicationFrame>
     );
@@ -125,12 +111,7 @@ function ApplicationRoute({
     (params.projectId && !isResourceId(params.projectId))
   ) {
     return (
-      <ApplicationFrame
-        title="Location unavailable"
-        context="Orchestrix"
-        sessionState="authenticated"
-        session={actor}
-      >
+      <ApplicationFrame title="Location unavailable" sessionState="authenticated" session={actor}>
         <MissingLocation />
       </ApplicationFrame>
     );
@@ -185,7 +166,6 @@ function WorkspacesRoute({ session }: { session: Session }) {
   return (
     <ApplicationFrame
       title="Workspaces"
-      context="Engineering workspace"
       sessionState="authenticated"
       session={session}
       actions={
@@ -226,19 +206,11 @@ function WorkspaceRoute({
   settings: boolean;
 }) {
   const query = useQuery(workspaceOptions(session.id, workspaceId));
+  if (query.isPending) return <LoadingState label="Loading workspace…" />;
   if (!query.isSuccess) {
     return (
-      <ApplicationFrame
-        title="Workspace"
-        context="Workspaces"
-        sessionState="authenticated"
-        session={session}
-      >
-        {query.isError ? (
-          <ResourceError error={query.error} retry={() => void query.refetch()} />
-        ) : (
-          <LoadingState label="Loading workspace…" />
-        )}
+      <ApplicationFrame title="Workspace" sessionState="authenticated" session={session}>
+        <ResourceError error={query.error} retry={() => void query.refetch()} />
       </ApplicationFrame>
     );
   }
@@ -247,7 +219,6 @@ function WorkspaceRoute({
     return (
       <ApplicationFrame
         title="Workspace settings"
-        context={workspace.name}
         sessionState="authenticated"
         session={session}
         workspace={workspace}
@@ -280,7 +251,6 @@ function ProjectsRoute({ session, workspace }: { session: Session; workspace: Wo
   return (
     <ApplicationFrame
       title={workspace.name}
-      context="Workspaces"
       description={workspace.description}
       sessionState="authenticated"
       session={session}
@@ -325,20 +295,16 @@ function ProjectRoute({
     ),
   );
   const denied = query.error instanceof ApiError && [403, 404].includes(query.error.status ?? 0);
+  if (query.isPending) return <LoadingState label="Loading project…" />;
   if (!query.data || denied) {
     return (
       <ApplicationFrame
         title={section.label}
-        context={workspace.name}
         sessionState="authenticated"
         session={session}
         workspace={workspace}
       >
-        {query.isError ? (
-          <ResourceError error={query.error} retry={() => void query.refetch()} />
-        ) : (
-          <LoadingState label="Loading project…" />
-        )}
+        <ResourceError error={query.error!} retry={() => void query.refetch()} />
       </ApplicationFrame>
     );
   }
@@ -351,15 +317,25 @@ function ProjectRoute({
           ? project.name
           : section.id === "planning"
             ? "Planning studio"
-            : section.label
+            : section.id === "dependencies"
+              ? "Dependency workspace"
+              : section.label
       }
-      context={section.id === "overview" ? workspace.name : workspace.name + " / " + project.name}
       description={section.id === "overview" ? project.description : undefined}
       sessionState="authenticated"
       session={session}
       workspace={workspace}
       project={project}
-      featureCanvas={["dependencies", "planning", "proposals", "audit"].includes(section.id)}
+      actions={
+        section.id === "overview" && (
+          <Button asChild>
+            <Link to={projectPath(workspace.id, project.id, "dependencies")}>
+              <Network size={17} aria-hidden="true" /> Explore dependencies{" "}
+              <ArrowRight size={16} aria-hidden="true" />
+            </Link>
+          </Button>
+        )
+      }
     >
       {query.isError && (
         <div className="project-refresh-error" role="status">
@@ -375,8 +351,14 @@ function ProjectRoute({
           <TaskWorklist scope={scope} />
         </Suspense>
       ) : section.id === "dependencies" ? (
-        <Suspense fallback={<LoadingState label="Opening dependency explorer…" />}>
-          <DependencyExplorer scope={scope} />
+        <Suspense
+          fallback={
+            <div className="dependency-canvas dependency-canvas-loading">
+              <LoadingState label="Opening dependency explorer…" />
+            </div>
+          }
+        >
+          <DependencyExplorer key={project.id} scope={scope} />
         </Suspense>
       ) : section.id === "evidence" ? (
         <Suspense fallback={<LoadingState label="Opening evidence workspace…" />}>

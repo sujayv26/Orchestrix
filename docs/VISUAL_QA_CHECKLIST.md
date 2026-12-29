@@ -1,4 +1,4 @@
-# Orchestrix AI — Frontend Visual QA Checklist
+# Orchestrix — Frontend Visual QA Checklist
 
 ## Shell gate
 

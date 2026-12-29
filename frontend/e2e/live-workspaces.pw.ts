@@ -34,6 +34,7 @@ test("creates and administers a workspace using actual cookies, API writes and P
   await expect(page.getByRole("heading", { name: "Your session expired" })).toBeVisible();
   await signInViaForm(page, account);
   await expect(page.getByRole("link", { name: /Platform QA workspace/ })).toBeVisible();
+  await page.getByRole("button", { name: "Account menu" }).click();
   await page.getByRole("button", { name: "Sign out", exact: true }).click();
   await page.getByRole("button", { name: "Confirm sign out" }).click();
   await expect(page.getByRole("button", { name: "Sign in", exact: true })).toBeVisible();
