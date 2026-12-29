@@ -1,4 +1,5 @@
 import {
+  ChartNoAxesCombined,
   Network,
   GitBranch,
   ListChecks,
@@ -31,6 +32,7 @@ import { projectPath, sections, workspacePath } from "@/lib/routes";
 import { OrchestrixLogo } from "./OrchestrixLogo";
 const icons = {
   overview: LayoutGrid,
+  intelligence: ChartNoAxesCombined,
   tasks: ListChecks,
   dependencies: Network,
   evidence: Files,
