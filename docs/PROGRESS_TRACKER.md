@@ -518,7 +518,9 @@ Checkpoint B pushed as `9aa62e4`. Both backend and frontend CI passed for A and 
 - [x] Verify reporting permissions.
 - [ ] Evaluate report grounding.
 
-- [ ] Verify cited project answers and missing evidence handling.
+- [x] Verify cited project answers and missing evidence handling.
+
+Checkpoint A pushed as `0d84f28`. Checkpoint B uses a typed offline mock to interpret a bounded question. The backend resolves exact active task names, computes graph facts and checks version identity, provenance and exact source ranges. A test caught a greedy task match in “Why is Checkout potentially affected?” and passed after correction. Ruff and strict mypy passed. The 16 intelligence and GitHub tests passed, then all five intelligence tests passed again after separating shared snapshot loading. Cases include fabricated quotes, revocation, CSRF, provider failures and the unchanged four-task acceptance plan.
 
 This phase is optional. Phase 5 can proceed from a validated core MVP in Phase 3 when its release gates pass.
 
@@ -781,7 +783,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Continue Milestone 4.3 with offline question interpretation and exact evidence validation. BLK-002 remains open. Do not retry credentials, run paid AI, merge or deploy.
+Continue Milestone 4.3 with the intelligence workspace, browser walkthrough, evaluation and review documentation. BLK-002 remains open. Do not retry credentials, run paid AI, merge or deploy.
 
 ## 20. Completion and authorization rules
 
