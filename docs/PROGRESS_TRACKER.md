@@ -6,12 +6,12 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 4 — integrations and reporting.
-- Current milestone: 4.2 — synchronization and permission-aware retrieval on `feat/github-synchronization` from `4a8c08e`.
-- Latest completed milestone: 4.1, owner-accepted for its implemented and offline-verified scope.
+- Current milestone: None active. Milestone 4.3 awaits separate owner authorization.
+- Latest completed milestone: 4.2 — synchronization and permission-aware retrieval, owner-accepted for its implemented and offline-verified scope.
 - Application implementation: Phases 1 and 2 and the approved offline scope of Phase 3 are complete. Live-provider evaluation and production readiness remain open.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
-- Application-level GitHub integration: [Read-only issue import](GITHUB_IMPORT.md) merged. Live verification is deferred and remains a release gate (BLK-002).
+- Application-level GitHub integration: [Read-only issue import, manual synchronization and permission-aware evidence](GITHUB_IMPORT.md) merged. Live verification is deferred and remains a release gate (BLK-002).
 - Deployment status: Not deployed.
 
 ## 2. Status definitions
@@ -488,7 +488,9 @@ Both [backend](https://github.com/sujayv26/Orchestrix/actions/runs/52441273725) 
 
 ### Milestone 4.2: Synchronization and permission-aware retrieval
 
-**REVIEW REQUIRED.** Checkpoint A implements manual incremental sync, versioned snapshots, project receipts, cursor recovery and manager audit. Migration `20261229_0010` backfills the 4.1 import history. Ruff, formatting, strict mypy, Alembic parity and 56 provider, PostgreSQL integration and schema tests passed. The synthetic #42 journey checks updates, closure, reopening, older responses and unchanged plan. BLK-002 remains open.
+**COMPLETED for the approved offline scope.** The owner accepted the implementation and offline results. [PR #20](https://github.com/sujayv26/Orchestrix/pull/20) merged into `main` at `57a1a3d`, preserving `bf93419`, `9aa62e4`, `3d648ed` and `7b02457`.
+
+Checkpoint A implements manual incremental sync, versioned snapshots, project receipts, cursor recovery and manager audit. Migration `20261229_0010` backfills the 4.1 import history. Ruff, formatting, strict mypy, Alembic parity and 56 provider, PostgreSQL integration and schema tests passed. The synthetic #42 journey checks updates, closure, reopening, older responses and unchanged plan. BLK-002 remains open.
 
 Checkpoint A pushed as `bf93419`. Checkpoint B adds request-scoped GitHub authorization, mixed keyword retrieval, exact historical citations and approval-time checks. Revocation hides source data and blocks approval and replay. Changed required content leads to a linked refresh. The existing mock planner and deterministic graph produced an editable blocker proposal without changing the official plan.
 
@@ -503,7 +505,9 @@ Checkpoint B pushed as `9aa62e4`. Both backend and frontend CI passed for A and 
 - [x] Focused Playwright checks passed in Chromium and Firefox. A Chromium walkthrough against FastAPI, disposable PostgreSQL and mocked GitHub passed through issue history, evidence, blocker analysis, proposal source inspection and disconnect. Captures include both themes at desktop, tablet and mobile widths with automated accessibility checks.
 - [x] Checkpoint C pushed as `3d648ed`. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52531099867) passed 43 unit tests and 57 Playwright cases (19 each in Chromium, Firefox and WebKit), including the GitHub workflow in all three. [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52531099837) passed 313 tests with five skips, 93% coverage and zero security failures in deterministic evaluation.
 - [x] Updated the API, schema, security, retrieval, planning and UI contracts. The [offline demonstration](GITHUB_IMPORT.md#local-demo-with-no-github-account) and [seven synthetic screenshots](GITHUB_IMPORT.md#review-captures) cover the issue-to-proposal workflow.
-- [ ] Owner acceptance of 4.2. Verify the final PR checks against the submitted head before any separately authorized merge. Live provider verification remains deferred under BLK-002.
+- [x] Owner acceptance of the implemented, offline-verified scope. Both [backend](https://github.com/sujayv26/Orchestrix/actions/runs/52533043355) and [frontend](https://github.com/sujayv26/Orchestrix/actions/runs/52533043424) checks passed on approved head `7b02457`.
+- [x] Post-merge verification at `57a1a3d`. [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52535237232) passed 313 tests with five skips and 93% coverage. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52535237212) passed 43 Vitest tests and 57 Playwright cases across Chromium, Firefox and WebKit.
+- [ ] Verify live import and synchronization before release under BLK-002. No credential retry was performed for 4.2.
 
 ### Milestone 4.3: Evidence-grounded reporting and project Q&A (deferred)
 
@@ -582,9 +586,9 @@ Completion gate: Validated application release with reproducible setup, security
 | FR-06 | AI-assisted project planning | Mock-backed brief interpretation and authorized drafts implemented | Unit, PostgreSQL and Chromium checks passed |
 | FR-07 | Blocker reporting | Mock-backed interpretation, task resolution and clarification implemented | Unit, PostgreSQL and Chromium checks passed |
 | FR-08 | Dependency impact analysis | Read-only engine and endpoint complete | PostgreSQL, API and algorithm checks passed |
-| FR-09 | Evidence and document management | Versioned project notes and pinned citations, keyword search by default, optional semantic and hybrid search | PostgreSQL scope, version and excerpt checks, real-model comparison and Chrome workflow passed |
-| FR-10 | Proposal and approval management | Manager decisions and transactional application implemented | PostgreSQL lifecycle, authorization and concurrency checks passed |
-| FR-11 | Audit logging | Manager-only approval and plan audit API implemented | Atomicity, uniqueness and audit values verified |
+| FR-09 | Evidence and document management | Versioned notes and authorized GitHub issues with pinned citations, default keyword search and optional semantic and hybrid profiles | PostgreSQL scope, revocation, version and excerpt checks, real-model comparison for notes and offline browser workflows passed |
+| FR-10 | Proposal and approval management | Manager decisions and transactional application with required evidence checks | PostgreSQL lifecycle, authorization, revoked GitHub evidence and concurrency checks passed |
+| FR-11 | Audit logging | Manager-only project audit includes approval, plan and GitHub activity | Atomicity, uniqueness and audit values verified with synthetic issues for GitHub |
 | FR-12 | Project dashboard | Basic authorized browser overview implemented | PostgreSQL interface tests passed |
 | FR-13 | AI failure handling | Saved-input retry and authorized manual fallback implemented | PostgreSQL provider failure and validation checks passed |
 
@@ -606,7 +610,7 @@ Update this table when approved functional requirements change.
 | Live LLM verification | PENDING provider, model and budget approval |
 | AI evaluation | Core and optional Milestone 3.5 profiles each ran 32 tests successfully. Mock quality observations and live-provider limitations are recorded |
 | RAG evaluation | Milestone 3.4 benchmark preserved. Milestone 3.5 evaluation has 30 queries including ten held out |
-| Frontend tests | JavaScript syntax and Chrome evidence walkthrough passed |
+| Frontend tests | Milestone 4.2 passed lint, formatting, TypeScript, 43 Vitest tests and production build |
 | End-to-end tests | PASSED for the live evidence indexing, retrieval, citation and mock planning walkthrough and earlier approval workflows |
 | Performance tests | Milestone 3.4 serial retrieval and CPU smoke measurements recorded. Load testing remains open |
 | Deployment smoke tests | NOT RUN |
@@ -672,7 +676,7 @@ Do not treat proposed technologies or settings as finalized merely because they 
 | ID | Description | Impact | Status |
 |---|---|---|---|
 | BLK-001 | Owner approved the corrected baseline and Milestone 1.1 | Phase 1 repository setup authorized; later milestones remain gated | RESOLVED |
-| BLK-002 | GitHub repository metadata returned HTTP 404 on Windows and in the backend | Live issue import and synchronization verification are required before release. Offline 4.1 acceptance stands. | OPEN — verification deferred |
+| BLK-002 | GitHub repository metadata returned HTTP 404 on Windows and in the backend | Live issue import and synchronization verification are required before release. Offline 4.1 and 4.2 acceptance stands. | OPEN — verification deferred |
 
 Add new blockers only when they are actually identified.
 
@@ -682,9 +686,9 @@ Record resolution and supporting evidence before closing blockers.
 
 - Repository initialization: Initialized locally in Orchestrix.build.
 - Authorized remote: https://github.com/sujayv26/Orchestrix.git.
-- Accepted implementation baseline: `main` at `7e1486d` after PR #18.
+- Accepted implementation baseline: `main` at `57a1a3d` after PR #20.
 - Initial commit and push: Verified on origin/main at `38360162daa642d9516819fcbef97386cc3bf6b7`.
-- Pull requests: PRs #1 through #18 are merged, including Phase 3 (#15), [Phase 3.7](PHASE_3_7_ACCEPTANCE.md) (#16 and #17) and Milestone 4.1 (#18).
+- Pull requests: PRs #1 through #20 are merged, including Phase 3 (#15), [Phase 3.7](PHASE_3_7_ACCEPTANCE.md) (#16 and #17), Milestone 4.1 (#18 and #19) and Milestone 4.2 (#20).
 - Release tags: None verified.
 
 Inspect repository state before modifying these values.
@@ -748,6 +752,13 @@ Add entries for meaningful completed development tasks, not every individual fil
 - Git branch: `feat/ai-evaluation`. The reviewed head was `cef0fdf` and the verified merge was `8b9119c`.
 - Next task: Owner authorization to begin the planned Milestone 3.6 implementation.
 
+### 4.2 — GitHub synchronization and permission-aware retrieval
+
+- Date: 2026-12-29
+- Status: Owner accepted the offline scope. PR #20 merged from `feat/github-synchronization` and both post-merge workflows passed.
+- Requirements addressed: FR-07 through FR-11. The GitHub, evidence and proposal modules preserve exact citations and keep official changes behind manager approval.
+- Validation: See the [4.2 results](#milestone-42-synchronization-and-permission-aware-retrieval) and [synthetic walkthrough](GITHUB_IMPORT.md#local-demo-with-no-github-account). Live GitHub verification remains open under BLK-002.
+
 ## 18. Progress update policy
 
 After completing a meaningful task:
@@ -768,7 +779,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Review the 4.2 PR from `feat/github-synchronization` against `main`. On recovery, compare the local and remote branch tips, then check the PR workflows for that SHA. Keep BLK-002 open. Do not retry live credentials, merge or start 4.3 without separate authorization.
+Await separate owner authorization for Milestone 4.3. Keep BLK-002 open as a release gate. Do not retry live credentials, execute paid AI calls or deploy without separate approval.
 
 ## 20. Completion and authorization rules
 
