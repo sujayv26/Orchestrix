@@ -15,6 +15,7 @@ from app.core.config import Settings
 from app.core.database import Database
 from app.core.logging import application_logging, logger
 from app.evidence.embeddings import Embeddings, LocalBGE
+from app.github.service import Integration
 from app.review import mount_review
 
 
@@ -60,6 +61,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.database = None
     application.state.evidence_embeddings = None
     application.state.browser_security = BrowserSecurity(config)
+    application.state.github = Integration.configure(config)
     register_error_handlers(application)
     application.add_middleware(
         CORSMiddleware,

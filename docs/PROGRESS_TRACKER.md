@@ -467,10 +467,12 @@ Baseline verified at local and remote main `ca397c7`. The owner approved the loc
 
 Checkpoint A — Added explicit project and user grants, a local-only credential, bounded GitHub GET requests and deterministic HTTPX transport tests. Reclassified the locked HTTPX package for runtime use. Linux Ruff, formatting, targeted mypy and 19 provider tests passed. No live issue access. Resume with the project-scoped database and API, then the frontend and acceptance checks.
 
-- [ ] Configure approved read-only GitHub integration.
-- [ ] Implement authorized issue imports.
-- [ ] Prevent duplicate imported records.
-- [ ] Verify integration failure handling.
+Checkpoint B — A pushed as `ae1edc4`. Added migration `20261229_0009`, scoped status, verification, connection, import and snapshot APIs, and manager audit events. Linux Ruff, formatting, mypy, Alembic check, 29 schema tests and 22 GitHub tests passed. Browser audit decoding accepts the three new action names. Continue with the GitHub project view and final regressions. Keep live access disabled for automated verification.
+
+- [x] Configure approved read-only GitHub integration.
+- [x] Implement authorized issue imports.
+- [x] Prevent duplicate imported records.
+- [x] Verify integration failure handling.
 
 ### Milestone 4.2: Synchronization and permission-aware retrieval (deferred)
 
