@@ -8,6 +8,8 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
+**Phase 4.4 is an owner-authorized extension under review.** The [LangGraph workflow](docs/AGENT_ORCHESTRATION.md) coordinates project briefs, blockers, read-only questions and reports. Planning and Intelligence show the executed tools, measured durations and clarification outcomes. [Try the offline demonstration](docs/AGENT_ORCHESTRATION.md#three-minute-offline-demonstration) · [Resumed planning](docs/agents/resume.png) · [Question and execution details](docs/agents/desktop-paper.png)
+
 **Phase 4 is complete within the approved offline scope.** Following the offline MVP and [Phase 3.7 frontend](docs/PHASE_3_7_ACCEPTANCE.md), the owner accepted [GitHub import, synchronization and evidence](docs/GITHUB_IMPORT.md) and [read-only reports and project Q&A](docs/PROJECT_INTELLIGENCE.md). The integration is disabled by default. Try the [synthetic walkthrough](docs/GITHUB_IMPORT.md#local-demo-with-no-github-account) without credentials.
 
 The [Phase 4 closure record](docs/PROGRESS_TRACKER.md#phase-4-closure) tracks the remaining release gates. Live GitHub verification (BLK-002), live LLM quality and cost evaluation, manual accessibility validation, production readiness and deployment remain open. Phase 5 has not started.
@@ -146,7 +148,7 @@ flowchart LR
 | ORM and migrations | SQLAlchemy, Alembic |
 | AI | Configurable LLM provider |
 | RAG | Keyword retrieval in the MVP; embeddings and pgvector in an approved extension |
-| Agent orchestration | LangGraph when justified |
+| Agent orchestration | LangGraph 1.3.6 in the Python backend, offline interpretation and PostgreSQL planning receipts |
 | Background processing | Redis and Celery when required |
 | Testing | pytest, Vitest, Playwright |
 | Containers | Docker, Docker Compose |
@@ -163,7 +165,7 @@ The planned authentication uses local email and passwords, Argon2id and server-m
 | Phase 1 | Backend and database foundation |
 | Phase 2 | Dependency analysis and human approval |
 | Phase 3 | AI planning, keyword evidence retrieval and frontend workflows |
-| Phase 4 | Optional integrations and reporting |
+| Phase 4 | Accepted offline integrations and reporting through 4.3, followed by the 4.4 orchestration extension |
 | Phase 5 | Deployment, evaluation and release from the validated core MVP |
 
 Development progress will be tracked in docs/PROGRESS_TRACKER.md.

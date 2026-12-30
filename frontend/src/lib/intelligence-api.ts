@@ -12,6 +12,7 @@ import {
 } from "./api";
 import { decodeEvidenceReference } from "./evidence-api";
 import { count, projectEndpoint, taskStatuses } from "./project-api";
+import { execution, type Execution } from "./workflow";
 
 function label(value: unknown) {
   const row = object(value);
@@ -113,17 +114,27 @@ export function decodeAnswer(value: unknown, project: string, question: string) 
   };
 }
 
-export type Summary = ReturnType<typeof decodeReport>;
-export type Answer = ReturnType<typeof decodeAnswer>;
+export type Summary = ReturnType<typeof decodeReport> & { workflow?: Execution };
+export type Answer = ReturnType<typeof decodeAnswer> & { workflow?: Execution };
 
 export function getReport(project: string, signal: AbortSignal) {
-  return apiRead(projectEndpoint(project, "reports"), (raw) => decodeReport(raw, project), signal);
+  return apiRead(
+    projectEndpoint(project, "reports"),
+    (raw, headers) => ({
+      ...decodeReport(raw, project),
+      workflow: execution(headers, "report"),
+    }),
+    signal,
+  );
 }
 export function askProject(project: string, question: string) {
   return apiWrite(
     projectEndpoint(project, "questions"),
     "POST",
-    (raw) => decodeAnswer(raw, project, question),
+    (raw, headers) => ({
+      ...decodeAnswer(raw, project, question),
+      workflow: execution(headers, "question"),
+    }),
     { question },
   );
 }

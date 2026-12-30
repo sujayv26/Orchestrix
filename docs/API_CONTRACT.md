@@ -722,6 +722,22 @@ For designated operations, accept Idempotency-Key scoped to authenticated actor,
 
 Planning reservations use a 45-second provider deadline and a two-minute expiry. An expired reservation replays a safe provider-unavailable outcome without re-executing the provider. An explicit retry uses a fresh key. Draft creation and completion of the request receipt commit together.
 
+### Workflow execution (4.4)
+
+The existing planning and retry POSTs, reports and questions run the [local graph](AGENT_ORCHESTRATION.md). An optional `X-Orchestrix-Workflow` response header contains compact JSON. The original response body and status remain authoritative. A replay has its own correlation ID and measured lookup. The frontend ignores absent, mismatched or malformed telemetry.
+
+| Field | Contract |
+|---|---|
+| `correlation_id` | Request UUID, never a credential or a resume key |
+| `route` | `brief`, `blocker`, `question` or `report` |
+| `provider` | `offline_mock` for interpretation or `deterministic` for reports |
+| `ms` | Elapsed graph time in milliseconds |
+| `events` | At most 20 entries in start order. Each has an allowlisted `tool`, `status` of `ok`, `attention` or `failed`, elapsed `ms` and an optional nonnegative `count`. Nested durations overlap. |
+
+Responses use `no-store`. Selected provider errors include count-free execution events. Access denials omit the header. Citation data stays in authorized result bodies and version endpoints.
+
+Retry requires the same actor, original source and operation family. An unrelated actor receives 404. An out-of-list candidate returns 422. A stale clarification returns 409 `VERSION_CONFLICT` and requires fresh input. After eight total attempts for one original, 409 `PLANNING_RETRY_LIMIT` requires manual review or new input. A 504 `WORKFLOW_TIMEOUT` can mean an uncertain delivery. Replay the same request and key first. While reserved it returns 409 `REQUEST_IN_PROGRESS`. An expired reservation returns a safe failure with the source ID for a deliberate retry.
+
 For approval, match proposal, authenticated reviewer and original version precondition on repeat. After reauthorizing the caller and rechecking current source access, an identical authorized retry returns the original applied version and audit event. The original precondition may be older than the current project version. Never apply it again or replay restricted evidence.
 
 ## 23. Operational endpoints

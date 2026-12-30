@@ -9,7 +9,8 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
-import { actionError } from "@/lib/api";
+import { actionError, ApiError } from "@/lib/api";
+import { ExecutionTimeline } from "./execution";
 import { originalOptions } from "@/lib/evidence-queries";
 import { askProject, getReport, type Summary, type Answer } from "@/lib/intelligence-api";
 import { statusLabels } from "@/lib/project-api";
@@ -256,21 +257,31 @@ function Questions({ scope, report }: Scope & { report: Summary }) {
         Offline interpretation · Answers use official records and keyword matches. Use exact task
         titles.
       </p>
-      <div aria-live="polite">
-        {query.isPending ? (
-          <LoadingState label="Checking project records…" />
-        ) : query.error ? (
-          <ActionFeedback error={actionError(query.error)} />
-        ) : (
-          query.data && (
+      <div className="intel-result">
+        <div aria-live="polite">
+          {query.isPending ? (
+            <LoadingState label="Checking project records…" />
+          ) : query.error ? (
             <>
-              {query.data.version !== report.version && (
-                <Status tone="attention">Plan version changed. Refresh the report.</Status>
-              )}
-              <ResponsePanel scope={scope} answer={query.data} />
+              <ActionFeedback error={actionError(query.error)} />
+              <Button variant="secondary" onClick={() => query.mutate(query.variables)}>
+                Retry question
+              </Button>
             </>
-          )
-        )}
+          ) : (
+            query.data && (
+              <>
+                {query.data.version !== report.version && (
+                  <Status tone="attention">Plan version changed. Refresh the report.</Status>
+                )}
+                <ResponsePanel scope={scope} answer={query.data} />
+              </>
+            )
+          )}
+        </div>
+        <ExecutionTimeline
+          run={query.error instanceof ApiError ? query.error.workflow : query.data?.workflow}
+        />
       </div>
     </section>
   );
@@ -426,6 +437,7 @@ export default function Intelligence({ scope }: Scope) {
       </div>
       <Questions scope={scope} report={report} />
       <Overview scope={scope} report={report} />
+      <ExecutionTimeline run={report.workflow} collapsed />
     </div>
   );
 }

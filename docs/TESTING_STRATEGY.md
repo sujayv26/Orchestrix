@@ -1,5 +1,9 @@
 # Orchestrix — Testing Strategy
 
+## Milestone 4.4 workflow checks
+
+Run the [unchanged evaluation and held-out workflows](AGENT_ORCHESTRATION.md#verification-and-limitations) on disposable PostgreSQL. The integration suite executes the compiled graph and verifies actual tool events, version fences, interruption, recovery and cross-workspace denial. Browser tests compare rendered stages with the response header and inspect real proposal validation, clarification and citations. Keep case label matches, evidence support and security failures separate.
+
 ## Milestone 3.6-F frontend checks
 
 [Frontend CI](../.github/workflows/frontend-ci.yml) responds to frontend, backend, shared Compose and workflow changes. It installs the npm and uv locks, runs ESLint, Prettier, TypeScript and Vitest, and serves the production build through Vite's loopback proxy. Playwright runs Chromium, Firefox and WebKit against a migrated disposable PostgreSQL database and FastAPI. Registration and loopback cookie settings apply to the disposable browser API. The workflow uploads the HTML report, Chromium gallery and failure artifacts.

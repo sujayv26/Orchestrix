@@ -310,6 +310,17 @@ Optional extension. The owner accepted Milestones 4.1–4.3 within their impleme
 - feat(reporting): generate evidence-backed project summaries
 - feat(retrieval): scope synchronized sources to permitted projects
 
+### Milestone 4.4 — Agentic orchestration (owner-authorized extension)
+
+The original Phase 4 closure stands. Follow the [gap review and design](AGENT_ORCHESTRATION.md).
+
+1. Verify the accepted baseline and classify engineering gaps.
+2. Route planning, blockers, questions and reports through one local LangGraph workflow. Reuse scoped PostgreSQL receipts, deterministic services and manager review.
+3. Expose measured tool activity, clarification and recovery in the existing workspace.
+4. Compare the unchanged offline benchmark with held-out cases. Verify isolation, recovery, migration parity, browser accessibility and hosted CI before opening the PR.
+
+Stop for owner review. BLK-002, live evaluation, release and deployment gates remain separate.
+
 ## 7. Phase 5 — DevOps, testing and deployment
 
 ### Timeline

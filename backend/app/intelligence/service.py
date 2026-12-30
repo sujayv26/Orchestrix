@@ -9,6 +9,7 @@ from uuid import UUID
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.agents.events import measure
 from app.api.errors import APIError
 from app.evidence.schemas import EvidenceMatch
 from app.intelligence import repository
@@ -63,7 +64,10 @@ class Snapshot:
     def sources(
         self, db: Session, tasks: list[GraphNode], github_only: bool = False
     ) -> list[EvidenceMatch]:
-        return citations(db, self.project, [b.title for b in tasks[:PREVIEW]], github_only)
+        with measure("github" if github_only else "evidence") as event:
+            verified = citations(db, self.project, [b.title for b in tasks[:PREVIEW]], github_only)
+            event.count = len(verified)
+            return verified
 
 
 def _snapshot(db: Session, project_id: UUID, actor: UUID) -> Snapshot:
@@ -72,7 +76,9 @@ def _snapshot(db: Session, project_id: UUID, actor: UUID) -> Snapshot:
     project = authorized_project(db, project_id, actor)
     role = require_workspace(db, project.workspace_id, actor).membership.role
     now = db.execute(select(func.transaction_timestamp())).scalar_one()
-    snapshot = read_graph(db, project).data
+    with measure("context") as event:
+        snapshot = read_graph(db, project).data
+        event.count = len(snapshot.nodes)
     nodes = {node.id: node for node in snapshot.nodes}
     try:
         graph = DependencyGraph(nodes, ((edge.source, edge.target) for edge in snapshot.edges))
@@ -80,7 +86,9 @@ def _snapshot(db: Session, project_id: UUID, actor: UUID) -> Snapshot:
     except InvalidDependencyGraph:
         raise APIError(409, "INVALID_GRAPH_STATE") from None
     blockers = [node for node in snapshot.nodes if node.status == TaskStatus.BLOCKED]
-    paths = graph.downstream_from(node.id for node in blockers)
+    with measure("impact") as event:
+        paths = graph.downstream_from(node.id for node in blockers)
+        event.count = len(paths.distances)
     return Snapshot(project, role, now, nodes, graph, blockers, paths)
 
 
@@ -157,11 +165,13 @@ def answer(db: Session, project_id: UUID, actor: UUID, intent: Intent, raw: str)
                 "Ask about blockers, dependencies, evidence, reviews or recent changes.",
                 "clarify",
             )
-        matched = [
-            n
-            for n in nodes.values()
-            if intent.task and " ".join(n.title.split()).casefold() == intent.task.casefold()
-        ]
+        with measure("resolve") as event:
+            matched = [
+                n
+                for n in nodes.values()
+                if intent.task and " ".join(n.title.split()).casefold() == intent.task.casefold()
+            ]
+            event.count = len(matched)
         if intent.task and len(matched) != 1:
             return respond(
                 "I cannot identify one active task. Use a unique, exact task title.", "clarify"
@@ -206,7 +216,9 @@ def answer(db: Session, project_id: UUID, actor: UUID, intent: Intent, raw: str)
             result.tasks = [root]
             result.evidence = view.sources(db, [root])
             return result
-        single = view.graph.downstream(task.id)
+        with measure("impact") as event:
+            single = view.graph.downstream(task.id)
+            event.count = len(single.distances)
         size = len(single.distances)
         result = respond(
             f"Downstream tasks reachable from {task.title}: {size}. "

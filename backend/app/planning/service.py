@@ -53,6 +53,7 @@ AttemptOperation = Literal["plan", "blocker", "retry_plan", "retry_blocker"]
 AttemptKey = tuple[UUID, UUID, AttemptOperation, str]
 _PROVIDER_SECONDS = 45
 _RESERVATION_TTL = timedelta(minutes=2)
+_MAX_ATTEMPTS = 8
 
 
 class PlanningFailure(BaseModel):
@@ -158,18 +159,21 @@ def _expire(attempt: PlanningAttempt) -> Outcome:
 
 
 def _retry_options(
-    db: Session, project: Project, data: BriefRetry, source_id: UUID, now: datetime
+    db: Session, project: Project, actor_id: UUID, data: BriefRetry, source_id: UUID, now: datetime
 ) -> PlanningOptions:
-    previous = db.scalars(
+    history = db.scalars(
         select(PlanningAttempt)
         .where(
             PlanningAttempt.project_id == project.id,
             PlanningAttempt.source_version_id == source_id,
+            PlanningAttempt.actor_id == actor_id,
         )
         .order_by(PlanningAttempt.expires_at.desc())
-    ).first()
-    if previous is None:
+        .limit(_MAX_ATTEMPTS)
+    ).all()
+    if not history:
         raise APIError(404, "RESOURCE_NOT_FOUND")
+    previous = history[0]
     if previous.outcome is None and previous.expires_at > now:
         raise APIError(409, "REQUEST_IN_PROGRESS")
     outcome = (
@@ -177,6 +181,16 @@ def _retry_options(
     )
     if outcome.result is not None and outcome.result.status != "clarification_required":
         raise APIError(409, "PLANNING_ALREADY_COMPLETED")
+    if len(history) >= _MAX_ATTEMPTS:
+        raise APIError(409, "PLANNING_RETRY_LIMIT")
+    # A clarification continues the original decision. A failed call can be
+    # deliberately restarted from the same input against a fresh project snapshot.
+    if outcome.result is not None:
+        check_project_version(project, previous.base_version)
+        require_sources(db, project, [ref.document_version_id for ref in outcome.result.evidence])
+        if isinstance(data, BlockerRetry) and outcome.result.candidates and data.task_id:
+            if data.task_id not in {node.id for node in outcome.result.candidates}:
+                raise APIError(422, "INVALID_TASK_REFERENCE")
     options = PlanningOptions.model_validate(previous.options).model_dump()
     options.update(data.model_dump(exclude_none=True, exclude={"source_version_id"}))
     return PlanningOptions.model_validate(options)
@@ -249,7 +263,7 @@ def reserve(
             version, stored_kind = _source(db, project, data.source_version_id)
             if kind != stored_kind:
                 raise APIError(404, "RESOURCE_NOT_FOUND")
-            options = _retry_options(db, project, data, version.id, now)
+            options = _retry_options(db, project, actor.actor_id, data, version.id, now)
         else:
             options = PlanningOptions.model_validate(
                 data.model_dump(exclude={"project_id", "brief", "note"})

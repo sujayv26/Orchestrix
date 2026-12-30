@@ -6,6 +6,7 @@ import {
   type RetrievalMode,
 } from "./evidence-api";
 import { count, projectEndpoint, taskStatuses, type TaskStatus } from "./project-api";
+import { execution } from "./workflow";
 
 export type PlanningKind = "project_brief" | "blocker_report";
 const delayUnits = ["calendar_days", "working_days", "minutes"] as const;
@@ -209,9 +210,18 @@ export function planInput(
   retry: boolean,
 ) {
   const path = (kind === "project_brief" ? "/plans" : "/updates") + (retry ? "/retry" : "");
-  return apiWrite(path, "POST", (raw) => decodeResult(raw, projectId), body, {
-    "Idempotency-Key": key,
-  });
+  return apiWrite(
+    path,
+    "POST",
+    (raw, headers) => ({
+      ...decodeResult(raw, projectId),
+      workflow: execution(headers, kind === "project_brief" ? "brief" : "blocker"),
+    }),
+    body,
+    {
+      "Idempotency-Key": key,
+    },
+  );
 }
 
 export function readPlanningSource(projectId: string, sourceId: string, signal: AbortSignal) {

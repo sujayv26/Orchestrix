@@ -89,10 +89,26 @@ test("answers use the committed graph and exact authorized evidence", async ({ p
     expect(violations.map((v) => [v.id, v.nodes.map((n) => n.target)])).toEqual([]);
   };
   await capture("report");
+  await expect(page.getByText("Project report execution", { exact: true })).toBeVisible();
   const question = "What happens if Authentication remains blocked?";
   await ask("What depends on it?");
   await expect(answer).toContainText("Clarification needed");
+  const execution = page.getByRole("list", { name: "Project question execution" });
+  await expect(execution).toContainText("Clarification required");
+  const received = page.waitForResponse(
+    (response) => response.url().endsWith("/questions") && response.request().method() === "POST",
+  );
   await ask(question);
+  const trace = JSON.parse((await received).headers()["x-orchestrix-workflow"]!);
+  await expect(execution.getByRole("listitem")).toHaveCount(trace.events.length);
+  await expect(execution.locator(".execution-note strong")).toHaveText(
+    trace.events.map((event: { tool: string }) => event.tool + " · Completed"),
+  );
+  await expect(page.getByText("Run " + trace.correlation_id)).toBeVisible();
+  const impact = execution.locator("summary").filter({ hasText: "Selected task paths" });
+  await impact.focus();
+  await page.keyboard.press("Enter");
+  await expect(execution.getByText("Reachable tasks · 2").last()).toBeVisible();
   await expect(answer.getByRole("list", { name: "Path to Quality Assurance" })).toHaveText(
     "AuthenticationCheckoutQuality Assurance",
   );
@@ -102,6 +118,7 @@ test("answers use the committed graph and exact authorized evidence", async ({ p
     name: password ? /#42/ : /Release validation checklist/,
   });
   await expect(source).toBeVisible();
+  await page.evaluate(() => window.scrollTo(0, 0));
   for (const theme of ["paper", "graphite"]) {
     if (theme === "graphite") await button("Switch to dark theme").click();
     for (const [device, width, height] of [

@@ -1,0 +1,151 @@
+.execution {
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  background: var(--surface);
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.execution summary {
+  list-style: none;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  padding: 8px;
+  border-radius: var(--control-radius);
+  line-height: 1.4;
+  font-weight: 530;
+}
+.execution summary::-webkit-details-marker {
+  display: none;
+}
+.execution > summary {
+  padding: 14px 16px;
+  border-radius: inherit;
+}
+.execution > summary > svg:first-child {
+  color: var(--primary);
+}
+.execution[open] > summary {
+  background: color-mix(in srgb, var(--primary) 6%, var(--surface));
+  border-radius: var(--panel-radius) var(--panel-radius) 0 0;
+}
+.execution-body {
+  padding: 12px 10px 14px;
+}
+.execution-body > p,
+.execution-body footer {
+  padding: 0 8px;
+  color: var(--muted-foreground);
+  font-size: 12px;
+}
+.execution-body footer span {
+  display: block;
+  font: 11px/1.6 var(--font-mono);
+}
+.execution-body ol {
+  margin: 8px 0;
+  list-style: none;
+  padding: 0;
+}
+.execution-body li {
+  position: relative;
+  --step-color: var(--evidence);
+  --step-bg: var(--evidence-surface);
+}
+.execution-body li[data-status="attention"] {
+  --step-color: var(--attention);
+  --step-bg: var(--attention-surface);
+}
+.execution-body li[data-status="failed"] {
+  --step-color: var(--error);
+  --step-bg: var(--error-surface);
+}
+.execution-body li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 23px;
+  bottom: -23px;
+  width: 1px;
+  left: 19px;
+  background: var(--border);
+  pointer-events: none;
+}
+.execution-node {
+  position: relative;
+  display: grid;
+  place-content: center;
+  color: var(--step-color);
+  background: var(--step-bg);
+  height: 23px;
+  width: 23px;
+  border-radius: 50%;
+}
+.execution-time,
+.execution-chevron {
+  color: var(--muted-foreground);
+}
+.execution-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font: 12px var(--font-mono);
+}
+.execution summary:hover,
+.execution li details[open] > summary {
+  background: var(--subtle);
+}
+.execution summary:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 1px;
+}
+.execution details[open] > summary > .execution-chevron,
+.execution[open] > summary > .execution-chevron {
+  transform: rotate(180deg);
+}
+.execution-note {
+  padding: 10px 12px;
+  margin: 4px 0 10px 40px;
+  font-size: 13px;
+  line-height: 1.55;
+  border-left: 2px solid var(--step-color);
+  color: var(--muted-foreground);
+}
+.execution-note strong {
+  color: var(--step-color);
+}
+.execution-note span {
+  display: block;
+  font-weight: 550;
+  color: var(--foreground);
+}
+.execution-note p {
+  margin-top: 4px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .execution-chevron {
+    transition: transform var(--motion-fast) var(--motion-ease);
+  }
+  .execution summary {
+    transition: background-color var(--motion-fast) var(--motion-ease);
+  }
+}
+@media (max-width: 480px) {
+  .execution summary {
+    gap: 6px;
+    font-size: 13px;
+  }
+  .execution-time {
+    font-size: 11px;
+  }
+  .execution > summary {
+    padding: 12px 10px;
+  }
+  .execution-body {
+    padding-inline: 4px;
+  }
+}

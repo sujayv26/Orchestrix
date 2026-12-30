@@ -411,6 +411,10 @@ Enforce security at every boundary:
 
 Prevent information leakage through AI context, API responses, logs, caching and external integrations.
 
+### Agentic orchestration (4.4)
+
+The API adapter passes an authenticated typed command and request-scoped services to [one in-process graph](AGENT_ORCHESTRATION.md#execution-contract). The graph selects existing service operations. Business transactions, permission checks, idempotency and evidence validation remain in the owning modules. Resumption reconstructs context from an immutable source and its PostgreSQL receipt. No new persistent graph state or worker is required.
+
 ### Read-only project intelligence (4.3)
 
 The project routes in `app/api/intelligence_routes.py` use the shared session, CSRF and GitHub authorization dependencies. For questions the service first checks project membership, releases the transaction and passes only the bounded question to the offline intent adapter. It then rechecks the session, verifies applicable repository access outside the snapshot and reads current state. No external calls run inside the reporting transaction.
@@ -493,7 +497,7 @@ The hosting provider remains an open decision.
 - Measure retrieval and model latency independently.
 - Introduce background processing for expensive ingestion.
 - Introduce caching only where invalidation can be handled safely.
-- Introduce LangGraph for persistent AI workflows when required.
+- Evaluate additional durable workflow storage only if the existing planning receipts cease to meet recovery requirements.
 - Extract individual services only when independent scaling or operational requirements justify separation.
 
 Do not claim production scalability without reproducible benchmark results.

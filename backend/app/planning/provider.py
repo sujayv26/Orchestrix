@@ -38,10 +38,23 @@ BLOCKER_V2 = PromptTemplate(
     ),
 )
 
-BLOCKER_WORDING = re.compile(r"\b(?:blocked|delayed|cannot proceed|can't proceed)\b", re.I)
-_NEGATED = re.compile(r"\b(?:not|never|no longer)\s+(?:blocked|delayed)\b", re.I)
+_STATUS = r"(?:blocked|delayed|stalled|stuck|on hold|held up|unable to proceed)"
+BLOCKER_WORDING = re.compile(rf"\b(?:{_STATUS}|cannot proceed|can't proceed)\b", re.I)
+_NEGATED = re.compile(
+    rf"\b(?:not|never|no longer|isn't|wasn't|aren't|isn’t)\s+(?:currently\s+)?{_STATUS}\b", re.I
+)
 _REASON = re.compile(r"\bbecause\s+([^\r\n]+)", re.I)
 _TASKS = re.compile(r"(?:^(?:create|add) tasks?:?\s+|\bwith\s+)([^.\r\n]+)\.?\s*$", re.I)
+_REQUEST = re.compile(
+    r"^(?:(?:before|after|for) [^,.\n]{1,80},\s*)?"
+    r"(?:please|(?:can|could|would) you(?: please)?)\s+([^.\n]+)[.?]?$",
+    re.I,
+)
+_ACTION = re.compile(
+    r"(?:prepare|schedule|organize|write|draft|create|add|review|arrange)\s+"
+    r"(?:(?:a|an|the)\s+)?(.{1,250})",
+    re.I,
+)
 
 
 def block_wording(note: str) -> bool:
@@ -52,8 +65,16 @@ def demo_brief(text: str) -> BriefOutput:
     """Recognize an explicit list of task titles in the offline demo."""
     listed = _TASKS.search(text.strip())
     operations: list[GroundedOperation] = []
-    if listed:
-        names = re.split(r"\s*,\s*(?:and\s+)?|\s+and\s+|;\s*", listed[1].strip())
+    request = _REQUEST.fullmatch(text.strip())
+    if listed or request:
+        phrases = listed[1] if listed else request[1] if request else ""
+        names = re.split(r"\s*,\s*(?:and\s+)?|\s+and\s+|;\s*", phrases.strip(), flags=re.I)
+        if not listed:
+            # Every clause must be an explicit request. Never infer dates or edges.
+            actions = [_ACTION.fullmatch(name.strip()) for name in names]
+            names = [action[1] for action in actions if action]
+            if len(names) != len(actions):
+                names = []
         if len(names) <= 20 and all(1 <= len(name.strip()) <= 250 for name in names):
             operations = [
                 GroundedOperation(

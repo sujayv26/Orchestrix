@@ -45,6 +45,8 @@ import {
 } from "@/lib/project-queries";
 import { projectPath, proposalPath } from "@/lib/routes";
 import { useAction } from "@/lib/use-action";
+import type { Execution } from "@/lib/workflow";
+import { ExecutionTimeline } from "./execution";
 import { TaskStatusBadge } from "./project-status";
 import { Button, Input } from "./ui/controls";
 import { Dialog } from "./ui/dialog";
@@ -93,6 +95,7 @@ function Studio({ scope }: { scope: ProjectScope }) {
   const [sources, setSources] = useState<string[]>([]);
   const [selectionTouched, setSelectionTouched] = useState(false);
   const [result, setResult] = useState<PlanningResult>();
+  const [run, setRun] = useState<Execution>();
   const [validation, setValidation] = useState("");
   const [recovering, setRecovering] = useState(false);
   const last = useRef<{ signature: string; key: string } | undefined>(undefined);
@@ -205,6 +208,7 @@ function Studio({ scope }: { scope: ProjectScope }) {
     const signature = JSON.stringify([currentKind, retry, body]);
     const key = last.current?.signature === signature ? last.current.key : crypto.randomUUID();
     last.current = { signature, key };
+    setRun(undefined);
     if (!retry) {
       setResult(undefined);
       setRecovering(false);
@@ -215,11 +219,13 @@ function Studio({ scope }: { scope: ProjectScope }) {
         const outcome = await planInput(project.id, currentKind, body, key, retry);
         last.current = undefined;
         setResult(outcome);
+        setRun(outcome.workflow);
         setRecovering(false);
         setChosen("");
         remember(outcome.sourceId, outcome.proposalId);
         void refreshProjectData(client, scope);
       } catch (failure) {
+        setRun(failure instanceof ApiError ? failure.workflow : undefined);
         const saved = failure instanceof ApiError ? failure.details?.source_version_id : undefined;
         if (isResourceId(saved)) {
           remember(saved, null);
@@ -523,23 +529,27 @@ function Studio({ scope }: { scope: ProjectScope }) {
                           )}
                         </>
                       )}
-                      {!result && original.data.kind === "blocker_report" && !recovering && (
-                        <label>
-                          Clarify an affected task
-                          <select
-                            className="input"
-                            value={chosen}
-                            onChange={(event) => setChosen(event.target.value)}
-                          >
-                            <option value="">Reanalyze the saved report</option>
-                            {taskList.map((item) => (
-                              <option key={item.id} value={item.id}>
-                                {item.title} · {item.id.slice(0, 8)}
-                              </option>
-                            ))}
-                          </select>
-                        </label>
-                      )}
+                      {(!result ||
+                        (result.status === "clarification_required" &&
+                          !result.candidates.length)) &&
+                        original.data.kind === "blocker_report" &&
+                        !recovering && (
+                          <label>
+                            Clarify an affected task
+                            <select
+                              className="input"
+                              value={chosen}
+                              onChange={(event) => setChosen(event.target.value)}
+                            >
+                              <option value="">Reanalyze the saved report</option>
+                              {taskList.map((item) => (
+                                <option key={item.id} value={item.id}>
+                                  {item.title} · {item.id.slice(0, 8)}
+                                </option>
+                              ))}
+                            </select>
+                          </label>
+                        )}
                       <div className="workflow-actions">
                         <Button
                           variant="secondary"
@@ -556,6 +566,7 @@ function Studio({ scope }: { scope: ProjectScope }) {
                             setInputs({ ...inputs, [original.data.kind]: original.data.content });
                             remember(null, null);
                             setResult(undefined);
+                            setRun(undefined);
                             setRecovering(false);
                           }}
                         >
@@ -570,6 +581,7 @@ function Studio({ scope }: { scope: ProjectScope }) {
         )}
       </div>
       <aside className="project-flow planning-summary" aria-label="Planning context and evidence">
+        <ExecutionTimeline run={run} />
         <section className="surface workflow-panel planning-context">
           <h2>Planning status</h2>
           <p className="stage-summary" role="status">
@@ -681,6 +693,10 @@ function PlanningEvidence({
         <h2>Retrieved evidence</h2>
         {mode && <span className="workflow-muted capitalize">{mode}</span>}
       </div>
+      <p className="workflow-muted">
+        These sources matched the request. Inspect each excerpt for support or conflicting
+        information.
+      </p>
       {evidence.slice(0, limit).map((item) => (
         <PlanningCitation key={item.versionId} scope={scope} item={item} />
       ))}

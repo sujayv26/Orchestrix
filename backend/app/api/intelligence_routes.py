@@ -3,14 +3,13 @@
 from uuid import UUID
 
 from fastapi import APIRouter, Request, Response
-from fastapi.concurrency import run_in_threadpool
 
-from app.api.auth_routes import Actor, DBSession, current_user
+from app.agents.workflow import Read
+from app.api.auth_routes import DBSession
 from app.api.browser_security import Browser
-from app.api.errors import APIError
 from app.api.evidence_routes import EvidenceRoute
-from app.api.github_access import authorize
-from app.intelligence import provider, service
+from app.api.proposal_routes import ProposalActor
+from app.api.workflows import run_workflow
 from app.intelligence.schemas import Answer, Question, Report
 
 router = APIRouter(
@@ -20,17 +19,17 @@ router = APIRouter(
 
 @router.get("/reports")
 @router.post("/reports")
-def report(
+async def report(
     project_id: UUID,
     request: Request,
     response: Response,
-    actor: Actor,
+    actor: ProposalActor,
     db: DBSession,
     security: Browser,
 ) -> dict[str, Report]:
-    response.headers["Cache-Control"] = "no-store"
-    authorize(request, db, security, actor.id, project_id)
-    return {"data": service.report(db, project_id, actor.id)}
+    result = await run_workflow(Read(project_id), actor, db, request, response, security)
+    assert isinstance(result, Report)
+    return {"data": result}
 
 
 @router.post("/questions")
@@ -39,19 +38,10 @@ async def ask(
     data: Question,
     request: Request,
     response: Response,
-    actor: Actor,
+    actor: ProposalActor,
     db: DBSession,
     security: Browser,
 ) -> dict[str, Answer]:
-    response.headers["Cache-Control"] = "no-store"
-    await run_in_threadpool(service.preflight, db, project_id, actor.id)
-    intent = await provider.interpret(data.question, UUID(request.state.correlation_id))
-    user = await run_in_threadpool(current_user, request, security, db)
-    if user.id != actor.id:
-        raise APIError(401, "AUTHENTICATION_REQUIRED")
-    if intent.kind not in ("reviews", "changes", "unclear"):
-        await run_in_threadpool(authorize, request, db, security, actor.id, project_id)
-    result = await run_in_threadpool(
-        service.answer, db, project_id, actor.id, intent, data.question
-    )
+    result = await run_workflow(Read(project_id, data), actor, db, request, response, security)
+    assert isinstance(result, Answer)
     return {"data": result}

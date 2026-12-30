@@ -89,7 +89,7 @@ Maintain a provider abstraction to avoid unnecessary dependence on a single mode
 
 Milestone 3.1 locks the official OpenAI Python SDK at `3.74.1` for Python 3.11. The SDK implements the optional Responses adapter and supplies HTTPX2 `2.18.1`. The test group declares HTTPX2 explicitly so tests can intercept SDK requests at its transport boundary. The existing HTTPX dependency still serves the FastAPI integration tests. Pydantic validates the application response type. The deterministic mock remains the default while the paid provider, model and usage budget await approval. [OpenAI SDK 3.74.1](https://github.com/openai/openai-python/releases/tag/v3.74.1) · [HTTPX2 transport guide](https://github.com/openai/openai-python/blob/main/httpx2.md)
 
-Start with a single planner service. Introduce LangGraph and specialized agents only when workflow complexity justifies them.
+Phase 4.4 pins LangGraph 1.3.6 for Python 3.11. One orchestrator handles typed routing, clarification and safe recovery across existing services. Tracing is disabled. No remote graph service, live model or extra database is required.
 
 ## 6. Graph and scheduling technologies
 
@@ -187,7 +187,7 @@ Advanced monitoring technologies such as Prometheus, Grafana and OpenTelemetry m
 | Embeddings and pgvector | Optional extension after the Phase 3 keyword baseline, with separate scope approval |
 | React, TypeScript and frontend tooling | Phase 3 |
 | GitHub API integration | Phase 4 |
-| LangGraph | Phase 4, if justified |
+| LangGraph | Phase 4.4, local execution |
 | Redis and Celery | As required |
 | Backend CI and disposable PostgreSQL tests | Phase 1 |
 | Frontend CI | When the Phase 3 frontend exists |

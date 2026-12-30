@@ -5,7 +5,7 @@
 - Project name: Orchestrix.
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
-- Phase 4 is closed for the approved offline scope. Phase 5 has not started.
+- Phase 4 closed through 4.3. [Phase 4.4](#milestone-44--agentic-orchestration) is an authorized extension at REVIEW REQUIRED. Phase 5 has not started.
 - Latest completed milestone: 4.3 — read-only reporting and evidence-grounded project Q&A, accepted and merged in [PR #22](https://github.com/sujayv26/Orchestrix/pull/22).
 - Application implementation: Phases 1 and 2 and the approved offline scope of Phases 3 and 4 are complete. See [Phase 4 closure](#phase-4-closure) for the remaining release gates.
 - Git initialization: Initialized locally on main.
@@ -548,6 +548,26 @@ Post-merge verification on `main` at `162f817` passed both workflows.
 - [ ] Complete manual accessibility validation, including assistive technology and physical touch devices. See the [visual QA checklist](VISUAL_QA_CHECKLIST.md).
 - [ ] Establish production readiness and obtain separate deployment approval. No deployment or release was made.
 
+### Milestone 4.4 — Agentic orchestration
+
+- A — Verified clean local and remote main at `d3fca50` (PR #23), private origin and merged PR #22. Created `feat/agentic-orchestration`. [Targeted review and design](AGENT_ORCHESTRATION.md) cover scope, risks and acceptance. Documentation checks only.
+- A pushed as `22f5828`. B — Pinned LangGraph 1.3.6. The typed graph runs the existing planning, blocker, question and report endpoints, measures authorized tools, and uses owner-bound planning attempts with version checks and a retry cap. Added held-out PostgreSQL cases and conservative mock interpretation. No schema migration.
+- B validation — Locked sync and package consistency, Alembic upgrade and parity, Ruff, strict mypy (156 files) and 50 focused tests passed. Reproduced the unchanged baseline before modifying interpretation (40 core cases, 8/11 planning matches, zero security failures).
+
+- B pushed as `e028ed1`. Full local suite passed 330 tests with five optional skips and 93% coverage. Core evaluation passed 40 cases with 10/11 planning matches and zero security failures.
+- C — Planning and Intelligence now display the request-local execution timeline, measured durations, keyboard disclosures and recovery actions. Added header validation, fallback without telemetry and browser comparisons against actual events. ESLint, TypeScript, Prettier with automatic Windows line endings, 47 Vitest tests and production build passed. Chromium passed planning, recovery and Intelligence checks, including axe scans in both themes. [Resumed blocker](agents/resume.png) · [Desktop](agents/desktop-paper.png) · [Tablet](agents/tablet-graphite.png) · [Mobile](agents/mobile-paper.png).
+
+- C pushed as `31ccd85`. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52675997165) passed. Earlier Firefox validation at `e028ed1` timed out before a validation request appeared in the trace. The resumed test follows the draft link, waits for editor readiness and checks the server response as well as the visible receipt.
+- D — Added a workflow deadline, PostgreSQL statement and lock limits, cancellation cleanup, interruption and cross-workspace tests. The local Linux run passed strict mypy across 157 files and 23 focused tests. Updated the API contract and recovery feedback. Final regression and delivery evidence follows below.
+
+#### Phase 4.4 verification
+
+- D pushed as `efa91ec`. Locked Python 3.11 sync and dependency consistency, Ruff lint and formatting, strict mypy, Alembic upgrade and schema parity passed. Disposable PostgreSQL 17 passed 332 tests with five optional skips and 93% application coverage. No new migration.
+- The unchanged 40-case offline evaluation passed with zero security failures. [Scores and measured timings](AGENT_ORCHESTRATION.md#verification-and-limitations) distinguish 10/11 planning labels from 13/15 grounded claims. Question intent, facts and grounding each passed 6/6. No paid API calls. The existing AnyIO assertion rewrite warning remains.
+- ESLint, Prettier on the LF Git snapshot, TypeScript, 47 Vitest tests and the production build passed. The existing React compiler directive warning remains. The first local run passed 39 browser tests before a long interruption timed out the last Firefox workspace case. Windows Code Integrity prevented local WebKit startup. All eight focused Chromium and Firefox checks on the updated build passed, including the interrupted case. The earlier hosted `31ccd85` run passed all 60 cases including WebKit.
+- Both hosted checks passed on the last code commit `efa91ec`. [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52708203535) confirmed 332 passed, five optional skips, 93% coverage and 40 evaluation cases. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52708203540) passed 60 Playwright tests across Chromium, Firefox and WebKit. The final documentation update records those results. See the PR for checks against the submitted head.
+- Release gates remain open. BLK-002 requires separate authorization, as do live AI and deployment. Manual accessibility, load and recovery verification, operational controls and retention decisions remain outstanding. No merge or Phase 5 work is authorized.
+
 ## 10. Phase 5 — DevOps and release
 
 ### Milestone 5.1: Containerization
@@ -813,7 +833,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Stop at [Phase 4 closure](#phase-4-closure). No further milestone is authorized. Keep BLK-002 open and do not retry live credentials. Live verification, paid AI execution, deployment and Phase 5 each require separate owner authorization.
+Stop at Phase 4.4 owner review. Keep BLK-002 open and do not retry live credentials. Live verification, paid AI execution, deployment and Phase 5 each require separate owner authorization.
 
 ## 20. Completion and authorization rules
 
