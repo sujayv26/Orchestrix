@@ -551,7 +551,8 @@ Post-merge verification on `main` at `162f817` passed both workflows.
 ### Milestone 4.4 — Agentic orchestration
 
 - A — Verified clean local and remote main at `d3fca50` (PR #23), private origin and merged PR #22. Created `feat/agentic-orchestration`. [Targeted review and design](AGENT_ORCHESTRATION.md) cover scope, risks and acceptance. Documentation checks only.
-- B–D — Pending implementation, verification and incremental delivery. Preserve the original benchmark, mock provider and keyword default. No release gates have changed.
+- A pushed as `22f5828`. B — Pinned LangGraph 1.3.6. The typed graph runs the existing planning, blocker, question and report endpoints, measures authorized tools, and uses owner-bound planning attempts with version checks and a retry cap. Added held-out PostgreSQL cases and conservative mock interpretation. No schema migration.
+- B validation — Locked sync and package consistency, Alembic upgrade and parity, Ruff, strict mypy (156 files) and 50 focused tests passed. Reproduced the unchanged baseline before modifying interpretation (40 core cases, 8/11 planning matches, zero security failures). C and D remain pending. No release gates have changed.
 
 ## 10. Phase 5 — DevOps and release
 

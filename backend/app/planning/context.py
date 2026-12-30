@@ -9,6 +9,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from app.agents.events import measure
 from app.api.errors import APIError
 from app.evidence.schemas import EvidenceMatch
 from app.evidence.search import find_matches, keywords
@@ -115,16 +116,27 @@ def build_context(
     report: str,
 ) -> tuple[PlanningContext, PlanResult[ProjectGraph]]:
     """Read the authorized graph and attach at most five exact authorized excerpts."""
-    require_sources(db, project, evidence_ids)
-    graph = read_graph(db, project)
-    nodes = graph.data.nodes
-    if task_id is not None and all(node.id != task_id for node in nodes):
-        raise APIError(422, "INVALID_TASK_REFERENCE")
-    if task_id is None and blocker_note is not None:
-        candidates = matching_tasks(blocker_note, nodes)
-        if len(candidates) == 1:
-            task_id = candidates[0].id
-    affected = describe_impact(project.id, task_id, graph).data.affected_tasks if task_id else []
+    with measure("context") as event:
+        require_sources(db, project, evidence_ids)
+        graph = read_graph(db, project)
+        nodes = graph.data.nodes
+        event.count = len(nodes)
+    if blocker_note is not None:
+        with measure("resolve") as event:
+            if task_id is not None:
+                if all(node.id != task_id for node in nodes):
+                    raise APIError(422, "INVALID_TASK_REFERENCE")
+                event.count = 1
+            else:
+                candidates = matching_tasks(blocker_note, nodes)
+                event.count = len(candidates)
+                if len(candidates) == 1:
+                    task_id = candidates[0].id
+    affected = []
+    if task_id is not None:
+        with measure("impact") as event:
+            affected = describe_impact(project.id, task_id, graph).data.affected_tasks
+            event.count = len(affected)
     context = PlanningContext(
         project_version=project.version,
         project_name=project.name,
@@ -137,9 +149,12 @@ def build_context(
     if len(context.model_dump_json().encode()) > CONTEXT_LIMIT:
         raise APIError(422, "PLANNING_CONTEXT_TOO_LARGE")
     _, terms = evidence_query(context, report)
-    return attach_matches(
-        context, evidence_ids, find_matches(db, project, terms, _MAX_RETRIEVED)
-    ), graph
+    with measure("evidence") as event:
+        enriched = attach_matches(
+            context, evidence_ids, find_matches(db, project, terms, _MAX_RETRIEVED)
+        )
+        event.count = len(enriched.evidence)
+        return enriched, graph
 
 
 def attach_matches(

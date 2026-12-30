@@ -249,6 +249,23 @@ def interpret_blocker(
     if output.reason is not None and (not output.reason.strip() or output.reason not in raw):
         raise APIError(422, "INVALID_BLOCKER_REASON")
     task = candidates[0]
+    # A recovery statement can require review, never authorize or apply a change.
+    if any(
+        task.title.casefold() in (match.excerpt or "").casefold()
+        and re.search(
+            r"\b(?:unblocked|recovered|resolved|no longer (?:blocked|delayed)|back online)\b",
+            match.excerpt or "",
+            re.I,
+        )
+        for match in retrieved
+    ):
+        result.status = "clarification_required"
+        result.message = (
+            "A matching source mentions recovery. Check the current status and reconcile "
+            "the evidence before drafting or use manual review."
+        )
+        result.missing_information.append("Confirm whether the reported issue is still active.")
+        return None
     impact = describe_impact(project_id, task.id, graph).data
     delay = report_delay(raw, options)
     result.blocked_task = BlockedTask(id=task.id, title=task.title, reported_delay=delay)
