@@ -5,7 +5,7 @@
 - Project name: Orchestrix.
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
-- Phase 4 is closed for the approved offline scope. Phase 5 has not started.
+- Phase 4 closed through 4.3. [Phase 4.4](#milestone-44--agentic-orchestration) is an authorized extension. Phase 5 has not started.
 - Latest completed milestone: 4.3 — read-only reporting and evidence-grounded project Q&A, accepted and merged in [PR #22](https://github.com/sujayv26/Orchestrix/pull/22).
 - Application implementation: Phases 1 and 2 and the approved offline scope of Phases 3 and 4 are complete. See [Phase 4 closure](#phase-4-closure) for the remaining release gates.
 - Git initialization: Initialized locally on main.
@@ -548,6 +548,11 @@ Post-merge verification on `main` at `162f817` passed both workflows.
 - [ ] Complete manual accessibility validation, including assistive technology and physical touch devices. See the [visual QA checklist](VISUAL_QA_CHECKLIST.md).
 - [ ] Establish production readiness and obtain separate deployment approval. No deployment or release was made.
 
+### Milestone 4.4 — Agentic orchestration
+
+- A — Verified clean local and remote main at `d3fca50` (PR #23), private origin and merged PR #22. Created `feat/agentic-orchestration`. [Targeted review and design](AGENT_ORCHESTRATION.md) cover scope, risks and acceptance. Documentation checks only.
+- B–D — Pending implementation, verification and incremental delivery. Preserve the original benchmark, mock provider and keyword default. No release gates have changed.
+
 ## 10. Phase 5 — DevOps and release
 
 ### Milestone 5.1: Containerization
@@ -813,7 +818,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Stop at [Phase 4 closure](#phase-4-closure). No further milestone is authorized. Keep BLK-002 open and do not retry live credentials. Live verification, paid AI execution, deployment and Phase 5 each require separate owner authorization.
+Stop at Phase 4.4 owner review. Keep BLK-002 open and do not retry live credentials. Live verification, paid AI execution, deployment and Phase 5 each require separate owner authorization.
 
 ## 20. Completion and authorization rules
 
