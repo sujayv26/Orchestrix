@@ -20,7 +20,8 @@ export default defineConfig(({ mode }) => {
   // Keep browser credentials and CSRF origin checks on the frontend origin.
   const proxy = {
     "^/api/v1(?:/|$)": { target: target.origin },
-    "^/app(?:/|$)": { target: target.origin },
+    // Forward old bookmarks to the redirect-only handlers, including /app?query.
+    "^/app(?:[/?]|$)": { target: target.origin },
   };
 
   return {

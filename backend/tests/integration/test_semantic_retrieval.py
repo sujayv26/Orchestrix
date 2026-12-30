@@ -114,9 +114,11 @@ async def test_scoped_indexing_fallback_and_pinned_manager_review(
         private = await _note(outsider, private_plan, "OAuth confidential synthetic source")
         path = _index_path(plan, visible)
         page = await author.get(f"/app{plan.path}/documents/{visible.id}")
-        assert page.status_code == 200 and "Index current version" in page.text
-        browser_search = await author.get(f"/app{plan.path}/documents")
-        assert '<option value="hybrid">Hybrid</option>' in browser_search.text
+        assert page.status_code == 303
+        assert page.headers["location"] == (
+            f"/workspaces/{plan.workspace}{plan.path}/evidence?document={visible.id}"
+        )
+        assert not page.content
         assert (
             await write(outsider, "POST", _index_path(private_plan, private))
         ).status_code == 201

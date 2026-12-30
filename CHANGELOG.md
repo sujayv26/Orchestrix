@@ -83,6 +83,8 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ### Changed
 
+- Retired Classic Review and its Jinja2 dependency. Sign-in, project navigation and review now stay in React. Existing [browser bookmarks](docs/API_CONTRACT.md#browser-bookmarks) redirect to the workspace. The underlying APIs and database schema are unchanged.
+
 - Deferred the authenticated overview, task work list and workspace settings bundles until their routes need them.
 - Scoped proposal search feedback to loaded pages and added authorized actor names to the audit filter.
 - Kept the graph canvas footprint during loading and limited motion to the selected explanation path.

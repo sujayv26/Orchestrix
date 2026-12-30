@@ -7,6 +7,7 @@
 - Project root: Orchestrix.build.
 - Phase 4 is closed through the owner-approved 4.4 extension. Phase 5 has not started.
 - Latest completed milestone: [4.4 — Agentic orchestration](#milestone-44--agentic-orchestration), merged in [PR #24](https://github.com/sujayv26/Orchestrix/pull/24).
+- The owner authorized [frontend consolidation](#frontend-consolidation) on `refactor/retire-classic-review`.
 - Phases 1 and 2 and the approved offline scope of Phases 3 and 4 are complete. See [Phase 4.4 closure](#phase-44-closure) for verification and remaining release gates.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
@@ -581,6 +582,27 @@ The owner accepted the implemented, offline-verified scope. [PR #24](https://git
 - BLK-002 remains open. Live GitHub verification and live LLM quality and cost evaluation each require separate approval. Do not retry the integration credentials.
 - Manual accessibility verification, production load testing, backup and recovery validation, operational controls, retention decisions and deployment readiness remain outstanding. No deployment or Phase 5 work is authorized.
 
+### Frontend consolidation
+
+REVIEW REQUIRED. The owner authorized retiring Classic Review after Phase 4.4 closed at `9960655`. The React workspace now handles the user journey from sign-in through manager review and audit. The previous Milestone 2.5 record and screenshots describe the original implementation.
+
+- Removed the sidebar and login links, Jinja2 dependency, page renderer, templates and static assets. [Bookmark redirects](../backend/app/api/bookmarks.py) serve no project content. All official actions still use the existing APIs and transaction boundaries. No migration or brand changes.
+- Checked the former page actions against React and moved the server-rendered checks to [navigation and API tests](../backend/tests/integration/test_review_navigation.py). The single-click synthetic fixture shortcut was specific to the old demo. The fixture API remains available for testing and the React demo uses offline Planning.
+- Local verification passed locked dependency and migration checks, Ruff, strict mypy, 333 PostgreSQL-backed suite tests with five optional skips and 93% coverage. The separate pgvector and local embedding profile passed 10 targeted tests. The new local-port redirect assertions also passed independently.
+- Frontend checks passed ESLint, Prettier, TypeScript, 47 Vitest cases and the production build. Source discovery excluded an old generated copy inside `test-results`. Chromium and Firefox passed all ten focused checks for workspace access, evidence and decisions. Four focused dependency and evidence runs passed after adding graph bookmarks and optional interface checks. The browser capability response was simulated for the optional controls. The database tests used real pgvector.
+- Pushed implementation `8c21d3a` to the refactor branch. The unchanged offline evaluation passed 40 cases with zero security failures. Mock planning matched 10/11 labels. Question intent, facts and grounding each passed 6/6. The existing AnyIO assertion rewrite and React compiler directive warnings remain.
+
+| Former workflow | React coverage |
+|---|---|
+| Session, workspaces and official task data | Native sign-in and sign-out, workspace directory, Overview and Tasks |
+| Dependency paths and scheduling limits | Dependencies graph, accessible list and task inspector |
+| Notes, immutable versions, search and optional indexing | Evidence and pinned excerpts, including historical versions |
+| Briefs, blockers and retry | Planning with measured LangGraph execution and recovery |
+| Draft edits, validation, submission, changes and stale refresh | Proposals and linked revisions |
+| Approval, rejection and history | Manager confirmation, transactional receipts and filtered Audit |
+
+BLK-002, live LLM quality and cost, task ambiguity, evidence relevance, manual accessibility, production load and recovery, operational controls, retention and deployment readiness remain open.
+
 ## 10. Phase 5 — DevOps and release
 
 ### Milestone 5.1: Containerization
@@ -853,7 +875,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Stop at verified Phase 4.4 closure. Keep BLK-002 open and do not retry live credentials. Live verification, paid AI execution, deployment and Phase 5 each require separate owner authorization.
+Stop for owner review of frontend consolidation. Keep BLK-002 open and do not retry live credentials. Merge, live verification, paid AI execution, deployment and Phase 5 each require separate owner authorization.
 
 ## 20. Completion and authorization rules
 

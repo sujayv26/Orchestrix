@@ -28,10 +28,8 @@ it("protects a direct workspace link and offers native sign-in", async () => {
   vi.stubGlobal("fetch", fetcher);
   const dispose = renderApplication("/workspaces/1eb5bdfb-5864-4d07-8f1d-dd75d9069671");
   expect(await screen.findByRole("button", { name: "Sign in" })).toBeEnabled();
-  expect(screen.getByRole("link", { name: "Use the review app" })).toHaveAttribute(
-    "href",
-    "/app/login",
-  );
+  expect(screen.queryByRole("link", { name: /review app/i })).not.toBeInTheDocument();
+  expect(document.querySelector('a[href^="/app"]')).toBeNull();
   expect(screen.getByRole("img", { name: "Orchestrix" })).toHaveAttribute("data-motion", "intro");
   expect(document.title).toBe("Sign in · Orchestrix");
   const logo = screen.getByRole("img", { name: "Orchestrix" });

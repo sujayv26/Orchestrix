@@ -16,7 +16,7 @@ The [Phase 4.4 closure record](docs/PROGRESS_TRACKER.md#phase-44-closure) docume
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
-The [browser review interface](#browser-review-demo) reads authorized project data and supports the deterministic workflow from a synthetic blocker note through manager review and project audit history. It uses server-rendered Jinja2 pages and same-origin REST actions. The production-style React frontend belongs to Phase 3.
+The [React workspace](#react-intelligence-workspace) is the only browser interface. The [review demo](#browser-review-demo) follows a blocker report through evidence inspection, a human decision and the project audit trail.
 
 The [LLM provider foundation](#model-provider-check) includes a deterministic offline mock and an optional OpenAI Responses adapter. The synthetic provider check exercises versioned prompts, structured output validation, and bounded usage independently of the manual review workflow.
 
@@ -329,7 +329,7 @@ npm.cmd ci
 npm.cmd run dev
 ```
 
-Open `http://127.0.0.1:5173` and sign in with an existing Orchestrix account. Select a workspace and project. Workspace administrators can manage settings, roles and administrator grants. Adding a member requires the existing user's account UUID. The existing review app is available at `/app`. `ORCHESTRIX_API_TARGET` in `frontend/.env.local` overrides the default proxy target `http://127.0.0.1:8000`; `/api/v1` and `/app` share the browser origin.
+Open `http://127.0.0.1:5173` and sign in with an existing Orchestrix account. Select a workspace and project. Workspace administrators can manage settings, roles and administrator grants. Adding a member requires the existing user's account UUID. `ORCHESTRIX_API_TARGET` in `frontend/.env.local` overrides the default proxy target `http://127.0.0.1:8000`. Vite proxies `/api/v1` and the [redirects for old bookmarks](docs/API_CONTRACT.md#browser-bookmarks) on the same origin.
 
 Open **Tasks** to search, filter and inspect committed work. Managers and contributors can create, assign, edit and archive tasks. When another person changes the plan during an edit, choose **Refresh latest version**, review the changed committed fields, then save again. The editor keeps your changes and incorporates newer values for the fields you left untouched.
 
@@ -361,26 +361,15 @@ uv run --locked python -m app.seed --with-logins
 uv run --locked python -m uvicorn app.main:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-The seed command prints newly generated passwords for the demo manager, contributor and viewer. Keep them private. Repeating the seed preserves existing passwords and plan edits. The regular `app.seed` command leaves new identities credentialless. Use the same loopback origin as the environment template when opening the [sign-in page](http://127.0.0.1:8000/app/login). The template's loopback cookie setting is for local HTTP. Hosted environments use HTTPS and secure cookies. With the Linux container setup, run `app.seed --with-logins` through `docker exec orchestrix-backend-local uv run --no-sync python -m app.seed --with-logins`.
+The seed command prints newly generated passwords for the demo manager, contributor and viewer. Keep them private. Repeating the seed preserves existing passwords and plan edits. The regular `app.seed` command leaves new identities credentialless. Start the [React workspace](#react-intelligence-workspace) in another terminal and open [sign-in](http://127.0.0.1:5173/). The template's loopback cookie setting is for local HTTP. Hosted environments use HTTPS and secure cookies. With the Linux container setup, run `app.seed --with-logins` through `docker exec orchestrix-backend-local uv run --no-sync python -m app.seed --with-logins`.
 
-| Interface route | Screen |
-|---|---|
-| `/app`, `/app/login` | Entry point and sign-in |
-| `/app/workspaces`, `/app/workspaces/{workspace_id}` | Workspace and project selection |
-| `/app/projects/{project_id}` | Official tasks, counts and plan version |
-| `/app/projects/{project_id}/dependencies` | Directed relationships and selected task impact |
-| `/app/projects/{project_id}/proposals`, `/app/proposals/{proposal_id}` | Proposal queue, review and linked drafts |
-| `/app/projects/{project_id}/audit` | Manager-only project audit history |
+1. Sign in as the contributor and open **Workspace Alpha → Sample E-commerce → Dependencies**. Select **Authentication** to see its downstream paths to Checkout and Quality Assurance.
+2. In **Planning → Blocker report**, enter `Authentication is blocked because the signing fixture expired.` Choose **Analyze blocker** and inspect the execution timeline. Open the draft in proposal review, validate and submit it. The official plan stays unchanged.
+3. As the manager, open **Proposals** and inspect the comparison and pinned source. Choose **Approve and apply** and confirm. Only Authentication changes status. The project version increases once.
+4. In **Audit**, filter for the applied proposal. Try a second draft to explore rejection, requested changes or a linked revision. An official edit after submission makes the review stale and requires a fresh decision.
+5. As the viewer, inspect the plan and evidence. Proposal review and project audit stay restricted.
 
-1. Sign in as the demo contributor. Open **Workspace Alpha → Sample E-commerce** and select **Authentication** to inspect downstream paths to Checkout and Quality Assurance.
-2. From **Overview**, create the synthetic blocker proposal. Validate and submit it. Confirm that Authentication still shows `todo` in the official plan.
-3. Sign in as the demo manager, open **Proposals**, and review the frozen comparison and pinned evidence. Confirm and apply the proposal. Check that Authentication becomes blocked, Checkout and Quality Assurance retain their execution statuses, Marketing stays unaffected, and the plan version increases once.
-4. Open **Audit history** and filter by `proposal.applied`. Try a second demo proposal to exercise rejection or request changes, then create and submit a linked revision. To demonstrate staleness, submit another draft and make an official task edit with the REST API before approval. The stale review offers a linked refresh.
-5. Sign in as the viewer to inspect the official plan. Proposal review and audit access stay restricted. Workspace Beta is available only to its seeded member.
-
-The dependency screen uses text paths, and linked revisions use a structured JSON form. Evidence display is limited to authorized references and their cited excerpts. Actor and assignee identifiers are displayed where the available resource data has no authorized display name. The interface requires JavaScript for sign-in and review actions.
-
-Screenshots from the live synthetic walkthrough show the reviewed status change, pinned evidence, downstream paths and manager controls. [Desktop review](docs/assets/review-desktop.png) · [Mobile review](docs/assets/review-mobile.png)
+The single-click synthetic blocker shortcut belonged to the retired prototype. The example above uses the offline planner. [Current browser walkthrough and captures](docs/AGENT_ORCHESTRATION.md#three-minute-offline-demonstration)
 
 ### Offline planning demo
 
@@ -394,10 +383,10 @@ uv run --locked python -m uvicorn app.main:create_app --factory --host 127.0.0.1
 
 The Docker-backed Windows setup above runs the same Python commands with `docker exec orchestrix-backend-local uv run --no-sync`.
 
-1. Sign in as the demo contributor at `http://127.0.0.1:8000/app/login`. Open **Workspace Alpha → Sample E-commerce → Overview**.
-2. In **AI planning**, choose **Blocker report** and enter `Authentication is delayed by three calendar days because OAuth testing is incomplete.` Generate a draft. Open the saved input and inspect the paths to Checkout and Quality Assurance. Marketing remains independent.
+1. Start the [React workspace](#react-intelligence-workspace) in another terminal. Sign in as the demo contributor at `http://127.0.0.1:5173/`. Open **Workspace Alpha → Sample E-commerce → Planning**.
+2. Choose **Blocker report** and enter `Authentication is delayed by three calendar days because OAuth testing is incomplete.` Select **Analyze blocker**. Open the saved input and inspect the paths to Checkout and Quality Assurance. Marketing remains independent.
 3. Open the draft. Edit its operations if needed, validate it and submit it. The official task statuses and project version are unchanged at submission.
-4. Sign in as the demo manager and approve the submitted proposal. Authentication becomes blocked, downstream task statuses stay as they were, the project version increases once, and the applied mutation appears in **Audit history**.
+4. Sign in as the demo manager and approve the submitted proposal. Authentication becomes blocked, downstream task statuses stay as they were, the project version increases once, and the applied mutation appears in **Audit**.
 5. For the brief path, choose **Project brief** and enter `Create tasks: Catalogue, Checkout and QA.` Use a fresh demo project if these tasks already exist.
 6. To try clarification, report `Checkout and Marketing are blocked.` Select the affected task and choose **Retry saved input** to reuse the saved report.
 
@@ -413,7 +402,7 @@ Use the isolated sample project and mock planner from the [offline planning demo
 
 1. Sign in as the demo contributor and open **Workspace Alpha → Sample E-commerce → Evidence**. Add a note titled `Synthetic authentication meeting` containing `Authentication is blocked while OAuth testing is incomplete.`
 2. Search for `Authentication OAuth`. Open the result to see the highlighted excerpt, document ID, immutable version ID and original character range.
-3. From **Overview → AI planning**, generate a **Blocker report** draft for `Authentication is blocked because OAuth testing is incomplete.` Open the pinned note version from the draft, then validate and submit it for review. Inspect **Overview** to confirm Authentication is still `Todo` and the plan version is unchanged.
+3. From **Planning**, generate a **Blocker report** draft for `Authentication is blocked because OAuth testing is incomplete.` Open the pinned note version from the draft, then validate and submit it for review. Inspect **Overview** to confirm Authentication is still `Todo` and the plan version is unchanged.
 4. Return to the note and save version 2 with the text `Authentication still needs a callback test fixture.` The version history still opens the original text. Sign in as the demo manager and open the submitted proposal. Approval now marks the review stale. **Create refreshed draft** links to the prior proposal and pins the current note version for fresh validation and review.
 5. To test a missing source, submit a new review while a note is available, then use **Archive note** as the demo manager. The prior review hides the archived source and blocks approval when it was required.
 
@@ -436,7 +425,7 @@ Use a separate Linux app container for the local browser demo. The database stay
 ```powershell
 $backendPath = (Resolve-Path backend).Path
 $env:ORCHESTRIX_DATABASE_PASSWORD = $env:ORCHESTRIX_SEMANTIC_DATABASE_PASSWORD
-$env:ORCHESTRIX_AUTH_TRUSTED_ORIGINS = '["http://127.0.0.1:18034"]'
+$env:ORCHESTRIX_AUTH_TRUSTED_ORIGINS = '["http://127.0.0.1:18034","http://127.0.0.1:5173"]'
 docker run --detach --name orchestrix-vector-demo --publish 127.0.0.1:18034:8000 `
   --mount "type=bind,source=$backendPath,target=/src,readonly" --workdir /src `
   --env UV_PROJECT_ENVIRONMENT=/opt/venv --env PYTHONDONTWRITEBYTECODE=1 `
@@ -455,7 +444,7 @@ docker exec orchestrix-vector-demo uv run --no-sync python -m app.seed --with-lo
 docker exec orchestrix-vector-demo uv run --no-sync python -m uvicorn app.main:create_app --factory --host 0.0.0.0 --port 8000 --no-access-log
 ```
 
-Sign in as the demo contributor at `http://127.0.0.1:18034/app/login`. Open **Sample E-commerce → Evidence** and paste `Checkout rollout is on hold. The payment gateway sandbox returns an invalid redirect URL, so cardholder confirmation never completes.` Open the saved note and choose **Index current version**. Search for `Why are shoppers unable to finish paying?` in **Semantic** mode, then repeat in **Hybrid** mode. Open the cited version and inspect its text range. From **Overview → AI planning**, create a blocker draft for `Checkout is blocked because payment confirmation is stuck.` The mock draft should cite the note and leave the official task status unchanged.
+In another terminal, set `$env:ORCHESTRIX_API_TARGET = 'http://127.0.0.1:18034'` before starting the [React workspace](#react-intelligence-workspace). Sign in as the demo contributor at `http://127.0.0.1:5173/`. Open **Sample E-commerce → Evidence** and paste `Checkout rollout is on hold. The payment gateway sandbox returns an invalid redirect URL, so cardholder confirmation never completes.` Open the saved note and choose **Index current version**. Search for `Why are shoppers unable to finish paying?` in **Semantic** mode, then repeat in **Hybrid** mode. Open the cited version and inspect its text range. From **Planning**, create a blocker draft for `Checkout is blocked because payment confirmation is stuck.` The mock draft should cite the note and leave the official task status unchanged.
 
 Index new or edited versions explicitly. Keyword search continues to serve current notes immediately and remains the default for the API, browser, and planner unless opted in. The local model targets English. The measured comparison covers a small synthetic corpus, and vector search starts with an exact scan within the authorized project. [Evaluation and limitations](docs/RAG_DESIGN.md#reproducible-comparison)
 

@@ -123,7 +123,8 @@ test("renders live graph impact and enforces versioned dependency editing", asyn
     await page.setViewportSize({ width: 1280, height: 900 });
     await page.emulateMedia({ reducedMotion: "reduce" });
     await expect(graph.locator(".react-flow__edge.animated")).toHaveCount(0);
-    await viewer.goto(url + "?task=" + ids.Authentication);
+    await viewer.goto(`/app${api}/dependencies?task=${ids.Authentication}`);
+    await expect(viewer).toHaveURL(url + "?task=" + ids.Authentication);
     await expect(viewer.getByText("2 potentially affected")).toBeVisible();
     await expect(viewer.getByRole("button", { name: "Add dependency" })).toHaveCount(0);
     expect(

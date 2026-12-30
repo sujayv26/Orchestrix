@@ -82,9 +82,9 @@ The frontend communicates with the backend through REST APIs.
 
 Frontend permission checks improve usability but must never replace backend authorization.
 
-Milestone 2.5 mounts a server-rendered review interface under `/app`. FastAPI pages reuse the session dependency and the same read services as the REST endpoints. Proposal detail, frozen comparison, evidence and the permitted decision are read in one PostgreSQL snapshot. The reviewer and project-authorized proposal owner can see review feedback. Only managers can query project-wide audit history. Jinja escapes HTML content, and the client renders API feedback with text operations. The server sends a same-origin content policy and disables caching of authenticated pages.
+React is the only application interface. The project-scoped review API reads the proposal, frozen comparison, evidence and permitted decision in one PostgreSQL snapshot. The reviewer and authorized proposal owner can see feedback. Only managers can query project-wide audit history. React renders excerpts as text. [Old browser bookmarks](API_CONTRACT.md#browser-bookmarks) redirect without serving HTML or embedding resource content.
 
-Browser mutations call the existing `/api/v1` JSON endpoints with the session-bound CSRF token. Manager decisions preserve the existing project-version checks and transaction boundary. This presentation layer uses the existing database revision `20261221_0006`.
+Browser mutations call the existing `/api/v1` JSON endpoints with the session-bound CSRF token. Manager decisions preserve the existing project-version checks and transaction boundary. Retiring the former renderer requires no schema change.
 
 ## 5. API layer
 
@@ -165,7 +165,7 @@ Milestone 1.4 implements local credentials and sessions. Each protected request 
 - Use permission-filtered keyword retrieval for the MVP. Semantic and hybrid retrieval are optional extensions.
 - Return source identifiers and excerpts.
 
-`app.evidence.search` uses PostgreSQL full-text search with a GIN index, scoped to active notes and their current versions. It builds exact excerpts from the immutable original content and provides bounded matches to the search API and planning context builder. The planner returns source version IDs and the backend resolves original offsets before staging the draft. The server-rendered Evidence pages inspect original versions using the same access-checked services.
+`app.evidence.search` uses PostgreSQL full-text search with a GIN index, scoped to active notes and their current versions. It builds exact excerpts from the immutable original content and provides bounded matches to the search API and planning context builder. The planner returns source version IDs and the backend resolves original offsets before staging the draft. The React Evidence workspace inspects original versions using the same access-checked services.
 
 Milestone 3.4 adds a local embedding provider behind optional settings and dependencies. `app.evidence.embeddings` owns one inference slot per process. `app.evidence.semantic` reuses project authorization around inference and publication. `app.evidence.semantic_store` applies exact cosine search in the derived pgvector schema. Hybrid search combines scoped keyword and vector ranks before the planner receives bounded versioned excerpts. The note editor can index the current version, and both readers and planners can fall back to the core keyword path.
 
@@ -286,7 +286,7 @@ The slack helper uses explicit durations with matching units. It computes `max(0
 
 ## 10. Project planning workflow
 
-The `app.planning` module owns interpretation, context construction and durable request outcomes. `app.plans` supplies the consistent graph snapshot and deterministic impact engine. `app.proposals` evaluates operations and persists a validated draft inside the planner's final transaction. The API and existing Jinja review pages provide the user entry points.
+The `app.planning` module owns interpretation, context construction and durable request outcomes. `app.plans` supplies the consistent graph snapshot and deterministic impact engine. `app.proposals` evaluates operations and persists a validated draft inside the planner's final transaction. The React Planning workspace calls the API for generation and recovery.
 
 Milestone 3.5 adds an offline evaluation entry point under `backend/tests/evaluation/`. It loads versioned expected outcomes, exercises the same FastAPI routes and database fixtures as integration tests, records mock responses before application validation and summarizes the scenario observations in JSON. The evaluator is invoked locally or in CI. Optional retrieval measurements reuse the existing pgvector profile and pinned local model. [Evaluation setup](../README.md#run-the-offline-ai-evaluation)
 
