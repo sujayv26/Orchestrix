@@ -7,7 +7,7 @@
 - Project root: Orchestrix.build.
 - Phase 4 is closed through the owner-approved 4.4 extension. Phase 5 has not started.
 - Latest completed milestone: [4.4 — Agentic orchestration](#milestone-44--agentic-orchestration), merged in [PR #24](https://github.com/sujayv26/Orchestrix/pull/24).
-- Current owner-authorized work: [Frontend consolidation](#frontend-consolidation) on `refactor/retire-classic-review`. Phase 5 remains unstarted.
+- The owner authorized [frontend consolidation](#frontend-consolidation) on `refactor/retire-classic-review`.
 - Phases 1 and 2 and the approved offline scope of Phases 3 and 4 are complete. See [Phase 4.4 closure](#phase-44-closure) for verification and remaining release gates.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
@@ -590,6 +590,16 @@ REVIEW REQUIRED. The owner authorized retiring Classic Review after Phase 4.4 cl
 - Checked the former page actions against React and moved the server-rendered checks to [navigation and API tests](../backend/tests/integration/test_review_navigation.py). The single-click synthetic fixture shortcut was specific to the old demo. The fixture API remains available for testing and the React demo uses offline Planning.
 - Local verification passed locked dependency and migration checks, Ruff, strict mypy, 333 PostgreSQL-backed suite tests with five optional skips and 93% coverage. The separate pgvector and local embedding profile passed 10 targeted tests. The new local-port redirect assertions also passed independently.
 - Frontend checks passed ESLint, Prettier, TypeScript, 47 Vitest cases and the production build. Source discovery excluded an old generated copy inside `test-results`. Chromium and Firefox passed all ten focused checks for workspace access, evidence and decisions. Four focused dependency and evidence runs passed after adding graph bookmarks and optional interface checks. The browser capability response was simulated for the optional controls. The database tests used real pgvector.
+- Pushed implementation `8c21d3a` to the refactor branch. The unchanged offline evaluation passed 40 cases with zero security failures. Mock planning matched 10/11 labels. Question intent, facts and grounding each passed 6/6. The existing AnyIO assertion rewrite and React compiler directive warnings remain.
+
+| Former workflow | React coverage |
+|---|---|
+| Session, workspaces and official task data | Native sign-in and sign-out, workspace directory, Overview and Tasks |
+| Dependency paths and scheduling limits | Dependencies graph, accessible list and task inspector |
+| Notes, immutable versions, search and optional indexing | Evidence and pinned excerpts, including historical versions |
+| Briefs, blockers and retry | Planning with measured LangGraph execution and recovery |
+| Draft edits, validation, submission, changes and stale refresh | Proposals and linked revisions |
+| Approval, rejection and history | Manager confirmation, transactional receipts and filtered Audit |
 
 BLK-002, live LLM quality and cost, task ambiguity, evidence relevance, manual accessibility, production load and recovery, operational controls, retention and deployment readiness remain open.
 

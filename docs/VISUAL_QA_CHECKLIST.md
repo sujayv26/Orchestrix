@@ -5,7 +5,7 @@
 - Compare the wordmark, project tabs, workspace panel, primary content and contextual panel against the approved desktop and mobile Figma frames. Use real endpoint data in the implementation.
 - Inspect desktop, tablet and mobile. Verify text and column reflow, scrolling at narrow widths, focus visibility, portal themes and touch target size. Check both themes and browser zoom.
 - Tab through the shell. Verify active navigation, skip-to-main, focus movement into modal sheets, Escape and focus return. Confirm accessible names on icon controls.
-- Verify loading, signed-out, backend outage, empty workspaces and selected-resource failures. Do not show scoped data before session verification or after account loss. Confirm the existing Jinja links open.
+- Verify loading, signed-out, backend outage, empty workspaces and selected-resource failures. Do not show scoped data before session verification or after account loss. Check that sign-in and both navigation layouts expose only React. Open old workspace, dependency, proposal and pinned evidence bookmarks. Verify the selected item and check revoked access again.
 - Check that `prefers-reduced-motion` removes sheet movement without changing interaction semantics.
 - Run lint, formatting, TypeScript, component tests, build and applicable backend regressions. Retain desktop, tablet and mobile screenshots outside source control unless requested.
 
@@ -15,7 +15,7 @@ Verify equivalent graph/list navigation, before/after proposal labels and eviden
 
 ## Milestone 3.6-B observed checks
 
-The desktop shell follows the approved masthead and three-column hierarchy. Tablet retains the left rail and moves the contextual pane to a sheet. At 390 px, the project tabs stay in the masthead and navigation and context open in separate keyboard-operable sheets. The content links to the real review application while proposal comparison and the evidence inspector await their authorized increments.
+The desktop shell follows the approved masthead and three-column hierarchy. Tablet retains the left rail and moves the contextual pane to a sheet. At 390 px, the project tabs stay in the masthead and navigation and context open in separate keyboard-operable sheets. Proposal comparison and evidence inspection stay in React.
 
 Playwright used a real FastAPI session and synthetic resources in disposable PostgreSQL. Verified 1440, 834, 390 and 320 px widths; both variable fonts; paper and graphite; visible focus; Escape and focus return; and an immediate drawer under reduced motion. The shell hid scoped content after server-side logout. Screenshots are stored locally in `frontend/test-results/milestone-3.6-b/`.
 

@@ -22,7 +22,7 @@
 | TanStack Query | API data fetching and server-state management |
 | React Flow | Interactive task dependency visualization |
 
-Use simple server-rendered forms during initial backend validation if necessary. Introduce the complete React frontend after core APIs are stable.
+React is the sole application frontend. FastAPI provides JSON APIs and redirects for [old bookmarks](API_CONTRACT.md#browser-bookmarks). The Milestone 2.5 Jinja2 renderer has been retired.
 
 ## 3. Backend stack
 

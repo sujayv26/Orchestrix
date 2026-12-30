@@ -4,7 +4,7 @@
 
 Use the Royal Orbit wordmark on the desktop rail and the emblem in compact navigation. Group Work, Changes and History by permitted routes. The breadcrumb opens a paginated project switcher. The Account dialog includes role, plan version, theme and sign-out controls. Keep touch navigation, keyboard focus containment and return.
 
-Use the server's session and resource reads. Distinguish checking, signed out, expired, unavailable and signed-in states. Clear scoped query data on session loss and account change, and clear the old project scope on workspace change. A selected resource gives context only after an authorized response. Use the native sign-in form to resume the current location on expiration. Show workspace settings and membership actions only for a confirmed administrator. Keep the review app available through the workspace navigation.
+Use the server's session and resource reads. Distinguish checking, signed out, expired, unavailable and signed-in states. Clear scoped query data on session loss and account change, and clear the old project scope on workspace change. A selected resource gives context only after an authorized response. Use the native sign-in form to resume the current location on expiration. Show workspace settings and membership actions only for a confirmed administrator. Use the project’s Proposals section for review. Keep the sign-in screen and workspace navigation free of alternate application links.
 
 ## Intelligence
 

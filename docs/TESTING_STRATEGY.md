@@ -564,9 +564,9 @@ Any unauthorized retrieval, disclosure or mutation blocks release.
 
 ## 17. Frontend testing
 
-Milestone 2.5 adds `tests/integration/test_review_interface.py`. It exercises rendered FastAPI pages and the real REST actions with disposable PostgreSQL. Cases include workspace isolation and revocation, expired sessions and logout, role-specific controls, frozen comparison and evidence visibility, escaping, CSRF enforcement, duplicate approval, scoped audit filtering, rejection, linked revisions and stale refresh. Use the full PostgreSQL suite to cover transaction and concurrency guarantees. The live browser walkthrough is an additional check of the served CSS, JavaScript, keyboard interaction and responsive layout. [Demonstration workflow](../README.md#browser-review-demo)
+[Review navigation tests](../backend/tests/integration/test_review_navigation.py) exercise the React API contracts and obsolete bookmarks against disposable PostgreSQL. Verify empty 303 responses, safe locations, session loss, workspace revocation, approval authorization, CSRF, duplicate decisions, audit, linked revisions, archived evidence and stale refresh. Verify escaped evidence text and exact pinned highlights in Playwright. Run the optional pgvector suite for indexing and hybrid retrieval. [Demonstration workflow](../README.md#browser-review-demo)
 
-The verified Chromium walkthrough ran against live Uvicorn with synthetic fixtures in a disposable database. It checked keyboard focus and the approval confirmation, duplicate submission prevention, a 390-pixel review layout, and five axe-core scans covering sign-in, dependency impact, desktop and mobile review, and audit history. The scans reported no violations in the selected WCAG A and AA rule sets. These results cover the tested screens and interactions.
+The historical Milestone 2.5 Chromium walkthrough ran against live Uvicorn with synthetic fixtures in a disposable database. It checked keyboard focus and the approval confirmation, duplicate submission prevention, a 390-pixel review layout, and five axe-core scans covering sign-in, dependency impact, desktop and mobile review, and audit history. The scans reported no violations in the selected WCAG A and AA rule sets. These results cover the tested screens and interactions.
 
 ### Component tests
 

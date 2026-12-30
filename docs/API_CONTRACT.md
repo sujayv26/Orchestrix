@@ -6,6 +6,21 @@ Orchestrix exposes REST APIs through FastAPI.
 
 The API provides controlled access to authentication, workspaces, projects, tasks, dependency relationships, project documents, AI planning, proposals, approvals and audit history.
 
+### Browser bookmarks
+
+FastAPI accepts GET and HEAD on the former Classic Review pages and returns an empty, non-cacheable 303 to React. Keep `/app` and its descendants routed to FastAPI alongside `/api/v1`. Serve the React entry point for `/` and `/workspaces/*`. The old JavaScript and CSS URLs return 404. No business API or mutation route moved.
+
+| Old path | React destination |
+|---|---|
+| `/app`, `/app/login`, `/app/workspaces` | `/` checks the session and offers sign-in or lists workspaces |
+| `/app/workspaces/{workspace}` | `/workspaces/{workspace}` |
+| `/app/projects/{project}` | `/workspaces/{workspace}/projects/{project}` |
+| Project path plus `/dependencies`, `/proposals` or `/audit` | Matching React section, with supported task, state or audit filters |
+| Project path plus `/documents` or `/documents/{document}` | Evidence, with the document, version and valid offset pair when present |
+| `/app/proposals/{proposal}` | Authorized project’s Proposals section with the selected proposal |
+
+Links that lack a workspace require a valid session and authorized lookup. A missing session or inaccessible project or proposal leads to the entry screen without disclosing the workspace. Sign in and reopen the bookmark if needed. React and the APIs recheck permissions before showing data. Redirects discard arbitrary destinations, cursors and unsupported filters. Direct local bookmarks on loopback API ports 8000 and 18034 use `http://127.0.0.1:5173`. Hosted redirects use relative paths.
+
 ## 2. API standards
 
 - Business endpoints use /api/v1. All business paths shown below are relative to it. The root operational exceptions are GET /health and GET /ready.
@@ -461,7 +476,7 @@ The proposal type vocabulary includes `initial_project_plan`, `task_update`, `bl
 
 Proposal lists use `limit` and `cursor` with an optional `state` filter. The response includes `meta.project_version`. Use one 1–128-character `Idempotency-Key` consisting of letters, digits, dots, underscores, colons or hyphens. Missing or malformed keys return 422. A concurrent duplicate in flight returns 409 `REQUEST_IN_PROGRESS`. A completed key with a different canonical payload or target returns 409 `IDEMPOTENCY_KEY_CONFLICT`.
 
-Proposal summaries and details include `author_name`, the display name of the proposal author. The project-scoped review response returns `data.proposal`, `data.diff` and nullable `data.review_decision`. The proposal and comparison share one authorized database snapshot. The manager and proposal author can read the decision and reason. Other contributors retain their existing visibility of proposals that entered review. The endpoint uses the same access policy as the existing review application.
+Proposal summaries and details include `author_name`, the display name of the proposal author. The project-scoped review response returns `data.proposal`, `data.diff` and nullable `data.review_decision`. The proposal and comparison share one authorized database snapshot. The manager and proposal author can read the decision and reason. Other contributors retain their existing visibility of proposals that entered review. React reads this endpoint for the review comparison and decision controls.
 
 The live synthetic smoke test submitted an `in_review` proposal at `base_version: 7`. Its pinned source version was `ac0c0b84-f394-4b75-a1ff-3acf100d2f3f` for the synthetic authentication blocker note. The `update_task` diff showed Authentication moving from `todo` to proposed `blocked`, with paths Authentication → Checkout and Authentication → Checkout → Quality Assurance. Scheduling was `not_assessed`. The official task remained `todo`, project version remained 7, and both dependencies were retained.
 
