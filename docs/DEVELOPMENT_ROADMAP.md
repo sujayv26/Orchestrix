@@ -310,16 +310,16 @@ Optional extension. The owner accepted Milestones 4.1–4.3 within their impleme
 - feat(reporting): generate evidence-backed project summaries
 - feat(retrieval): scope synchronized sources to permitted projects
 
-### Milestone 4.4 — Agentic orchestration (owner-authorized extension)
+### Milestone 4.4 — Agentic orchestration (closed)
 
-The original Phase 4 closure stands. Follow the [gap review and design](AGENT_ORCHESTRATION.md).
+The owner accepted this extension within its implemented, offline-verified scope. [PR #24](https://github.com/sujayv26/Orchestrix/pull/24) merged at `2368784`. See the [gap review and design](AGENT_ORCHESTRATION.md) and [closure evidence](PROGRESS_TRACKER.md#phase-44-closure).
 
-1. Verify the accepted baseline and classify engineering gaps.
-2. Route planning, blockers, questions and reports through one local LangGraph workflow. Reuse scoped PostgreSQL receipts, deterministic services and manager review.
-3. Expose measured tool activity, clarification and recovery in the existing workspace.
-4. Compare the unchanged offline benchmark with held-out cases. Verify isolation, recovery, migration parity, browser accessibility and hosted CI before opening the PR.
+1. Verified the accepted baseline and classified engineering gaps.
+2. Routed planning, blockers, questions and reports through one local LangGraph workflow using scoped PostgreSQL receipts, deterministic services and manager review.
+3. Exposed measured tool activity, clarification and recovery in Planning and Intelligence.
+4. Ran the unchanged offline benchmark and separate held-out tests. Verified isolation, recovery, migration parity, automated browser accessibility checks and hosted CI.
 
-Stop for owner review. BLK-002, live evaluation, release and deployment gates remain separate.
+Task ambiguity and evidence relevance remain known limitations. BLK-002, live LLM quality and cost evaluation, manual accessibility verification, production load testing, recovery validation and deployment readiness remain open. Phase 5 requires separate owner authorization.
 
 ## 7. Phase 5 — DevOps, testing and deployment
 

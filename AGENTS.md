@@ -116,11 +116,13 @@ Identify conflicts, explain their consequences and request clarification when im
 
 The owner accepted the approved offline scope through Phase 3.7 and closed Phase 4 for its implemented, offline-verified scope. PR #18 merged read-only GitHub import. PR #20 merged manual synchronization and permission-aware evidence. PR #22 merged read-only project reports and evidence-grounded questions at `162f817`. Phase 5 has not started and requires separate owner authorization.
 
-PR #23 recorded that closure. The owner subsequently authorized [Phase 4.4](docs/AGENT_ORCHESTRATION.md) on `feat/agentic-orchestration` through an open PR for owner review. Use one open-source LangGraph workflow with bounded typed tools, no external tracing or paid API calls, and no approval or application tool. Preserve existing transactional services. No merge or Phase 5 is authorized.
+PR #23 recorded that closure. The owner accepted [Phase 4.4](docs/AGENT_ORCHESTRATION.md) within its implemented, offline-verified scope. PR #24 merged at `2368784`. Preserve the single open-source LangGraph workflow, bounded typed tools and owner-scoped recovery. Keep external tracing and paid API calls disabled. Only the existing transactional services may approve and apply proposals after an authorized manager decision. Never expose approval or application as a graph tool.
 
 Keep keyword retrieval and the mock planner as defaults. Use mocked GitHub transport and disposable PostgreSQL for verification. Synchronization may append immutable evidence and update imported issue projections. It must never write to GitHub or change official plans. Recheck access before retrieval, citation inspection and approval.
 
-Live GitHub verification remains an open release gate. Repository metadata requests returned HTTP 404 from both Windows and the backend. See BLK-002 in `docs/PROGRESS_TRACKER.md`. Keep the repository private. Do not retry credentials, expand token permissions or modify authentication to work around the failure. A future live check requires separate owner authorization. Live LLM quality and cost evaluation, manual accessibility validation, production readiness and deployment remain open. Live LLM execution and deployment also require separate approval.
+Live GitHub verification remains an open release gate. Repository metadata requests returned HTTP 404 from both Windows and the backend. See BLK-002 in `docs/PROGRESS_TRACKER.md`. Keep the repository private. Do not retry credentials, expand token permissions or modify authentication to work around the failure. A future live check requires separate owner authorization.
+
+The [Phase 4.4 closure record](docs/PROGRESS_TRACKER.md#phase-44-closure) lists remaining task ambiguity and evidence relevance gaps. Live LLM quality and cost evaluation, manual accessibility verification, production load testing, recovery validation and deployment readiness remain open. Live LLM execution and deployment require separate approval.
 
 ## 8. Development phase control
 
