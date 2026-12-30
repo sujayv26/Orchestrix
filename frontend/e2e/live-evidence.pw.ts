@@ -43,7 +43,7 @@ test("manages immutable evidence, applies exact Unicode offsets and enforces pro
     const compose = page.getByRole("dialog", { name: "Add evidence" });
     const content =
       "🛠️ Release Engineering verified the staging baseline with synthetic accounts. " +
-      "The signed fixture is ready. Release verification requires the OAuth gateway smoke test. Retain the original logs.  ";
+      "The signed fixture is ready. Release verification requires the OAuth gateway smoke test. Retain the <strong>original</strong> logs.  ";
     await compose.getByLabel("Note title").fill("Gateway validation checklist");
     await compose.getByLabel("Note text").fill(content);
     await compose.getByRole("button", { name: "Save evidence" }).click();
@@ -57,6 +57,24 @@ test("manages immutable evidence, applies exact Unicode offsets and enforces pro
     const originalPath = `/api/v1${api}/documents/${doc.id}/versions/${doc.current.id}`;
     expect((await guest.request.get(originalPath)).status()).toBe(404);
     expect((await guest.request.get(`/api/v1${api}/evidence/capabilities`)).status()).toBe(404);
+
+    // Exercise the optional controls without requiring a vector model in browser CI.
+    const capabilities = "**/api/v1" + api + "/evidence/capabilities";
+    await page.route(capabilities, (route) =>
+      route.fulfill({
+        json: { data: { modes: ["keyword", "semantic", "hybrid"], indexing: true } },
+      }),
+    );
+    await page.goto(url);
+    const mode = page.getByRole("combobox", { name: "Retrieval mode" });
+    await mode.selectOption("hybrid");
+    await expect(mode).toHaveValue("hybrid");
+    await page.getByRole("button", { name: /Gateway validation checklist.*Current v1/ }).click();
+    await expect(drawer.getByRole("button", { name: "Index current version" })).toBeVisible();
+    await page.unroute(capabilities);
+    await page.goto(url);
+    await expect(page.getByRole("button", { name: "Add evidence" })).toBeVisible();
+    await expect(mode).toHaveCount(0);
 
     await page.getByRole("searchbox", { name: "Search terms" }).fill("OAuth");
     await page.getByRole("button", { name: "Search", exact: true }).click();
@@ -116,7 +134,15 @@ test("manages immutable evidence, applies exact Unicode offsets and enforces pro
         })
       ).status(),
     ).toBe(201);
-    await guest.goto(url + "?document=" + doc.id + "&version=" + doc.current.id);
+    const excerpt = `&start=${match.excerpt_start}&end=${match.excerpt_end}`;
+    await guest.goto(`/app${api}/documents/${doc.id}?version=${doc.current.id}${excerpt}`);
+    await expect(guest).toHaveURL(
+      url + "?document=" + doc.id + "&version=" + doc.current.id + excerpt,
+    );
+    await expect(guest.getByRole("dialog").locator("mark")).toHaveText(match.excerpt);
+    await expect(
+      guest.getByRole("region", { name: "Original evidence text" }).locator("strong"),
+    ).toHaveCount(0);
     await expect(guest.getByRole("region", { name: "Original evidence text" })).toHaveText(content);
     await expect(guest.getByRole("button", { name: "Add version" })).toHaveCount(0);
     expect((await apiWrite(guest.request, api + "/documents/" + doc.id, "DELETE")).status()).toBe(

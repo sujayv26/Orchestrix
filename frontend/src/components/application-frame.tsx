@@ -7,7 +7,6 @@ import {
   History,
   Sparkles,
   ClipboardCheck,
-  ArrowUpRight,
   FolderKanban,
   LayoutGrid,
   Menu,
@@ -90,9 +89,6 @@ function Navigation({ workspace, modal = false }: { workspace?: Workspace; modal
             </NavLink>,
           )}
       </nav>
-      <a className="rail-link legacy-link" href="/app">
-        Classic review <ArrowUpRight size={15} aria-hidden="true" />
-      </a>
     </div>
   );
 }
@@ -315,7 +311,7 @@ export function ApplicationFrame({
             <Dialog
               placement="left"
               title="Workspace navigation"
-              description="Browse workspaces or open the review application."
+              description="Browse your available workspaces."
               trigger={
                 <Button
                   className="mobile-navigation"

@@ -6,6 +6,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
+from app.api.bookmarks import router as bookmark_router
 from app.api.browser_security import BrowserSecurity
 from app.api.errors import register_error_handlers
 from app.api.operational import router as operational_router
@@ -16,7 +17,6 @@ from app.core.database import Database
 from app.core.logging import application_logging, logger
 from app.evidence.embeddings import Embeddings, LocalBGE
 from app.github.service import Integration
-from app.review import mount_review
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -79,5 +79,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.middleware("http")(log_request)
     application.include_router(operational_router)
     application.include_router(business_router)
-    mount_review(application)
+    application.include_router(bookmark_router)
     return application

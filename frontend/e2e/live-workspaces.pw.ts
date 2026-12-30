@@ -7,13 +7,19 @@ test("creates and administers a workspace using actual cookies, API writes and P
   page,
 }) => {
   const account = await register(page, "Workspace QA manager");
-  await page.goto("/");
+  await page.goto("/app/login?next=//outside.invalid");
+  await expect(page).toHaveURL("/");
+  await expect(page.getByRole("link", { name: /review app/i })).toHaveCount(0);
   await signInViaForm(page, account);
   await page.getByRole("button", { name: "New workspace" }).click();
   await page.getByLabel("Workspace name").fill("Platform QA workspace");
   await page.getByRole("button", { name: "Create workspace" }).click();
   await expect(page.getByRole("heading", { name: "Platform QA workspace" })).toBeVisible();
   const workspacePath = new URL(page.url()).pathname;
+  await page.goto("/app" + workspacePath);
+  await expect(page).toHaveURL(workspacePath);
+  await expect(page.getByRole("heading", { name: "Platform QA workspace" })).toBeVisible();
+  await expect(page.locator('a[href^="/app"]')).toHaveCount(0);
   await page.reload();
   await page.getByRole("link", { name: "Workspace settings" }).click();
   await page.getByLabel("Description").fill("Validated against disposable PostgreSQL.");

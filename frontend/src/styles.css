@@ -739,10 +739,6 @@ p {
 .rail-link svg {
   flex: none;
 }
-.legacy-link {
-  justify-content: space-between;
-  color: var(--muted-foreground);
-}
 .context-rail {
   padding: 17px;
 }

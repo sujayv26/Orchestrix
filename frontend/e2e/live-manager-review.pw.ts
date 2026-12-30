@@ -21,7 +21,8 @@ test("records required review reasons and keeps rejected and revised decisions t
   test.setTimeout(90_000);
   const seed = await seedReview(page);
   const review = await seedSubmittedReview(page, seed);
-  await page.goto(review.url);
+  await page.goto("/app/proposals/" + review.proposalId);
+  await expect(page).toHaveURL(review.url);
   const changes = await beginDecision(page, "Request changes");
   await expect(changes.getByRole("button", { name: "Confirm request" })).toBeDisabled();
   await changes.getByLabel("Reason").fill("Include a signed record from the release engineer.");

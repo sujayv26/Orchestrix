@@ -4,7 +4,6 @@ import { useId, useState, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router";
 import { signIn, signOut } from "@/lib/api";
 import { endSession, startSession } from "@/lib/queries";
-import { legacyLogin } from "@/lib/routes";
 import { useAction } from "@/lib/use-action";
 import { Button, Input } from "./ui/controls";
 import { Dialog } from "./ui/dialog";
@@ -72,9 +71,6 @@ export function SignInForm({ expired }: { expired: boolean }) {
           <Button type="submit" disabled={action.pending}>
             {action.pending ? "Signing in…" : "Sign in"} <ArrowRight size={16} aria-hidden="true" />
           </Button>
-          <a className="text-action" href={legacyLogin}>
-            Use the review app
-          </a>
         </div>
       </form>
       {expired && (
