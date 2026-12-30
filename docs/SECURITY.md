@@ -2,6 +2,8 @@
 
 ## 1. Security objectives
 
+[Phase 4.4 workflow isolation](AGENT_ORCHESTRATION.md#checkpoints-isolation-and-recovery) binds retries to the original actor and project. Current access is required for every invocation and source inspection. Project-visible original documents do not grant control over another actor's workflow. Allowlisted request-local telemetry carries no source text, task names, credentials or prompts. Never enable external tracing for these runs.
+
 - Protect confidential project information.
 - Prevent unauthorized access.
 - Maintain strict workspace isolation.

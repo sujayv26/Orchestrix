@@ -8,6 +8,10 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ### Added
 
+- Added [Phase 4.4 orchestration](docs/AGENT_ORCHESTRATION.md) with a single local LangGraph workflow, typed service calls and measured execution details in Planning and Intelligence.
+- Restricted planning recovery to the original actor and checked clarification versions and task candidates. Bounded retries, database waits and workflow duration. Added interruption and isolation tests.
+- Improved offline recognition of conversational tasks, blocked work and potentially conflicting recovery notes. All official changes still require the existing authorized review workflow.
+
 - Added the Intelligence workspace with a versioned project report, dependency paths, visible review counts and seven days of manager activity.
 - Added read-only offline questions with permission-filtered note and issue citations, exact source inspection and separate deterministic evaluation scores.
 

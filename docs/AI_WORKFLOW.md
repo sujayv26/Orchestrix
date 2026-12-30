@@ -2,6 +2,8 @@
 
 ## 1. AI system overview
 
+[Phase 4.4](AGENT_ORCHESTRATION.md) runs a single compiled graph in FastAPI. The endpoint defines the capability boundary. The mock interprets briefs, blocker reports and bounded questions. Reports bypass the provider. The graph terminates at a read-only result, a reviewable draft, clarification or recovery. Official application belongs to the manager approval service.
+
 Orchestrix uses large language models to understand unstructured project information and generate structured, evidence-backed project proposals.
 
 The system combines probabilistic AI interpretation with deterministic business logic, secure data retrieval and human approval.
