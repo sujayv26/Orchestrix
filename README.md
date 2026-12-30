@@ -8,7 +8,9 @@ AI interprets. Algorithms calculate. Humans decide. The backend enforces. The da
 
 ## Project status
 
-**Current stage** The owner accepted the offline MVP and [Phase 3.7 frontend](docs/PHASE_3_7_ACCEPTANCE.md). Milestones 4.1 and 4.2 are accepted for [offline GitHub import, synchronization and evidence](docs/GITHUB_IMPORT.md). Milestone 4.3 adds [project reports and grounded questions](docs/PROJECT_INTELLIGENCE.md) for owner review. The integration is disabled by default. Try the [synthetic walkthrough](docs/GITHUB_IMPORT.md#local-demo-with-no-github-account) without credentials. Live GitHub verification remains a release gate (BLK-002).
+**Phase 4 is complete within the approved offline scope.** Following the offline MVP and [Phase 3.7 frontend](docs/PHASE_3_7_ACCEPTANCE.md), the owner accepted [GitHub import, synchronization and evidence](docs/GITHUB_IMPORT.md) and [read-only reports and project Q&A](docs/PROJECT_INTELLIGENCE.md). The integration is disabled by default. Try the [synthetic walkthrough](docs/GITHUB_IMPORT.md#local-demo-with-no-github-account) without credentials.
+
+The [Phase 4 closure record](docs/PROGRESS_TRACKER.md#phase-4-closure) tracks the remaining release gates. Live GitHub verification (BLK-002), live LLM quality and cost evaluation, manual accessibility validation, production readiness and deployment remain open. Phase 5 has not started.
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 

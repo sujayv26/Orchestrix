@@ -273,7 +273,7 @@ Weeks 8–9.
 
 ### Priority
 
-Enhanced release. Defer this phase if the core MVP requires additional development.
+Optional extension. The owner accepted Milestones 4.1–4.3 within their implemented, offline-verified scope. See [Phase 4 closure](PROGRESS_TRACKER.md#phase-4-closure) for the verification results and outstanding release gates. Phase 5 requires separate authorization.
 
 ### Milestone 4.1 — GitHub integration and read-only issue import
 
