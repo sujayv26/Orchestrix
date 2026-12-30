@@ -8,6 +8,10 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 ### Added
 
+- Packaged the React workspace and FastAPI in one non-root container. Added a private CI candidate, vulnerability scans, an inventory and an isolated PostgreSQL restore drill.
+- Added authenticated service and workflow metrics, optional local Prometheus and Grafana, and a [synthetic portfolio setup](ops/README.md) with restricted viewer access.
+- Added a [Render Blueprint](render.yaml) for the approved demo target. Hosting and production sign-off remain pending.
+
 - Added [Phase 4.4 orchestration](docs/AGENT_ORCHESTRATION.md) with a single local LangGraph workflow, typed service calls and measured execution details in Planning and Intelligence.
 - Restricted planning recovery to the original actor and checked clarification versions and task candidates. Bounded retries, database waits and workflow duration. Added interruption and isolation tests.
 - Improved offline recognition of conversational tasks, blocked work and potentially conflicting recovery notes. All official changes still require the existing authorized review workflow.

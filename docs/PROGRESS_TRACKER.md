@@ -306,7 +306,7 @@ The locked Linux regression suite passed 240 tests with 95% application line cov
 
 The live Chromium walkthrough verified a mobile contributor preparing a draft, correcting an invalid edit and submitting it at plan version 7. The manager applied the proposal, advancing the version to 8 and recording one applied audit event. Brief edits stayed in the draft, and clarification reused its saved blocker report. Live Uvicorn liveness and readiness returned HTTP 200.
 
-The offline fixture recognizes explicit task lists and common blocker wording. Owner-approved [PR #11](https://github.com/sujayv26/Orchestrix/pull/11) passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50816840182) at `d8637c8`. Merge commit `a9b4a6e17c15e606851f65b809cc66d43c7a1acc` preserved all three feature commits. Local `main` was fast-forwarded to the verified remote commit, and [post-merge CI](https://github.com/sujayv26/Orchestrix/actions/runs/50972632709) passed. [Offline planning demo](../README.md#offline-planning-demo)
+The offline fixture recognizes explicit task lists and common blocker wording. Owner-approved [PR #11](https://github.com/sujayv26/Orchestrix/pull/11) passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50816840182) at `d8637c8`. Merge commit `a9b4a6e17c15e606851f65b809cc66d43c7a1acc` preserved all three feature commits. Local `main` was fast-forwarded to the verified remote commit, and [post-merge CI](https://github.com/sujayv26/Orchestrix/actions/runs/50972632709) passed. [Offline planning demo](DEVELOPMENT.md#offline-planning-demo)
 
 ### Milestone 3.3: Evidence management
 
@@ -320,7 +320,7 @@ The note API supports paste-only project notes, immutable versions, duplicate re
 
 The offline planner now supplies bounded evidence to the mock, resolves citations from authorized results and rechecks their lifecycle when saving a draft. The focused planning and approval suite passed 57 tests, including stale and archived sources, forged references, prompt injection in source text, and a source update during generation.
 
-The existing browser interface now supports adding, searching, inspecting, updating and archiving notes. In Chrome a contributor ingested and retrieved a note with exact offsets, submitted a mock draft citing version 1, and saved version 2. A manager's approval attempt left the official plan at version 1, marked the review stale and enabled a linked draft pinned to version 2. The complete local PostgreSQL suite passed 252 tests with 95% application line coverage. Ruff, strict mypy, locked dependencies, Alembic parity, JavaScript syntax and live liveness/readiness checks passed. [Keyword evidence demo](../README.md#keyword-evidence-demo)
+The existing browser interface now supports adding, searching, inspecting, updating and archiving notes. In Chrome a contributor ingested and retrieved a note with exact offsets, submitted a mock draft citing version 1, and saved version 2. A manager's approval attempt left the official plan at version 1, marked the review stale and enabled a linked draft pinned to version 2. The complete local PostgreSQL suite passed 252 tests with 95% application line coverage. Ruff, strict mypy, locked dependencies, Alembic parity, JavaScript syntax and live liveness/readiness checks passed. [Keyword evidence demo](DEVELOPMENT.md#keyword-evidence-demo)
 
 Owner-approved [PR #12](https://github.com/sujayv26/Orchestrix/pull/12) passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50976777818) at `9768769`. Merge commit `5a20075edc9031f6aa9c122de7edb216ce7c9807` preserved all four feature commits. Local `main` fast-forwarded to the verified merge and [post-merge CI](https://github.com/sujayv26/Orchestrix/actions/runs/50979611031) passed. Milestone 3.3 is complete.
 
@@ -338,7 +338,7 @@ Permission-filtered keyword retrieval remains the default for the API, evidence 
 
 The reproducible PostgreSQL benchmark covers 12 synthetic notes and 16 labelled queries. Keyword, semantic and hybrid Recall@5 were 0.7500, 0.8333 and 0.9167 overall and 0.25, 0.50 and 0.75 on paraphrases. All modes found all four exact queries at rank one and returned zero unauthorized results in the scoped tests. Semantic had the highest mean reciprocal rank at five. The comparison used a small synthetic English corpus and serial in-process requests. [Full method, results and limitations](RAG_DESIGN.md#reproducible-comparison)
 
-The pgvector and pinned real-model regression run passed 263 tests with 95% application line coverage. The standard locked install passed 259 tests with 93% line coverage and skipped the four optional profile cases. Ruff lint and formatting, strict mypy, locked dependency checks, JavaScript syntax, and both Alembic tracks passed. Live Chrome verified indexing version 1, retrieving a paraphrased query in semantic and hybrid modes, highlighting the original range, and creating a mock draft at plan version 1. [Browser demo](../README.md#optional-semantic-and-hybrid-evidence-demo)
+The pgvector and pinned real-model regression run passed 263 tests with 95% application line coverage. The standard locked install passed 259 tests with 93% line coverage and skipped the four optional profile cases. Ruff lint and formatting, strict mypy, locked dependency checks, JavaScript syntax, and both Alembic tracks passed. Live Chrome verified indexing version 1, retrieving a paraphrased query in semantic and hybrid modes, highlighting the original range, and creating a mock draft at plan version 1. [Browser demo](DEVELOPMENT.md#optional-semantic-and-hybrid-evidence-demo)
 
 Owner-approved [PR #13](https://github.com/sujayv26/Orchestrix/pull/13) passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/51041166234) at `371c6a4`. Merge commit `d9c9d32ec928d3117e7c5ae17e56b0587c0bcfb8` preserves all six feature commits. Local `main` fast-forwarded to the verified merge and [post-merge Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/51048961474) passed. Milestone 3.4 is complete.
 
@@ -625,6 +625,10 @@ The [local scenario](../ops/README.md#seed-and-review) used synthetic GitHub tra
 
 After one warmup per route, 20 loopback samples each gave median/p95 milliseconds of 29.4/34.8 for graph (two readers), 45.4/56.1 for keyword search and 67.3/96.7 for reports (one reader each). The first mixed run exhausted a temporary synthetic access-check window and correctly hid issue matches. The recorded rerun separated samples by a minute and verified report evidence. Offline evaluation passed 40 cases with zero recorded security failures, planning 10/11, clarification 4/4 and question intent, facts and grounding each 6/6.
 
+**5-D** · The portfolio README uses Royal Orbit branding, working local screenshots and six [technical diagrams](diagrams). The [engineering index](README.md) keeps historical evidence discoverable. The [developer guide](DEVELOPMENT.md) preserves setup, workflow and evaluation commands. GitHub returned the requested About description and 13 topics with private visibility and no homepage.
+
+**5-E in progress** · Application commit `b7d8083` is on the feature branch. The Render plan request returned HTTP 400. GitHub confirmed the same remote Blueprint blob as the local file. Connect repository-only Git deployment credentials before replanning. Neon access is pending. Keep all hosted checks and screenshots open. Do not retry the application GitHub token.
+
 ### Milestone 5.1: Containerization
 
 - [x] Finalize backend container configuration.
@@ -664,12 +668,12 @@ After one warmup per route, 20 loopback samples each gave median/p95 millisecond
 
 ### Milestone 5.5: Portfolio release
 
-- [ ] Finalize verified README setup instructions.
-- [ ] Add actual screenshots.
+- [x] Finalize verified README setup instructions.
+- [x] Add actual local screenshots. Hosted captures remain open.
 - [ ] Record reproducible project demonstration.
-- [ ] Document measured benchmark results.
-- [ ] Document known limitations.
-- [ ] Finalize changelog.
+- [x] Document measured benchmark results.
+- [x] Document known limitations.
+- [x] Update unreleased changelog.
 - [ ] Obtain release approval.
 - [ ] Create authorized release tag.
 

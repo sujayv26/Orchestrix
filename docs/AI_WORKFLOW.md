@@ -141,7 +141,7 @@ The optional OpenAI adapter uses the official asynchronous SDK and the Responses
 
 Each provider call has a timeout. The service limits retries for timeouts, rate limits and temporary unavailability. It counts each preflight or generation request toward the run's call allowance, reserves tokens before generation, and settles against reported usage when available. Unknown usage retains the reservation. This allowance is in memory for one service session, with no cross-worker aggregation. The configured provider is the only provider used in a run. [OpenAI input token count reference](https://developers.openai.com/api/reference/python/resources/responses/subresources/input_tokens/methods/count)
 
-The offline provider is the default. Milestone 3.1 uses a synthetic smoke command. Milestone 3.2 invokes the same provider contract with versioned project brief and blocker schemas through the offline planner. Live use requires approval of the provider, exact model, and budget, then explicit configuration and a live command. [Local and live check instructions](../README.md#model-provider-check)
+The offline provider is the default. Milestone 3.1 uses a synthetic smoke command. Milestone 3.2 invokes the same provider contract with versioned project brief and blocker schemas through the offline planner. Live use requires approval of the provider, exact model, and budget, then explicit configuration and a live command. [Local and live check instructions](DEVELOPMENT.md#model-provider-check)
 
 ## 6. Agent and service responsibilities
 

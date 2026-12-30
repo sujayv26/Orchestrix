@@ -198,6 +198,10 @@ Do not introduce a separate vector database unless measured requirements justify
 
 ## 10. Retrieval pipeline
 
+![Scoped retrieval and immutable citation checks](diagrams/evidence.svg)
+
+The following decision tree includes optional retrieval modes outside the portfolio profile.
+
 ```mermaid
 flowchart TD
     Request["Receive query or planner context request"] --> Auth{"Caller authenticated?"}
@@ -590,7 +594,7 @@ All modes returned zero unauthorized results in the benchmark. On the two irrele
 
 Indexing 12 single-chunk notes took 8.83 seconds including two cold runtime loads, with a 49.1 ms median indexing request. A separate CPU smoke run measured 3.54 seconds for the first embedding and 252 MiB peak process RSS. Model assets used 128 MiB on disk, the complete app virtual environment used 316 MiB, and the database image was approximately 623 MiB. The evaluation used the existing machine and had ₹0 in API fees.
 
-To rerun the real comparison, use the optional Linux container and create the `orchestrix_test` maintenance database on the disposable pgvector server as `orchestrix_semantic`. In the same Linux container shell as the app, reuse the configured database connection settings and pinned model directory. [Local setup](../README.md#optional-semantic-and-hybrid-evidence-demo)
+To rerun the real comparison, use the optional Linux container and create the `orchestrix_test` maintenance database on the disposable pgvector server as `orchestrix_semantic`. In the same Linux container shell as the app, reuse the configured database connection settings and pinned model directory. [Local setup](DEVELOPMENT.md#optional-semantic-and-hybrid-evidence-demo)
 
 ```sh
 export ORCHESTRIX_TEST_DATABASE_HOST="$ORCHESTRIX_DATABASE_HOST"
@@ -616,6 +620,6 @@ The following results use all three modes in the same local semantic profile wit
 
 All modes placed all six exact answers first. Keyword and hybrid each returned results for three of the six irrelevant queries. Semantic returned none. Current-version and exact offset checks passed for every returned citation, including warmup and repeated requests. The respective counts were 328/328, 156/156 and 344/344. The direct foreign endpoint was denied in every mode. No returned evidence came from a foreign workspace, another project or an archived note.
 
-The measured run indexed 21 version chunks in 5.63 seconds, with a 2.82-second first indexing request and a 35.0 ms median indexing request. The two model assets total 133,804,886 bytes. Peak RSS was 587.6 MiB for the entire Linux evaluation process, including the app and test harness. The setup shares a small English synthetic corpus, one CPU host and one serial request sequence. The measurements exclude browser traffic, network latency and concurrent load. Keyword remains the default and the optional modes retain their existing configuration. [Evaluation runner](../README.md#run-the-offline-ai-evaluation)
+The measured run indexed 21 version chunks in 5.63 seconds, with a 2.82-second first indexing request and a 35.0 ms median indexing request. The two model assets total 133,804,886 bytes. Peak RSS was 587.6 MiB for the entire Linux evaluation process, including the app and test harness. The setup shares a small English synthetic corpus, one CPU host and one serial request sequence. The measurements exclude browser traffic, network latency and concurrent load. Keyword remains the default and the optional modes retain their existing configuration. [Evaluation runner](DEVELOPMENT.md#run-the-offline-ai-evaluation)
 
 ---

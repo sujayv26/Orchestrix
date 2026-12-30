@@ -25,30 +25,7 @@ Use the [LangGraph Graph API](https://docs.langchain.com/oss/python/langgraph/gr
 
 FastAPI authenticates the session, enforces CSRF for writes and parses a typed request. [The adapter](../backend/app/api/workflows.py) supplies the actor, database session, access checks and one command through LangGraph runtime context. [The compiled graph](../backend/app/agents/workflow.py) has no global user state. Its typed state carries the route and, only on relevant paths, a prepared run, classified intent, structured output, safe failure or final result. Termination is complete, clarification or recovery.
 
-```mermaid
-flowchart TD
-    S[Authenticated request] --> D{Dispatch}
-    D -->|Report| R[Calculate authorized report]
-    D -->|Question| Q[Interpret bounded intent]
-    Q -->|Source-capable| E[Check evidence access]
-    E --> A[Answer from authorized snapshot]
-    Q -->|Activity, reviews or unclear| A
-    Q -->|Provider failure| F[Recovery]
-    D -->|Brief or blocker| P[Reserve or resume]
-    P -->|New attempt| G[Offline interpretation]
-    G --> V[Reauthorize and validate under lock]
-    P -->|Retrieval error| V
-    P -->|Existing receipt| O{Outcome}
-    V --> O
-    A --> O
-    O -->|Ambiguous| C[Clarify]
-    O -->|Failure| F
-    O -->|Success| T[Answer, analysis or draft]
-    R --> X[End]
-    C --> X
-    F --> X
-    T --> X
-```
+![Typed dispatch, planning, questions and deterministic reports](diagrams/workflow.svg)
 
 ### Tool registry
 

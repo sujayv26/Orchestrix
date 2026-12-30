@@ -22,46 +22,9 @@ This architecture reduces operational complexity while supporting future extract
 
 ## 3. High-level system diagram
 
-Solid arrows show the initial application. Dashed arrows show optional extensions. The services inside FastAPI are modules of one application.
+![Single-origin React and FastAPI architecture](diagrams/architecture.svg)
 
-```mermaid
-flowchart TB
-    Users[Users] --> UI[React frontend]
-    UI -->|REST over HTTPS| API
-    subgraph Backend["FastAPI modular monolith"]
-        API[FastAPI API boundary] --> Auth[Authentication and authorization]
-        Auth -->|Authorized operations| Projects[Project and task service]
-        Auth -->|Brief or blocker| Planner[AI planner]
-        Auth -->|Review| Proposals[Proposal service]
-        Auth -->|Manager decision| Approval[Approval service]
-        Projects --> Graph[Dependency graph service]
-        Graph --> Schedule[Scheduling service]
-        Planner --> Evidence[Evidence retrieval service]
-        Planner -->|Structured output| Validator[Proposal validator]
-        Validator -->|Check edges and impact| Graph
-        Validator -->|Validated proposal| Proposals
-        Approval -->|Revalidate under transaction| Checks[Approval validation]
-        Approval -->|Approved changes| Projects
-        Approval --> Audit[Audit service]
-        Projects --> Repo[Workspace-scoped repositories]
-        Evidence -->|Keyword search| Repo
-        Proposals --> Repo
-        Approval -->|Transaction| Repo
-        Audit --> Repo
-    end
-    Planner <-->|Permitted context and model output| LLM[External LLM provider]
-    Repo --> DB[(PostgreSQL)]
-    subgraph Extensions["Optional extensions"]
-        Worker[Background worker]
-        Integrations[External integrations]
-        Vector[pgvector extension]
-    end
-    Auth -.->|Authorized jobs| Worker
-    Worker -.->|Scoped ingestion| Integrations
-    Worker -.->|Recheck permissions| Auth
-    Evidence -.->|Semantic search via repositories| Repo
-    DB -.->|Optional extension| Vector
-```
+FastAPI serves compiled React assets and the versioned API from one process. The local portfolio uses a simulated issue transport, keyword retrieval and an offline model adapter. Read-only reports and questions use scoped database snapshots. The graph has no approval capability.
 
 ## 4. Presentation layer
 
@@ -261,6 +224,8 @@ Do not grant the model unrestricted database credentials or project modification
 
 ## 9. Dependency graph architecture
 
+![Five reachable tasks in the seeded checkout project](diagrams/impact.svg)
+
 Represent each project as a directed acyclic graph.
 
 - Nodes represent project tasks.
@@ -288,7 +253,7 @@ The slack helper uses explicit durations with matching units. It computes `max(0
 
 The `app.planning` module owns interpretation, context construction and durable request outcomes. `app.plans` supplies the consistent graph snapshot and deterministic impact engine. `app.proposals` evaluates operations and persists a validated draft inside the planner's final transaction. The React Planning workspace calls the API for generation and recovery.
 
-Milestone 3.5 adds an offline evaluation entry point under `backend/tests/evaluation/`. It loads versioned expected outcomes, exercises the same FastAPI routes and database fixtures as integration tests, records mock responses before application validation and summarizes the scenario observations in JSON. The evaluator is invoked locally or in CI. Optional retrieval measurements reuse the existing pgvector profile and pinned local model. [Evaluation setup](../README.md#run-the-offline-ai-evaluation)
+Milestone 3.5 adds an offline evaluation entry point under `backend/tests/evaluation/`. It loads versioned expected outcomes, exercises the same FastAPI routes and database fixtures as integration tests, records mock responses before application validation and summarizes the scenario observations in JSON. The evaluator is invoked locally or in CI. Optional retrieval measurements reuse the existing pgvector profile and pinned local model. [Evaluation setup](DEVELOPMENT.md#run-the-offline-ai-evaluation)
 
 The first short transaction authorizes the actor, reserves the key, saves the original document version and reads a bounded snapshot. After commit, the planner invokes the provider using detached typed data. A second transaction reauthorizes the actor, checks project and evidence versions, validates operations and saves the outcome with the draft. Both transactions acquire workspace and project locks in the existing order. Provider execution runs outside those transactions. An abandoned reservation expires after two minutes, rejects late publication and permits an explicit retry with a fresh key.
 
@@ -346,6 +311,8 @@ When authentication is delayed:
 Do not automatically change official deadlines merely because a task is reachable in the dependency graph.
 
 ## 12. Proposal lifecycle
+
+![Manager approval and atomic plan update](diagrams/approval.svg)
 
 ```mermaid
 stateDiagram-v2
@@ -439,44 +406,9 @@ The evidence layer uses a request-local repository access check and a correlated
 - Optional external LLM connection.
 - Dedicated test database.
 
-### Staging and production-style demo
+### Isolated portfolio target
 
-- HTTPS entry point.
-- Built frontend.
-- Containerized FastAPI application.
-- Private PostgreSQL database connectivity.
-- Runtime-injected secrets.
-- Health and readiness checks.
-- Structured logs.
-- Optional background worker.
-
-```mermaid
-flowchart TB
-    subgraph Local["Local development"]
-        Dev[Developer browser] --> Web[Frontend development server]
-        Web -->|API proxy| App[Local FastAPI backend]
-        App --> LocalDB[(PostgreSQL container)]
-        Tests[Test runner] --> TestApp[Isolated FastAPI test instance]
-        TestApp --> TestDB[(Dedicated test database)]
-    end
-    subgraph Stage["Staging and production-style demo"]
-        Browser[User browser] -->|HTTPS| Entry[HTTPS entry point]
-        Entry -->|Static assets| Front[Built frontend]
-        Entry -->|REST requests| Server[FastAPI container]
-        Secrets[Runtime secrets] --> Server
-        Server -->|Private connection| PrivateDB[(PostgreSQL)]
-        Health[Health and readiness probes] --> Server
-        Server --> Logs[Structured logs]
-        Server -.->|Optional jobs| Jobs[Optional background worker]
-        Secrets -.-> Jobs
-        Jobs -.->|Scoped private access| PrivateDB
-        Jobs -.-> Logs
-    end
-    App -.->|Optional HTTPS| Provider[External LLM provider]
-    Server -->|HTTPS| Provider
-```
-
-The hosting provider remains an open decision.
+See the [deployment path](DEPLOYMENT.md#13-proposed-hosted-architecture). The browser uses one HTTPS origin. Neon is a separate provider reached over verified TLS, without a shared private network. The local environment uses disposable PostgreSQL. Neither environment needs a queue, external tracing or a live model.
 
 ## 16. Failure handling
 

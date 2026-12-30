@@ -49,7 +49,7 @@ At phone width, inspect the selected task above the graph. Use the list for a li
 
 ## Local launch and portfolio demo
 
-Use an isolated development database. Follow [Getting started](../README.md#getting-started) for Docker, Python 3.11, uv, local secrets and the [Windows container alternative](../README.md#linux-container-on-windows). Include the Vite origin in [trusted origins](../README.md#react-intelligence-workspace). Keep the mock provider, live calls disabled and keyword retrieval. From the repository root in PowerShell, after configuring the ignored `backend/.env`, run the following.
+Use an isolated development database. Follow [Getting started](DEVELOPMENT.md#getting-started) for Docker, Python 3.11, uv, local secrets and the [Windows container alternative](DEVELOPMENT.md#linux-container-on-windows). Include the Vite origin in [trusted origins](DEVELOPMENT.md#react-intelligence-workspace). Keep the mock provider, live calls disabled and keyword retrieval. From the repository root in PowerShell, after configuring the ignored `backend/.env`, run the following.
 
 ```powershell
 docker compose --env-file backend/.env up --wait postgres
