@@ -16,7 +16,7 @@ The [Phase 4.4 closure record](docs/PROGRESS_TRACKER.md#phase-44-closure) docume
 
 The backend implements application liveness, PostgreSQL readiness, local OpenAPI, local authentication, workspace administration, versioned task and dependency management, deterministic impact analysis, and structured proposal review. Managers can approve and apply changes, reject a proposal, or request a linked revision.
 
-The [React workspace](#react-intelligence-workspace) is the only browser interface. The [review demo](#browser-review-demo) follows a blocker report through evidence inspection, a human decision and the project audit trail.
+The [React workspace](#react-intelligence-workspace) is the only browser interface. [Frontend consolidation](docs/PROGRESS_TRACKER.md#frontend-consolidation) retired Classic Review and preserved [redirects for old bookmarks](docs/API_CONTRACT.md#browser-bookmarks). The [review demo](#browser-review-demo) follows a blocker report through evidence inspection, a human decision and the project audit trail.
 
 The [LLM provider foundation](#model-provider-check) includes a deterministic offline mock and an optional OpenAI Responses adapter. The synthetic provider check exercises versioned prompts, structured output validation, and bounded usage independently of the manual review workflow.
 

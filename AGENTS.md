@@ -124,7 +124,7 @@ Live GitHub verification remains an open release gate. Repository metadata reque
 
 The [Phase 4.4 closure record](docs/PROGRESS_TRACKER.md#phase-44-closure) lists remaining task ambiguity and evidence relevance gaps. Live LLM quality and cost evaluation, manual accessibility verification, production load testing, recovery validation and deployment readiness remain open. Live LLM execution and deployment require separate approval.
 
-React is the only Orchestrix application interface. Maintain [old browser bookmarks](docs/API_CONTRACT.md#browser-bookmarks) as redirects only. Keep sign-in, project data and review actions on the authenticated APIs. The [frontend consolidation](docs/PROGRESS_TRACKER.md#frontend-consolidation) is separate from Phase 5.
+The owner accepted [frontend consolidation](docs/PROGRESS_TRACKER.md#frontend-consolidation) in PR #26, merged at `ceecaf8`. React is the only Orchestrix application interface. Maintain [old browser bookmarks](docs/API_CONTRACT.md#browser-bookmarks) as redirects only. Keep sign-in, project data and review actions on the existing APIs. All release gates remain in force.
 
 ## 8. Development phase control
 

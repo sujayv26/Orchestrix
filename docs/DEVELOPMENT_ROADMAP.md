@@ -321,6 +321,10 @@ The owner accepted this extension within its implemented, offline-verified scope
 
 Task ambiguity and evidence relevance remain known limitations. BLK-002, live LLM quality and cost evaluation, manual accessibility verification, production load testing, recovery validation and deployment readiness remain open. Phase 5 requires separate owner authorization.
 
+### Frontend consolidation (closed)
+
+Following Phase 4.4, the owner accepted [PR #26](https://github.com/sujayv26/Orchestrix/pull/26). React now handles the full review workflow. Classic Review bookmarks redirect to React, and the existing FastAPI services continue to enforce permissions and manager approval. See the [parity and verification record](PROGRESS_TRACKER.md#frontend-consolidation). The release gates above remain open.
+
 ## 7. Phase 5 — DevOps, testing and deployment
 
 ### Timeline
