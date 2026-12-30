@@ -1,3 +1,5 @@
+import { execution, type Execution } from "./workflow";
+
 const apiPrefix = "/api/v1";
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -40,6 +42,7 @@ export class ApiError extends Error {
     readonly status?: number,
     readonly code?: string,
     readonly details?: Record<string, unknown>,
+    readonly workflow?: Execution,
   ) {
     super(kind === "http" ? "The API rejected the request." : "The API request did not complete.");
     this.name = "ApiError";
@@ -164,6 +167,7 @@ async function read<T>(
       details && typeof details === "object" && !Array.isArray(details)
         ? (details as Record<string, unknown>)
         : undefined,
+      execution(response.headers),
     );
   }
   if (response.status === 204) return decode(undefined, response.headers);
@@ -266,6 +270,8 @@ export function actionError(error: unknown) {
       INVALID_AI_OUTPUT: "The generated output did not pass validation.",
       PLANNING_CONTEXT_TOO_LARGE: "The project context exceeds the planner’s limit.",
       PLANNING_ALREADY_COMPLETED: "This saved input already has a completed planning result.",
+      PLANNING_RETRY_LIMIT:
+        "This input reached its retry limit. Review the original and start a new request or draft manually.",
       PLANNING_EVIDENCE_CHANGED:
         "Evidence changed during planning. Review your evidence selection before retrying.",
       INVALID_SOURCE_REFERENCE: "A selected source is no longer available to this project.",

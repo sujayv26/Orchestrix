@@ -8,6 +8,7 @@
 | Task and project work | Role-aware overview, server-filtered task table, and task sheet. Official edits carry the committed version precondition. Project lifecycle operations are available through the API. |
 | Dependency exploration | Lazy React Flow canvas, task selection, relationship list and ordered impact paths. The deterministic API owns paths and risk. |
 | Intelligence | Lazy project report, question form, labelled dependency paths and accessible citation drawer. Reuses exact evidence inspection, task routes and focused graph navigation. |
+| ExecutionTimeline | Shared by Planning and Intelligence. Validates request-local telemetry in `lib/workflow.ts`. Native disclosures show measured tool activity. Source links stay with the authorized result. |
 | GitHub workspace | Grant-aware connection actions, import and sync receipts, retries, state filter and version history drawer. |
 | Planning and evidence | Source filters, note and GitHub provenance, immutable version viewer, exact excerpt highlights, draft citations, validation states and saved-input retry. |
 | Proposal review | Server-filtered lifecycle queue, search over loaded pages, frozen operation diff, pinned evidence drawer and an explicit manager decision dialog with server-backed receipts. |

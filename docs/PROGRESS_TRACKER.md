@@ -554,6 +554,9 @@ Post-merge verification on `main` at `162f817` passed both workflows.
 - A pushed as `22f5828`. B — Pinned LangGraph 1.3.6. The typed graph runs the existing planning, blocker, question and report endpoints, measures authorized tools, and uses owner-bound planning attempts with version checks and a retry cap. Added held-out PostgreSQL cases and conservative mock interpretation. No schema migration.
 - B validation — Locked sync and package consistency, Alembic upgrade and parity, Ruff, strict mypy (156 files) and 50 focused tests passed. Reproduced the unchanged baseline before modifying interpretation (40 core cases, 8/11 planning matches, zero security failures). C and D remain pending. No release gates have changed.
 
+- B pushed as `e028ed1`. Full local suite passed 330 tests with five optional skips and 93% coverage. Core evaluation passed 40 cases with 10/11 planning matches and zero security failures.
+- C — Planning and Intelligence now display the request-local execution timeline, measured durations, keyboard disclosures and recovery actions. Added header validation, fallback without telemetry and browser comparisons against actual events. ESLint, TypeScript, Prettier with automatic Windows line endings, 47 Vitest tests and production build passed. Chromium passed planning, recovery and Intelligence checks, including axe scans in both themes. [Resumed blocker](agents/resume.png) · [Desktop](agents/desktop-paper.png) · [Tablet](agents/tablet-graphite.png) · [Mobile](agents/mobile-paper.png). D and full hosted verification pending.
+
 ## 10. Phase 5 — DevOps and release
 
 ### Milestone 5.1: Containerization

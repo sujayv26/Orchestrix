@@ -78,6 +78,9 @@ test("generates a grounded brief, validates a draft, and clarifies an ambiguous 
   await page.getByRole("checkbox", { name: /Gateway validation checklist/ }).check();
   await page.getByRole("button", { name: "Generate draft" }).click();
   await expect(page.getByRole("heading", { name: "Proposed changes" })).toBeVisible();
+  await expect(page.getByRole("list", { name: "Project brief execution" })).toContainText(
+    "Result checked",
+  );
   await expect(page.getByLabel("Saved original text")).toHaveText(input);
   await expect(page.getByRole("link", { name: /Gateway validation checklist.*v1/ })).toBeVisible();
   await expect(page.getByText("Release sign-off", { exact: true })).toBeVisible();
@@ -143,11 +146,17 @@ test("generates a grounded brief, validates a draft, and clarifies an ambiguous 
   await page.getByLabel("Reported delay (optional)").fill("2");
   await page.getByRole("combobox", { name: "Delay unit" }).selectOption("working_days");
   await page.getByRole("button", { name: "Analyze blocker" }).click();
+  const execution = page.getByRole("list", { name: "Blocker analysis execution" });
+  await expect(execution).toContainText("Clarification required");
   const candidates = page.getByRole("combobox", { name: "Select the affected task" });
   await expect(candidates.getByRole("option")).toHaveCount(3);
   await candidates.selectOption(ids[0]!);
   await page.getByRole("button", { name: "Retry saved input" }).click();
   await expect(page.getByRole("heading", { name: "Blocker analysis" })).toBeVisible();
+  await expect(execution).toContainText("Saved input resumed");
+  await expect(execution).not.toContainText("Clarification required");
+  await execution.locator("summary").filter({ hasText: "Dependency analysis" }).click();
+  await expect(execution.getByText("Reachable tasks · 2")).toBeVisible();
   await expect(page.getByText("Reported delay · 2 working days")).toBeVisible();
   await expect(page.getByRole("link", { name: "Inspect full dependency paths" })).toHaveAttribute(
     "href",

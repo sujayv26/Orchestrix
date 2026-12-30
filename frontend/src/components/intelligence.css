@@ -40,6 +40,22 @@
 }
 .intel-ask {
   border-top: 3px solid var(--primary);
+  container-type: inline-size;
+}
+.intel-result {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.intel-result:has(> [aria-live]:only-child:empty) {
+  display: none;
+}
+@container (min-width: 810px) {
+  .intel-result:has(.execution) {
+    grid-template-columns: minmax(0, 1.35fr) minmax(350px, 1fr);
+    gap: 28px;
+  }
 }
 .intel-ask [aria-live]:empty {
   display: none;
