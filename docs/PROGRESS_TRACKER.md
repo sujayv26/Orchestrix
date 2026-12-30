@@ -6,7 +6,7 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - Current phase: Phase 4 — integrations and reporting.
-- Current milestone: None active. Milestone 4.3 awaits separate owner authorization.
+- Current milestone: 4.3 — read-only reporting and Q&A on `feat/project-intelligence` from `7212633`.
 - Latest completed milestone: 4.2 — synchronization and permission-aware retrieval, owner-accepted for its implemented and offline-verified scope.
 - Application implementation: Phases 1 and 2 and the approved offline scope of Phase 3 are complete. Live-provider evaluation and production readiness remain open.
 - Git initialization: Initialized locally on main.
@@ -509,14 +509,26 @@ Checkpoint B pushed as `9aa62e4`. Both backend and frontend CI passed for A and 
 - [x] Post-merge verification at `57a1a3d`. [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52535237232) passed 313 tests with five skips and 93% coverage. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52535237212) passed 43 Vitest tests and 57 Playwright cases across Chromium, Firefox and WebKit.
 - [ ] Verify live import and synchronization before release under BLK-002. No credential retry was performed for 4.2.
 
-### Milestone 4.3: Evidence-grounded reporting and project Q&A (deferred)
+### Milestone 4.3: Evidence-grounded reporting and project Q&A
 
-- [ ] Implement project summaries.
-- [ ] Implement evidence-backed reports.
-- [ ] Verify reporting permissions.
-- [ ] Evaluate report grounding.
+**REVIEW REQUIRED.** Checkpoint A adds a repeatable-read report using the existing graph, scoped evidence, issue freshness, role-filtered review counts and seven-day manager activity. Shared downstream tasks count once. No migration. Linux Ruff, formatting, strict mypy, Alembic upgrade and parity and nine focused PostgreSQL and graph tests passed.
 
-- [ ] Verify cited project answers and missing evidence handling.
+- [x] Implement project summaries.
+- [x] Implement evidence-backed reports.
+- [x] Verify reporting permissions.
+- [x] Evaluate report grounding.
+
+- [x] Verify cited project answers and missing evidence handling.
+
+Checkpoint A pushed as `0d84f28`. Checkpoint B uses a typed offline mock to interpret a bounded question. The backend resolves exact active task names, computes graph facts and checks version identity, provenance and exact source ranges. A test caught a greedy task match in “Why is Checkout potentially affected?” and passed after correction. Ruff and strict mypy passed. The 16 intelligence and GitHub tests passed, then all five intelligence tests passed again after separating shared snapshot loading. Cases include fabricated quotes, revocation, CSRF, provider failures and the unchanged four-task acceptance plan.
+
+Checkpoint B pushed as `d72c4b1`. Checkpoint C adds the Intelligence route, weekly report, question form, task and graph links and an accessible version drawer. Local ESLint, Prettier, TypeScript, 45 Vitest tests and the production build passed. The build retained the existing React compiler directive warning. The focused journey passed on Chromium and Firefox. Chromium also passed the synthetic GitHub scenario through the real API, with automated accessibility checks and captures at 1440, 820 and 390 pixels in both themes. No live credentials were used.
+
+Checkpoint C pushed as `8dbb659`. Checkpoint D extends the core evaluation with six labelled question cases, a branching graph and an edit committed between version and graph reads. All 40 core cases passed. Question intent, factual checks and grounding each passed 6/6 on synthetic inputs. Two questions required no citations. Existing planning labels matched 8/11, with zero recorded security failures. No release threshold is inferred.
+
+Linux Ruff, format, strict mypy (151 files), Alembic upgrade and parity passed. The disposable PostgreSQL suite passed 326 tests with five optional skips and 93% coverage. The lockfile check passed offline. The evaluation emitted the existing AnyIO assertion-rewrite warning. BLK-002 remains open.
+
+Checkpoint D pushed as `b86d0ae`. The [review guide and screenshots](PROJECT_INTELLIGENCE.md) describe the synthetic GitHub journey. The report and Q&A APIs are read-only, with no schema or dependency changes. The feature branch is awaiting owner review. Verify GitHub Actions on the submitted PR head rather than inferring results from a checkpoint.
 
 This phase is optional. Phase 5 can proceed from a validated core MVP in Phase 3 when its release gates pass.
 
@@ -779,7 +791,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Await separate owner authorization for Milestone 4.3. Keep BLK-002 open as a release gate. Do not retry live credentials, execute paid AI calls or deploy without separate approval.
+Review Milestone 4.3 on `feat/project-intelligence` against `main`. Confirm the PR head and applicable checks on recovery. Keep BLK-002 open. Do not merge, run paid AI calls, retry live credentials, deploy or start Phase 5 without separate authorization.
 
 ## 20. Completion and authorization rules
 

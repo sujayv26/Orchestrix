@@ -28,6 +28,14 @@ Test mixed and filtered search with another project, missing grants, disconnect 
 
 The [synthetic walkthrough](GITHUB_IMPORT.md#local-demo-with-no-github-account) connects the browser to the test factory. Hosted Playwright uses intercepted GitHub integration responses for deterministic timeout, retry and history checks. It exercises real Orchestrix sessions. Neither path validates live provider access (BLK-002).
 
+### Project Intelligence verification (4.3)
+
+Use the [synthetic acceptance walkthrough](PROJECT_INTELLIGENCE.md#try-it-locally). From `backend` in the existing disposable testing profile, run `uv run --locked python -m pytest --require-postgres tests/integration/test_intelligence.py tests/integration/test_intelligence_evaluation.py` and `uv run --locked python -m tests.evaluation.runner --profile core`. Never point the test suite at a shared database.
+
+The core runner keeps the previous 32 scenarios and adds eight in `intelligence-v1`. Two check branching reachability and a real concurrent commit between the project version and graph reads. Six labelled questions separately score the typed mock intent, expected outcome with version and applicable graph facts, and expected evidence types with exact version slices. Grounding includes two correct abstentions with no citations. Read the three denominators in `summary.intelligence` separately from planning quality and security failures. These small synthetic fixtures do not establish general language accuracy or a release threshold.
+
+The API tests additionally exercise access loss, foreign scopes, viewer restrictions, forged excerpts, hostile source text, CSRF and provider errors. The production Playwright journey in `frontend/e2e/intelligence.pw.ts` uses real API requests and a synthetic note on CI. It checks report retry, paths, missing support, focused graph navigation and an unchanged official graph. Chromium runs automated accessibility checks and both themes at desktop, tablet and mobile widths. The separate local test-factory walkthrough exercises synthetic GitHub issue #42.
+
 ## 2. Testing principles
 
 - Write tests alongside implementation.

@@ -411,6 +411,14 @@ Enforce security at every boundary:
 
 Prevent information leakage through AI context, API responses, logs, caching and external integrations.
 
+### Read-only project intelligence (4.3)
+
+The project routes in `app/api/intelligence_routes.py` use the shared session, CSRF and GitHub authorization dependencies. For questions the service first checks project membership, releases the transaction and passes only the bounded question to the offline intent adapter. It then rechecks the session, verifies applicable repository access outside the snapshot and reads current state. No external calls run inside the reporting transaction.
+
+`app/intelligence/service.py` opens a repeatable-read snapshot before resolving the project and role. The existing active graph, counts, latest saved issues, source versions, visible review queue and permitted audit aggregates share that snapshot. Multi-source breadth-first traversal starts from every blocked task and visits each other reachable task once. Sorted UUIDs break equal-distance ties. Counts cover the full bounded graph even when the response shows only a preview.
+
+The plan version identifies the official graph. The snapshot time and source versions matter separately because evidence and proposal activity can change without a plan edit. Reports and answers are generated on demand. They create no database rows, jobs, exports, proposals or approval decisions.
+
 ### Manual GitHub import and synchronization (4.1–4.2)
 
 The project GitHub route calls `app/api/github_routes.py`. The service in `app/github` resolves a project-specific operator grant and current membership, then releases the database session's transaction before bounded REST reads. The provider accepts a typed grant rather than a caller-selected URL. After I/O the service revalidates the session and scope. Import writes use the workspace and project locks and persist the snapshot, receipt and audit together. Issue inspection rechecks provider access. Sync uses the same boundary. It reads all issue states in ascending update order, then checks the last committed run under lock before saving the new cursor, receipt, version history and current projection together.

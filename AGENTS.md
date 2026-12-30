@@ -114,7 +114,7 @@ Identify conflicts, explain their consequences and request clarification when im
 
 ## 7. Current development restriction
 
-The owner accepted the approved offline scope through Phase 3.7 and the implemented, offline-verified scope of Milestones 4.1 and 4.2. PR #18 merged read-only GitHub import. PR #20 merged manual synchronization and permission-aware evidence at `57a1a3d`. Milestone 4.3 is deferred pending separate owner authorization.
+The owner accepted the approved offline scope through Phase 3.7 and the implemented, offline-verified scope of Milestones 4.1 and 4.2. PR #18 merged read-only GitHub import. PR #20 merged manual synchronization and permission-aware evidence at `57a1a3d`. The owner authorized Milestone 4.3 on `feat/project-intelligence` for read-only project reports and evidence-grounded questions. Use deterministic facts and the offline mock only. Stop at owner review before merge or Phase 5.
 
 Keep keyword retrieval and the mock planner as defaults. Use mocked GitHub transport and disposable PostgreSQL for verification. Synchronization may append immutable evidence and update imported issue projections. It must never write to GitHub or change official plans. Recheck access before retrieval, citation inspection and approval.
 

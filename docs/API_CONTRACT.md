@@ -554,12 +554,21 @@ Equivalent retries by the same authorized reviewer return the original decision 
 | GET | /projects/{project_id}/risk | Dependency and risk overview | MVP |
 | GET | /projects/{project_id}/audit | Authorized audit history | MVP |
 | POST | /projects/{project_id}/questions | Evidence-backed project Q&A | Enhanced |
-| POST | /projects/{project_id}/reports | Generate project report | Enhanced |
-| GET | /projects/{project_id}/reports | Retrieve reports | Enhanced |
+| POST | /projects/{project_id}/reports | Generate the current report on demand | Enhanced |
+| GET | /projects/{project_id}/reports | Read the current report | Enhanced |
 
 The aggregate `GET /projects/{project_id}/risk` entry is planned and currently has no registered route. The frontend shell does not call it. Use the existing `GET /projects/{project_id}/tasks/{task_id}/impact` for task-scoped impact when that workflow is authorized.
 
-Reports and AI answers must use appropriately authorized information.
+### Read-only project intelligence (4.3)
+
+Use the standard `/api/v1` prefix, authenticated session, active project and current membership. Both POST routes require the normal CSRF token and allowed browser origin. Successful responses return 200 with a single `data` object and `Cache-Control: no-store`. Each includes `project_id`, `project_version`, `as_of`, `schedule: "not_assessed"`, `impacts`, `activity` and `evidence`. There is no persistence or history of these responses.
+
+- **Reports** take no parameters or request body. Both methods return the same shape. `statuses` maps `todo`, `in_progress`, `blocked`, `completed` and `cancelled` to non-archived task counts. `blockers` lists up to 20 blocked tasks. `downstream_count` excludes blocker roots. `potential_count` counts reachable to-do and in-progress tasks. `in_review` counts visible proposals in review at this version, or null for viewers. `notes` counts active manual notes. `issues` is null without a current permit, otherwise it contains `open`, `closed`, nullable `synced_at` and `has_more` for the last sync.
+- **Questions** accept only `{"question":"What happens if Authentication remains blocked?"}` with a nonblank string of 1–256 code points. The answer echoes the question and returns `interpretation: "offline_mock"`, `kind` (blocked, impact, why, github, evidence, reviews, changes or unclear), `outcome` (answered, clarify, insufficient or restricted), `explanation`, `tasks` and nullable `downstream_count`. Review or audit questions outside the role return restricted without values. Unsupported or ambiguous inputs request clarification.
+- **Details** use task IDs, titles and statuses. Each impact has a task, a path of ID/title pairs and a risk of `potential` or `structural_only`. Up to 20 paths and 2,000 total path entries are shown. Use the task impact endpoint for more detail. Up to five evidence matches follow the existing search contract, including immutable version IDs, exact excerpt ranges and authorized GitHub metadata. Reopen with the exact document version endpoint.
+- **Activity** is null outside manager reports and manager change answers. Otherwise it groups allowed audit actions by `action` with `count` and `latest` over the seven days ending at `as_of`. Reports include `week_start`. No event payload, reviewer text or actor detail is returned.
+
+Standard errors include 401 for session expiry, 403 for CSRF, 404 for hidden or archived projects, 409 for invalid or oversized graphs, 413 for oversized requests and 422 for invalid questions. Offline interpretation can return 502 `INVALID_QUESTION_INTERPRETATION`, 503 `QUESTION_UNAVAILABLE` or 504 `QUESTION_TIMEOUT`. Retry by resubmitting. Missing GitHub access removes issue evidence and counts. It does not prevent an authorized graph answer.
 
 Project audit history is manager-only and remains available for archived projects. `GET /api/v1/projects/{project_id}/audit` includes manual project and task changes, membership-driven task unassignment, dependency changes, and proposal lifecycle events. Dependency events identify the edge and include its endpoints and creation timestamp in the applicable before or after state. Proposal events expose lifecycle state, base version, predecessor and issue count where applicable. The official project version remains the same before and after proposal-only events. Filter by `action`, `actor_id`, `from` and `to` with bounded cursor pagination. The API returns actor, workspace and project IDs, safe before-and-after values, both project versions, timestamp and correlation identifier.
 

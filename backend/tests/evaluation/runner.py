@@ -18,6 +18,7 @@ from tests.evaluation.metrics import elapsed_ms, latency, rate
 
 PLANNING_TEST = "tests/integration/test_ai_evaluation.py"
 RETRIEVAL_TEST = "tests/integration/test_retrieval_evaluation.py::test_extended_retrieval"
+INTELLIGENCE_TEST = "tests/integration/test_intelligence_evaluation.py"
 Profile = Literal["core", "semantic"]
 
 
@@ -69,6 +70,13 @@ class EvaluationReport:
                     "Both paths submit one correct change with scoped evidence "
                     "and require one manager decision."
                 ),
+            }
+        elif node.startswith(INTELLIGENCE_TEST + "::"):
+            identity = f"intelligence-v1:{node.split('::')[-1]}:{variant}"
+            details = {
+                "category": "intelligence",
+                "requirements": ["FR-07", "FR-08", "FR-09", "FR-10", "FR-11"],
+                "expected_behavior": "Answer from one authorized snapshot and preserve exact pins.",
             }
         elif node == RETRIEVAL_TEST:
             identity = f"retrieval-v2:{variant}"
@@ -141,6 +149,7 @@ class EvaluationReport:
             "summary": {
                 "case_outcomes": by_category,
                 "planning_quality": summarize_planning(planning),
+                "intelligence": summarize_questions(cases),
                 "security_failures": [
                     entry["id"]
                     for entry in cases
@@ -150,6 +159,18 @@ class EvaluationReport:
                 "skipped": [entry["id"] for entry in cases if entry["status"] == "skipped"],
             },
         }
+
+
+def summarize_questions(cases: list[dict[str, Any]]) -> dict[str, Any]:
+    scores = [case["question_scores"] for case in cases if "question_scores" in case]
+    return {
+        "fixture": "intelligence-v1",
+        "model": "question-mock-v1",
+        **{
+            metric: rate(sum(score[metric] for score in scores), len(scores))
+            for metric in ("intent", "facts", "grounding")
+        },
+    }
 
 
 def summarize_planning(planning: Sequence[dict[str, Any]]) -> dict[str, Any]:
@@ -239,6 +260,7 @@ def main(argv: Sequence[str] | None = None) -> int:
                 "-p",
                 "no:cacheprovider",
                 PLANNING_TEST,
+                INTELLIGENCE_TEST,
                 f"{RETRIEVAL_TEST}[{variant}]",
                 *report.regressions,
             ],
@@ -255,6 +277,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     matches = summary["planning_quality"]["all_labels_match"]
     print(f"Mock planning label matches: {matches['passed']}/{matches['evaluated']}")
     print(f"Security failures: {len(summary['security_failures'])}")
+    print("Offline question checks:", summary["intelligence"])
     return exit_code
 
 

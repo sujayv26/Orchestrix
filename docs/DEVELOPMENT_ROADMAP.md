@@ -292,11 +292,10 @@ Enhanced release. Defer this phase if the core MVP requires additional developme
 ### Milestone 4.3 — Evidence-grounded reporting and project Q&A
 
 - Generate evidence-backed project summaries.
-- Generate weekly project reports.
-- Summarize approved changes and current risks.
-- Respect workspace permissions.
-
-- Answer project questions with authorized evidence and explicit gaps.
+- Generate a current report on demand with a rolling seven-day activity summary for managers.
+- Summarize applied proposals and official edits by event type. Explain potential dependency impact using current blocker paths.
+- Respect workspace roles and current source grants.
+- Answer project questions with authorized evidence and explicit gaps. [Offline review scenario](PROJECT_INTELLIGENCE.md)
 
 ### Acceptance criteria
 

@@ -2,6 +2,7 @@ export const legacyLogin = "/app/login";
 
 export const sections = [
   { id: "overview", label: "Overview" },
+  { id: "intelligence", label: "Intelligence" },
   { id: "tasks", label: "Tasks" },
   { id: "dependencies", label: "Dependencies" },
   { id: "evidence", label: "Evidence" },

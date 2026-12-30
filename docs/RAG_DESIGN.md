@@ -78,6 +78,12 @@ Search considers each issue's latest saved version. The query checks project, cu
 
 Explicit source filters use keyword search. In mixed hybrid search GitHub contributes through keyword candidates. Optional semantic indexing remains scoped to notes. When GitHub is inaccessible, mixed retrieval can still return eligible project notes.
 
+### Reporting and question citations (4.3)
+
+The read-only service searches authorized current notes and issues using the default keyword path. It uses up to 20 task titles, the existing 16-term cap and ten ranked candidates. It returns up to five exact excerpts containing a matching title. This conservative filter may miss paraphrases, truncated text or matches outside the preview. A match is a lead for review, not proof of causality. General issue-support questions use current blockers, without conversation history.
+
+Before returning each match, the service verifies the scoped current version, document identity, type, GitHub provenance and original code-point slice. Inspection uses the existing immutable version endpoint with a new access check. Restricted content never enters the mock. Planning and search retain their optional profiles. Intelligence adds no vectors or issue embeddings.
+
 ### Future sources
 
 - Meeting transcripts.
