@@ -14,6 +14,7 @@ from sqlalchemy.orm import Session
 from app.agents.events import Execution, Route, capture, measure
 from app.agents.limits import call, transaction_limits
 from app.api.errors import APIError
+from app.core.metrics import provider_failure
 from app.evidence.embeddings import Embeddings
 from app.evidence.schemas import EvidenceMode
 from app.intelligence import provider
@@ -151,6 +152,7 @@ async def interpret(state: State, runtime: Runtime[Tools]) -> State:
                     command.question.question, tools.actor.correlation_id
                 )
         except TimeoutError:
+            provider_failure("question")
             event.status = "failed"
             return {"failure": APIError(504, "QUESTION_TIMEOUT")}
         except APIError as error:

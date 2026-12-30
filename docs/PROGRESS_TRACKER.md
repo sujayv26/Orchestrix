@@ -617,6 +617,8 @@ Owner authorized the isolated zero-cost portfolio demo from `bd65154`. Keep prod
 
 **5-A** · Docker builds locked React and Python stages into a non-root image. Disposable Compose passed migrations, schema check and origin smoke. Ruff, mypy and two focused routing and migration contention tests passed. Trivy reported no critical or fixable high findings after switching to Debian 13 and removing installers. 53 unfixed high package findings remain for review. Both lockfiles passed high/critical scans. The private candidate workflow awaits PR verification.
 
+**5-B** · [Local monitoring](../ops/README.md) adds private HTTP, database, workflow, tool and provider metrics, production headers and a five-connection application pool. Ruff and mypy passed, nine focused tests passed, promtool validated four rules, an authenticated scrape returned up=1 and Grafana served the provisioned dashboard. Recovery and timing measurements follow with the isolated synthetic project. The 5-A checkpoint was pushed as `4cc07ba`.
+
 ### Milestone 5.1: Containerization
 
 - [x] Finalize backend container configuration.

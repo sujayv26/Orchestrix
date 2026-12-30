@@ -54,6 +54,8 @@ class Database:
             url,
             connect_args=connect_args,
             pool_pre_ping=True,
+            pool_size=4,
+            max_overflow=1,
             pool_timeout=3,
             hide_parameters=True,
         )

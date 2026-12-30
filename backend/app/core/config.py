@@ -54,6 +54,7 @@ class Settings(BaseSettings):
     database_name: PostgresIdentifier = "orchestrix_dev"
     database_user: PostgresIdentifier = "orchestrix_dev"
     database_password: SecretStr | None = None
+    metrics_token: SecretStr | None = Field(default=None, min_length=32, repr=False, exclude=True)
     database_sslmode: Literal["disable", "verify-full"] = "disable"
     auth_registration_enabled: bool = False
     auth_allow_insecure_local_cookies: bool = False

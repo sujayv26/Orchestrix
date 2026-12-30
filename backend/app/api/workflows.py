@@ -11,7 +11,7 @@ from app.api.browser_security import Browser
 from app.api.errors import APIError
 from app.api.github_access import authorize
 from app.intelligence.schemas import Answer, Report
-from app.planning.schemas import PlanningResult
+from app.planning.schemas import BlockerRetry, BriefRetry, PlanningResult
 from app.workspaces import WorkspaceChange
 
 
@@ -36,8 +36,11 @@ async def run_workflow(
         route=route,
         provider="deterministic" if route == "report" else "offline_mock",
     )
+    retry = isinstance(command, Plan) and isinstance(command.data, (BriefRetry, BlockerRetry))
+    failed = True
     try:
         result = await execute(Tools(db, actor, command, permit, recheck), trace)
+        failed = False
     except APIError as error:
         # Do not expose even counts from an interrupted or revoked request.
         if error.code in {
@@ -54,6 +57,8 @@ async def run_workflow(
                 "Cache-Control": "no-store",
             }
         raise
+    finally:
+        request.app.state.metrics.graph(trace, retry, failed)
     response.headers["Cache-Control"] = "no-store"
     response.headers[HEADER] = trace.model_dump_json(exclude_none=True)
     return result
