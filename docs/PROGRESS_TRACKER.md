@@ -7,7 +7,7 @@
 - Project root: Orchestrix.build.
 - Phase 4 is closed through the owner-approved 4.4 extension. Phase 5 has not started.
 - Latest completed milestone: [4.4 — Agentic orchestration](#milestone-44--agentic-orchestration), merged in [PR #24](https://github.com/sujayv26/Orchestrix/pull/24).
-- The owner authorized [frontend consolidation](#frontend-consolidation) on `refactor/retire-classic-review`.
+- The owner accepted [frontend consolidation](#frontend-consolidation) in [PR #26](https://github.com/sujayv26/Orchestrix/pull/26).
 - Phases 1 and 2 and the approved offline scope of Phases 3 and 4 are complete. See [Phase 4.4 closure](#phase-44-closure) for verification and remaining release gates.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
@@ -584,13 +584,21 @@ The owner accepted the implemented, offline-verified scope. [PR #24](https://git
 
 ### Frontend consolidation
 
-REVIEW REQUIRED. The owner authorized retiring Classic Review after Phase 4.4 closed at `9960655`. The React workspace now handles the user journey from sign-in through manager review and audit. The previous Milestone 2.5 record and screenshots describe the original implementation.
+COMPLETED. The owner accepted the retirement of Classic Review after Phase 4.4 closed at `9960655`. The React workspace now handles the user journey from sign-in through manager review and audit. The Milestone 2.5 record and screenshots describe the original implementation.
 
 - Removed the sidebar and login links, Jinja2 dependency, page renderer, templates and static assets. [Bookmark redirects](../backend/app/api/bookmarks.py) serve no project content. All official actions still use the existing APIs and transaction boundaries. No migration or brand changes.
 - Checked the former page actions against React and moved the server-rendered checks to [navigation and API tests](../backend/tests/integration/test_review_navigation.py). The single-click synthetic fixture shortcut was specific to the old demo. The fixture API remains available for testing and the React demo uses offline Planning.
 - Local verification passed locked dependency and migration checks, Ruff, strict mypy, 333 PostgreSQL-backed suite tests with five optional skips and 93% coverage. The separate pgvector and local embedding profile passed 10 targeted tests. The new local-port redirect assertions also passed independently.
 - Frontend checks passed ESLint, Prettier, TypeScript, 47 Vitest cases and the production build. Source discovery excluded an old generated copy inside `test-results`. Chromium and Firefox passed all ten focused checks for workspace access, evidence and decisions. Four focused dependency and evidence runs passed after adding graph bookmarks and optional interface checks. The browser capability response was simulated for the optional controls. The database tests used real pgvector.
 - Pushed implementation `8c21d3a` to the refactor branch. The unchanged offline evaluation passed 40 cases with zero security failures. Mock planning matched 10/11 labels. Question intent, facts and grounding each passed 6/6. The existing AnyIO assertion rewrite and React compiler directive warnings remain.
+
+#### Merge and verification
+
+The approved head `878e3d5` passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52760982265) and [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52760982111). [PR #26](https://github.com/sujayv26/Orchestrix/pull/26) merged into `main` at [`ceecaf8`](https://github.com/sujayv26/Orchestrix/commit/ceecaf8ec7c738d1bda5495c5eb2adcc9cb17dab). The merge preserved both original commits, `8c21d3a` and `878e3d5`, and matched the approved files exactly.
+
+On `main` at `ceecaf8`, [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52766563066) passed 333 tests with five optional skips and 93% coverage. All 40 offline evaluation cases passed with zero recorded security failures. Mock planning matched 10/11 labels.
+
+[Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52766567752) passed on the same merge, including lint, formatting, type checks, the production build, 47 Vitest tests and 60 Playwright tests across Chromium, Firefox and WebKit.
 
 | Former workflow | React coverage |
 |---|---|
@@ -689,10 +697,10 @@ Update this table when approved functional requirements change.
 | Security tests | PASSED for approval authorization, isolation, replay and CSRF, including indexed-evidence authorization and source lifecycle |
 | LLM provider tests | PASSED with the deterministic mock and mocked OpenAI transport |
 | Live LLM verification | PENDING provider, model and budget approval |
-| AI evaluation | Milestone 4.4 core profile passed 40 cases with zero security failures. The earlier Milestone 3.5 optional profile passed 32 cases |
+| AI evaluation | Frontend consolidation passed 40 core cases with zero security failures. The earlier Milestone 3.5 optional profile passed 32 cases |
 | RAG evaluation | Milestone 3.4 benchmark preserved. Milestone 3.5 evaluation has 30 queries including ten held out |
-| Frontend tests | Milestone 4.4 passed lint, formatting, TypeScript, 47 Vitest tests and production build |
-| End-to-end tests | Milestone 4.4 passed 60 hosted Playwright tests across Chromium, Firefox and WebKit, including workflow timeline checks |
+| Frontend tests | Frontend consolidation passed lint, formatting, TypeScript, 47 Vitest tests and production build |
+| End-to-end tests | Frontend consolidation passed 60 hosted Playwright tests across Chromium, Firefox and WebKit, including bookmark redirects and workflow timeline checks |
 | Performance tests | Milestone 3.4 serial retrieval and CPU smoke measurements recorded. Load testing remains open |
 | Deployment smoke tests | NOT RUN |
 | Backup and restoration checks | NOT RUN |
@@ -703,7 +711,7 @@ Do not change NOT RUN to PASSED without observing actual test execution.
 
 | Metric | Actual result |
 |---|---|
-| Backend test coverage | Milestone 4.4 standard install 93% (332 passed, 5 optional skips). Historical Milestone 3.5 optional profile 95% (284 passed) |
+| Backend test coverage | Frontend consolidation standard install 93% (333 passed, 5 optional skips). Historical Milestone 3.5 optional profile 95% (284 passed) |
 | Project Q&A | Offline fixture of six questions. Intent, facts and grounding each passed 6/6, including two cases requiring no citation |
 | Dependency accuracy | Not measured |
 | Retrieval Recall@5 | Retrieval-v2 keyword 0.7750, semantic 0.8500, hybrid 0.9000 |
@@ -770,6 +778,7 @@ Record resolution and supporting evidence before closing blockers.
 - Repository initialization: Initialized locally in Orchestrix.build.
 - Authorized remote: https://github.com/sujayv26/Orchestrix.git.
 - Accepted Phase 4.4 implementation baseline: `2368784` after PR #24. PR #23 recorded the earlier Phase 4 closure at `d3fca50`.
+- PR #25 recorded Phase 4.4 closure at `9960655`. PR #26 merged the approved frontend consolidation at `ceecaf8`.
 - Initial commit and push: Verified on origin/main at `38360162daa642d9516819fcbef97386cc3bf6b7`.
 - Implementation and acceptance history through PR #22 includes Phase 3 (#15), [Phase 3.7](PHASE_3_7_ACCEPTANCE.md) (#16 and #17), Milestone 4.1 (#18 and #19), Milestone 4.2 (#20 and #21) and Milestone 4.3 (#22).
 - Release tags: None verified.
@@ -855,6 +864,11 @@ Add entries for meaningful completed development tasks, not every individual fil
 - FR-06 through FR-10, FR-12 and FR-13 use existing authorization and approval boundaries. Planning and Intelligence display measured tool activity and recovery options.
 - [Closure and CI evidence](#phase-44-closure) · [Engineering gaps and offline evaluation](AGENT_ORCHESTRATION.md)
 
+### Frontend consolidation after Phase 4.4
+
+- 2026-12-30 — Owner accepted [PR #26](https://github.com/sujayv26/Orchestrix/pull/26). React replaced the temporary review interface and kept the existing authentication, evidence, approval and audit boundaries.
+- [Workflow coverage and CI results](#frontend-consolidation) · [Bookmark redirects](API_CONTRACT.md#browser-bookmarks)
+
 ## 18. Progress update policy
 
 After completing a meaningful task:
@@ -875,7 +889,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Stop for owner review of frontend consolidation. Keep BLK-002 open and do not retry live credentials. Merge, live verification, paid AI execution, deployment and Phase 5 each require separate owner authorization.
+Frontend consolidation is closed. Await separate owner authorization before further development. Keep BLK-002 open and do not retry live credentials. Live verification, paid AI execution, deployment and Phase 5 each require separate owner authorization.
 
 ## 20. Completion and authorization rules
 
