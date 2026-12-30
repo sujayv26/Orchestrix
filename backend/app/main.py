@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
@@ -9,6 +10,7 @@ from starlette.middleware.cors import CORSMiddleware
 from app.api.bookmarks import router as bookmark_router
 from app.api.browser_security import BrowserSecurity
 from app.api.errors import register_error_handlers
+from app.api.frontend import mount_frontend
 from app.api.operational import router as operational_router
 from app.api.request_logging import log_request
 from app.api.router import business_router
@@ -80,4 +82,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(operational_router)
     application.include_router(business_router)
     application.include_router(bookmark_router)
+    bundle = Path(__file__).resolve().parents[1] / "web"
+    if (bundle / "index.html").is_file():
+        mount_frontend(application, bundle)
     return application

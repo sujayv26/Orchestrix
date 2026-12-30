@@ -2,6 +2,7 @@
 
 from alembic import context
 from alembic.util import CommandError
+from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 import app.github.models  # noqa: F401
@@ -28,7 +29,10 @@ def run_migrations_online() -> None:
         raise CommandError("Configure the PostgreSQL password before running migrations.")
     engine = create_migration_engine(settings)
     try:
-        with engine.connect() as connection:
+        with engine.begin() as connection:
+            # Serialize all online Alembic commands before inspecting the current revision.
+            if not connection.scalar(text("SELECT pg_try_advisory_xact_lock(6839172041)")):
+                raise CommandError("Another Orchestrix migration is running.")
             context.configure(
                 connection=connection,
                 target_metadata=target_metadata,

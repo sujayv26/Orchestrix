@@ -5,7 +5,7 @@
 - Project name: Orchestrix.
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
-- Phase 4 is closed through the owner-approved 4.4 extension. Phase 5 has not started.
+- Phase 4 is closed through the owner-approved 4.4 extension. [Phase 5](#10-phase-5--devops-and-release) is in progress on `feat/deployment-readiness`.
 - Latest completed milestone: [4.4 — Agentic orchestration](#milestone-44--agentic-orchestration), merged in [PR #24](https://github.com/sujayv26/Orchestrix/pull/24).
 - The owner accepted [frontend consolidation](#frontend-consolidation) in [PR #26](https://github.com/sujayv26/Orchestrix/pull/26).
 - Phases 1 and 2 and the approved offline scope of Phases 3 and 4 are complete. See [Phase 4.4 closure](#phase-44-closure) for verification and remaining release gates.
@@ -66,7 +66,7 @@ Track content preparation separately from final owner approval.
 | Phase 2 | Dependency engine and approval workflow | COMPLETED |
 | Phase 3 | AI planning, retrieval and frontend | COMPLETED for the approved offline scope |
 | Phase 4 | Integrations and reporting | COMPLETED for the approved offline scope |
-| Phase 5 | Deployment and release | NOT STARTED |
+| Phase 5 | Deployment and release | IN PROGRESS |
 
 Documentation completion does not represent equivalent application implementation completion.
 
@@ -613,19 +613,23 @@ BLK-002, live LLM quality and cost, task ambiguity, evidence relevance, manual a
 
 ## 10. Phase 5 — DevOps and release
 
+Owner authorized the isolated zero-cost portfolio demo from `bd65154`. Keep production, live GitHub, live AI, public visibility, release tags and merge outside this scope.
+
+**5-A** · Docker builds locked React and Python stages into a non-root image. Disposable Compose passed migrations, schema check and origin smoke. Ruff, mypy and two focused routing and migration contention tests passed. Trivy reported no critical or fixable high findings after switching to Debian 13 and removing installers. 53 unfixed high package findings remain for review. Both lockfiles passed high/critical scans. The private candidate workflow awaits PR verification.
+
 ### Milestone 5.1: Containerization
 
-- [ ] Finalize backend container configuration.
-- [ ] Finalize frontend container configuration.
-- [ ] Configure Docker Compose.
-- [ ] Verify reproducible local environments.
+- [x] Finalize backend container configuration.
+- [x] Finalize frontend container configuration.
+- [x] Configure Docker Compose.
+- [x] Verify reproducible local environments.
 
 ### Milestone 5.2: CI/CD
 
-- [ ] Configure applicable GitHub Actions workflows.
-- [ ] Automate required quality checks.
-- [ ] Automate migration validation.
-- [ ] Automate application builds.
+- [x] Configure applicable GitHub Actions workflows.
+- [x] Automate required quality checks.
+- [x] Automate migration validation.
+- [x] Automate application builds.
 - [ ] Verify approved deployment pipeline.
 
 ### Milestone 5.3: Reliability and performance
@@ -889,7 +893,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Frontend consolidation is closed. Await separate owner authorization before further development. Keep BLK-002 open and do not retry live credentials. Live verification, paid AI execution, deployment and Phase 5 each require separate owner authorization.
+Frontend consolidation is closed. Continue the authorized Phase 5 demo only. Keep BLK-002 open and do not retry live credentials.
 
 ## 20. Completion and authorization rules
 

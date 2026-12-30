@@ -1,0 +1,45 @@
+services:
+  db:
+    image: postgres:17-bookworm@sha256:b05ed042e6779f57c6a9b67eb475035c254a7ac8b6dfb1280491aa5bd83da3b8
+    environment:
+      POSTGRES_DB: orchestrix_demo
+      POSTGRES_USER: demo
+      POSTGRES_PASSWORD: ${ORCHESTRIX_DATABASE_PASSWORD:?generate a disposable password}
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "demo", "-d", "orchestrix_demo"]
+      interval: 2s
+      timeout: 2s
+      retries: 30
+  migrate:
+    image: ${IMAGE:-orchestrix:p5}
+    depends_on:
+      db: {condition: service_healthy}
+    environment: &settings
+      ORCHESTRIX_ENVIRONMENT: testing
+      ORCHESTRIX_DATABASE_HOST: db
+      ORCHESTRIX_DATABASE_NAME: orchestrix_demo
+      ORCHESTRIX_DATABASE_USER: demo
+      ORCHESTRIX_DATABASE_PASSWORD: ${ORCHESTRIX_DATABASE_PASSWORD:?}
+      ORCHESTRIX_AUTH_TRUSTED_ORIGINS: '["http://127.0.0.1:18055"]'
+      ORCHESTRIX_AUTH_ALLOW_INSECURE_LOCAL_COOKIES: "true"
+    command: ["sh", "-ec", "alembic upgrade head && alembic check"]
+  web:
+    image: ${IMAGE:-orchestrix:p5}
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    environment:
+      <<: *settings
+      PORT: "8081"
+    ports: ["127.0.0.1:18055:8081"]
+    mem_limit: 512m
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs: [/tmp]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8081/ready', timeout=4)"]
+      interval: 5s
+      timeout: 6s
+      retries: 12
+    stop_grace_period: 25s
