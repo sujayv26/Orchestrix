@@ -619,6 +619,12 @@ Owner authorized the isolated zero-cost portfolio demo from `bd65154`. Keep prod
 
 **5-B** · [Local monitoring](../ops/README.md) adds private HTTP, database, workflow, tool and provider metrics, production headers and a five-connection application pool. Ruff and mypy passed, nine focused tests passed, promtool validated four rules, an authenticated scrape returned up=1 and Grafana served the provisioned dashboard. Recovery and timing measurements follow with the isolated synthetic project. The 5-A checkpoint was pushed as `4cc07ba`.
 
+**5-C** · `render.yaml` passed the provider's JSON schema. Singapore Free is the target, with auto-deploy disabled. The confirmed Render workspace had no services. Neon authorization, billing verification, repository connection, provisioning and hosted verification remain pending. No live URL. Monitoring shipped on the branch in `269bbc2`.
+
+The [local scenario](../ops/README.md#seed-and-review) used synthetic GitHub transport and real PostgreSQL, graph execution, validation and manager approval. The viewer was denied workspace creation, audit and approval. Restore into a new database matched revision `20261229_0010`, project v2, 9 tasks, 6 edges, 5 issues, 8 document versions, 2 proposals, 1 decision, 10 audit events and 4 proposal sources. A 512 MiB local web container used 146.6 MiB at one observation. No Render CPU equivalence or peak memory claim.
+
+After one warmup per route, 20 loopback samples each gave median/p95 milliseconds of 29.4/34.8 for graph (two readers), 45.4/56.1 for keyword search and 67.3/96.7 for reports (one reader each). The first mixed run exhausted a temporary synthetic access-check window and correctly hid issue matches. The recorded rerun separated samples by a minute and verified report evidence. Offline evaluation passed 40 cases with zero recorded security failures, planning 10/11, clarification 4/4 and question intent, facts and grounding each 6/6.
+
 ### Milestone 5.1: Containerization
 
 - [x] Finalize backend container configuration.
@@ -638,16 +644,16 @@ Owner authorized the isolated zero-cost portfolio demo from `bd65154`. Keep prod
 
 - [ ] Execute mandatory security tests.
 - [ ] Execute approval concurrency tests.
-- [ ] Measure API performance.
-- [ ] Measure retrieval latency.
-- [ ] Record actual AI evaluation results.
+- [x] Measure API performance.
+- [x] Measure retrieval latency.
+- [x] Record actual AI evaluation results.
 - [ ] Test provider failure recovery.
-- [ ] Verify backup and restoration.
+- [x] Verify backup and restoration on disposable data.
 - [ ] Verify deployment rollback.
 
 ### Milestone 5.4: Hosted deployment
 
-- [ ] Select hosting provider and approved budget.
+- [x] Select hosting provider and approved budget.
 - [ ] Configure staging environment.
 - [ ] Configure secure credentials.
 - [ ] Configure HTTPS.

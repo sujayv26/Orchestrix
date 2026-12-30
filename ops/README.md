@@ -14,6 +14,34 @@ python ops/smoke.py http://127.0.0.1:18055
 
 The one-shot migration service runs `alembic upgrade head` followed by `alembic check`. Online commands use a PostgreSQL transaction advisory lock before reading the current revision. A contender fails closed. Inspect the active deploy before retrying. The API process never migrates. The loopback HTTP exception applies only to this testing profile.
 
+## Seed and review
+
+Only on an **empty** `orchestrix_demo`, provision the synthetic scenario once. The operator script takes an exclusive lock, rejects existing users or workspaces and exercises a fixed manager approval through FastAPI. It is outside the runtime image. Keep credentials in the current session and use a private password manager for access. Never send the manager password to reviewers.
+
+```powershell
+$env:DEMO_OWNER_PASSWORD = [guid]::NewGuid().ToString("N")
+$env:DEMO_VIEWER_PASSWORD = [guid]::NewGuid().ToString("N")
+Get-Content ops/portfolio.py -Raw | docker @demo exec -T -e DEMO_OWNER_PASSWORD -e DEMO_VIEWER_PASSWORD web python -
+```
+
+At [local sign-in](http://127.0.0.1:18055), use `viewer@orchestrix.invalid` with the corresponding generated viewer password. The private operator account is `manager@orchestrix.invalid`. The contributor password is random and discarded. Never use personal data. After partial initialization, diagnose the failure and use a new empty target. The seed intentionally refuses to overwrite records.
+
+1. Open **Orbit Engineering Demo ? Checkout reliability**. In **Dependencies**, inspect Authentication. Five tasks are downstream. The Marketing branch and latency instrumentation are independent of the blocker.
+2. In **Intelligence**, ask ?What evidence supports Authentication?? Inspect issue 42, version 2 and expand the typed tool steps. The repository is simulated. A matching excerpt still requires human judgment.
+3. Inspect the applied decision and the pending checkout proposal with the owner on isolated data. Compare the review diff to the official plan and inspect **Audit**. The viewer must receive a denial for approval and audit access.
+
+## Measure and recover locally
+
+Use a quiet local stack with no other clients. The script waits between sample groups to respect the simulated provider verification limit. Start at least a minute after browser testing. Each group warms once, then measures 20 calls including loopback HTTP and JSON validation. p95 is the 19th sorted observation. Only the graph uses two readers.
+
+```powershell
+Get-Content ops/measure.py -Raw | docker @demo exec -T -e DEMO_OWNER_PASSWORD web python -
+docker @demo cp ops/restore.sh db:/tmp/restore.sh
+docker @demo exec -T db sh /tmp/restore.sh
+```
+
+The drill restores a custom-format dump into a separate database in the disposable instance, compares revision and domain aggregates and requires one applied audit event. Keep the source untouched. This covers a logical restore on one host. Offsite retention, regional failure, recovery time and maximum acceptable data loss remain open.
+
 ## Optional local monitoring
 
 Start with a fresh demo. Keep the same database password throughout. Generate two different local secrets. The scrape file is ignored by Git and Docker. Never publish resolved Compose configuration.

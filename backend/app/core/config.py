@@ -57,6 +57,7 @@ class Settings(BaseSettings):
     metrics_token: SecretStr | None = Field(default=None, min_length=32, repr=False, exclude=True)
     database_sslmode: Literal["disable", "verify-full"] = "disable"
     auth_registration_enabled: bool = False
+    portfolio_demo: bool = False
     auth_allow_insecure_local_cookies: bool = False
     auth_csrf_secret: SecretStr | None = None
     auth_trusted_origins: tuple[str, ...] = ("http://127.0.0.1:8000", "http://localhost:8000")
@@ -74,6 +75,15 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_github(self) -> Self:
         grants = self.github_grants
+        if self.portfolio_demo and (
+            self.database_name != "orchestrix_demo"
+            or self.github_token is not None
+            or grants
+            or self.auth_registration_enabled
+            or self.planning_evidence_mode != "keyword"
+            or self.semantic_model_dir is not None
+        ):
+            raise ValueError("Portfolio mode requires an isolated offline demo database")
         if len({g.project_id for g in grants}) != len(grants) or len(
             {g.repository_id for g in grants}
         ) != len(grants):

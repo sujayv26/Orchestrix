@@ -17,6 +17,7 @@ services:
       db: {condition: service_healthy}
     environment: &settings
       ORCHESTRIX_ENVIRONMENT: testing
+      ORCHESTRIX_PORTFOLIO_DEMO: "true"
       ORCHESTRIX_DATABASE_HOST: db
       ORCHESTRIX_DATABASE_NAME: orchestrix_demo
       ORCHESTRIX_DATABASE_USER: demo

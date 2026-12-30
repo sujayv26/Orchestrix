@@ -134,6 +134,8 @@ def _locked_admin(db: DBSession, workspace_id: UUID, actor: Actor) -> WorkspaceA
 
 @router.post("", status_code=201)
 def create(request: Request, data: WorkspaceInput, actor: Actor, db: DBSession) -> WorkspaceView:
+    if request.app.state.browser_security.settings.portfolio_demo:
+        raise APIError(403, "ACCESS_DENIED")
     change = _change(request, actor)
     with db.begin():
         access = workspaces.create_workspace(db, change, data.name, data.description)

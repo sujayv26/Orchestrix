@@ -2,6 +2,7 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from os import getenv
 from pathlib import Path
 
 from fastapi import FastAPI
@@ -20,11 +21,20 @@ from app.core.logging import application_logging, logger
 from app.core.metrics import Metrics
 from app.evidence.embeddings import Embeddings, LocalBGE
 from app.github.service import Integration
+from app.portfolio import synthetic_integration
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build the API from validated configuration."""
-    config = settings if settings is not None else Settings()
+    if settings is not None:
+        config = settings
+    elif (origin := getenv("RENDER_EXTERNAL_URL")) and not getenv(
+        "ORCHESTRIX_AUTH_TRUSTED_ORIGINS"
+    ):
+        # Use the platform-owned value, never a client-supplied Host or Forwarded header.
+        config = Settings(auth_trusted_origins=(origin,))
+    else:
+        config = Settings()
     local_docs = config.environment == "local"
 
     @asynccontextmanager
@@ -65,7 +75,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.evidence_embeddings = None
     application.state.browser_security = BrowserSecurity(config)
     application.state.metrics = Metrics()
-    application.state.github = Integration.configure(config)
+    application.state.github = (
+        synthetic_integration() if config.portfolio_demo else Integration.configure(config)
+    )
     register_error_handlers(application)
     application.add_middleware(
         CORSMiddleware,

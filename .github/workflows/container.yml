@@ -47,6 +47,12 @@ jobs:
           docker compose up --wait --wait-timeout 90
           docker compose exec -T web sh -ec 'test "$(id -u)" != 0 && test ! -e .env && test ! -e tests'
           python3 ops/smoke.py http://127.0.0.1:18055
+          export DEMO_OWNER_PASSWORD="$(openssl rand -hex 24)"
+          export DEMO_VIEWER_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$DEMO_OWNER_PASSWORD"
+          echo "::add-mask::$DEMO_VIEWER_PASSWORD"
+          docker compose exec -T -e DEMO_OWNER_PASSWORD -e DEMO_VIEWER_PASSWORD web python - < ops/portfolio.py
+          docker compose exec -T db sh < ops/restore.sh
       - name: Inventory, scan and checksum the exact local image
         run: |
           mkdir -p candidate

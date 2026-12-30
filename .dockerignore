@@ -1,4 +1,6 @@
 **
+!ops/
+!ops/notices.mjs
 !frontend/
 !frontend/package.json
 !frontend/package-lock.json
