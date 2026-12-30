@@ -270,6 +270,7 @@ export function actionError(error: unknown) {
       INVALID_AI_OUTPUT: "The generated output did not pass validation.",
       PLANNING_CONTEXT_TOO_LARGE: "The project context exceeds the planner’s limit.",
       PLANNING_ALREADY_COMPLETED: "This saved input already has a completed planning result.",
+      WORKFLOW_TIMEOUT: "The workflow timed out. Retry the same request to check its saved result.",
       PLANNING_RETRY_LIMIT:
         "This input reached its retry limit. Review the original and start a new request or draft manually.",
       PLANNING_EVIDENCE_CHANGED:

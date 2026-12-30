@@ -1,16 +1,23 @@
 """Held-out workflow scenarios against actual LangGraph and disposable PostgreSQL."""
 
+import asyncio
+from datetime import UTC, datetime, timedelta
 from unittest.mock import AsyncMock
 from uuid import UUID
 
 import httpx
 import pytest
+from sqlalchemy import update
+from sqlalchemy.engine import Engine
+from sqlalchemy.orm import Session
 
+from app.agents import workflow
 from app.agents.events import HEADER, Execution
 from app.agents.workflow import GRAPH
 from app.core.config import Settings
 from app.llm.contracts import FailureCode, ProviderFailure
 from app.planning import provider
+from app.planning.models import PlanningAttempt
 from tests.integration.api_helpers import add_member, browser, register_and_login, write
 from tests.integration.test_approval import official
 from tests.integration.test_evidence_planning import note
@@ -209,3 +216,75 @@ async def test_recovery_statement_and_unknown_alias_are_not_proof(plan_database:
             assert result.json()["data"]["status"] == "clarification_required"
             assert tools(result, "blocker")[-1] == "clarify"
             assert result.json()["data"]["proposal_id"] is None
+
+
+async def test_interrupted_run_expires_without_duplicate_generation(
+    plan_database: Settings, plan_engine: Engine, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async with browser(plan_database) as user:
+        await register_and_login(user)
+        plan = await make_plan(user)
+        before = await official(user, plan)
+        body = {"project_id": plan.project, "note": "Authentication is held up."}
+        entered = asyncio.Event()
+
+        async def suspend(*args: object) -> None:
+            entered.set()
+            await asyncio.Event().wait()
+
+        with monkeypatch.context() as patch:
+            patch.setattr(provider, "generate", suspend)
+            patch.setattr(workflow, "_WORKFLOW_SECONDS", 2)
+            interrupted = await mutate(user, "POST", "/updates", body, key="interrupted")
+            assert entered.is_set()
+            assert_error(interrupted, 504, "WORKFLOW_TIMEOUT")
+            assert HEADER not in interrupted.headers
+        pending = await mutate(user, "POST", "/updates", body, key="interrupted")
+        assert_error(pending, 409, "REQUEST_IN_PROGRESS")
+        with Session(plan_engine) as db, db.begin():
+            db.execute(
+                update(PlanningAttempt)
+                .where(PlanningAttempt.key == "interrupted")
+                .values(expires_at=datetime.now(UTC) - timedelta(seconds=1))
+            )
+        expired = await mutate(user, "POST", "/updates", body, key="interrupted")
+        assert_error(expired, 503, "AI_PROVIDER_UNAVAILABLE")
+        source = expired.json()["error"]["details"]["source_version_id"]
+        retry = {"source_version_id": source}
+        resumed = await mutate(user, "POST", "/updates/retry", retry, key="retry")
+        assert resumed.status_code == 201 and resumed.json()["data"]["source_version_id"] == source
+        assert (
+            await mutate(user, "POST", "/updates/retry", retry, key="retry")
+        ).json() == resumed.json()
+        assert await official(user, plan) == before
+        assert len((await user.get("/api/v1" + plan.path + "/proposals")).json()["data"]) == 1
+
+
+async def test_separate_workspace_cannot_read_or_continue_a_run(plan_database: Settings) -> None:
+    async with browser(plan_database) as author, browser(plan_database) as outsider:
+        await register_and_login(author)
+        await register_and_login(outsider)
+        plan = await make_plan(author)
+        other = await make_plan(outsider)
+        result = await mutate(
+            author,
+            "POST",
+            "/updates",
+            {"project_id": plan.project, "note": "Private build queue is stuck."},
+            key="input",
+        )
+        source = result.json()["data"]["source_version_id"]
+        denied = [
+            await outsider.get(f"/api/v1{other.path}/planning-sources/{source}"),
+            await outsider.get(f"/api/v1{plan.path}/planning-sources/{source}"),
+            await mutate(
+                outsider,
+                "POST",
+                "/updates/retry",
+                {"source_version_id": source, "task_id": other.tasks["Authentication"]},
+                key="input",
+            ),
+        ]
+        for response in denied:
+            assert_error(response, 404, "RESOURCE_NOT_FOUND")
+            assert HEADER not in response.headers and "Private" not in response.text

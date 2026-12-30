@@ -84,7 +84,13 @@ test("generates a grounded brief, validates a draft, and clarifies an ambiguous 
   await expect(page.getByLabel("Saved original text")).toHaveText(input);
   await expect(page.getByRole("link", { name: /Gateway validation checklist.*v1/ })).toBeVisible();
   await expect(page.getByText("Release sign-off", { exact: true })).toBeVisible();
+  await page.getByRole("link", { name: "Draft ready · inspect proposed changes" }).click();
+  await expect(page.getByRole("button", { name: "Edit draft", exact: true })).toBeVisible();
+  const validation = page.waitForResponse(
+    (response) => response.request().method() === "POST" && response.url().endsWith("/validate"),
+  );
   await page.getByRole("button", { name: "Validate draft" }).click();
+  expect((await validation).status()).toBe(200);
   await expect(page.getByText("This draft passed deterministic validation.")).toBeVisible();
   const proposed = new URL(page.url()).searchParams.get("proposal");
   expect(proposed).toBeTruthy();

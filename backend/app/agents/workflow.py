@@ -10,9 +10,9 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.runtime import Runtime
 from langsmith import tracing_context
 from sqlalchemy.orm import Session
-from starlette.concurrency import run_in_threadpool
 
 from app.agents.events import Execution, Route, capture, measure
+from app.agents.limits import call, transaction_limits
 from app.api.errors import APIError
 from app.evidence.embeddings import Embeddings
 from app.evidence.schemas import EvidenceMode
@@ -54,6 +54,9 @@ class Tools:
     recheck: Callable[[], None]
 
 
+_WORKFLOW_SECONDS = 75
+
+
 class State(TypedDict, total=False):
     route: Route
     intent: provider.Intent
@@ -75,13 +78,11 @@ async def dispatch(state: State, runtime: Runtime[Tools]) -> State:
     with measure("route"):
         command = tools.command
         if isinstance(command, Read):
-            await run_in_threadpool(
-                intelligence.preflight, tools.db, command.project_id, tools.actor.actor_id
-            )
+            await call(intelligence.preflight, tools.db, command.project_id, tools.actor.actor_id)
         elif isinstance(command.data, BriefRetry):
-            await run_in_threadpool(tools.authorize, None, command.data.source_version_id)
+            await call(tools.authorize, None, command.data.source_version_id)
         else:
-            await run_in_threadpool(tools.authorize, command.data.project_id, None)
+            await call(tools.authorize, command.data.project_id, None)
         return {"route": route_for(command)}
 
 
@@ -97,9 +98,7 @@ async def prepare(state: State, runtime: Runtime[Tools]) -> State:
     command = tools.command
     assert isinstance(command, Plan)
     with measure("resume" if isinstance(command.data, BriefRetry) else "reserve") as event:
-        reserved = await run_in_threadpool(
-            planning.reserve, tools.db, command.data, tools.actor, command.key
-        )
+        reserved = await call(planning.reserve, tools.db, command.data, tools.actor, command.key)
         if isinstance(reserved, planning.Outcome):
             if reserved.error:
                 event.status = "failed"
@@ -109,7 +108,7 @@ async def prepare(state: State, runtime: Runtime[Tools]) -> State:
     mode = reserved.options.evidence_mode or command.mode
     if mode != "keyword" and command.embeddings is not None:
         with measure("search") as event:
-            enriched = await run_in_threadpool(
+            enriched = await call(
                 planning.enrich_evidence, tools.db, reserved, tools.actor, mode, command.embeddings
             )
             if isinstance(enriched, APIError):
@@ -132,12 +131,10 @@ async def validate(state: State, runtime: Runtime[Tools]) -> State:
     tools = runtime.context
     run = state["run"]
     with measure("validate") as event:
-        await run_in_threadpool(tools.recheck)
+        await call(tools.recheck)
         if tools.db.info.get("github_permit"):
-            await run_in_threadpool(tools.authorize, run.key[0], None)
-        receipt = await run_in_threadpool(
-            planning.finish, tools.db, run, tools.actor, state["generated"]
-        )
+            await call(tools.authorize, run.key[0], None)
+        receipt = await call(planning.finish, tools.db, run, tools.actor, state["generated"])
         if receipt.error:
             event.status = "failed"
         return outcome(receipt)
@@ -168,7 +165,7 @@ async def evidence_access(state: State, runtime: Runtime[Tools]) -> State:
     command = tools.command
     assert isinstance(command, Read)
     with measure("access"):
-        await run_in_threadpool(tools.authorize, command.project_id, None)
+        await call(tools.authorize, command.project_id, None)
     return {}
 
 
@@ -186,9 +183,9 @@ async def answer(state: State, runtime: Runtime[Tools]) -> State:
     assert isinstance(command, Read) and command.question
     intent = state["intent"]
     with measure("answer"):
-        await run_in_threadpool(tools.recheck)
+        await call(tools.recheck)
         return {
-            "result": await run_in_threadpool(
+            "result": await call(
                 intelligence.answer,
                 tools.db,
                 command.project_id,
@@ -204,9 +201,9 @@ async def report(state: State, runtime: Runtime[Tools]) -> State:
     command = tools.command
     assert isinstance(command, Read) and command.question is None
     with measure("report"):
-        await run_in_threadpool(tools.authorize, command.project_id, None)
+        await call(tools.authorize, command.project_id, None)
         return {
-            "result": await run_in_threadpool(
+            "result": await call(
                 intelligence.report, tools.db, command.project_id, tools.actor.actor_id
             )
         }
@@ -281,10 +278,14 @@ GRAPH = _builder.compile()
 
 async def execute(tools: Tools, execution: Execution) -> PlanningResult | Answer | Report:
     """Run one acyclic request. Disable ambient tracing even on a developer machine."""
-    with capture(execution), tracing_context(enabled=False):
-        result = await GRAPH.ainvoke(
-            State(terminal="complete"), {"recursion_limit": 10}, context=tools
-        )
+    try:
+        with capture(execution), tracing_context(enabled=False), transaction_limits(tools.db):
+            async with timeout(_WORKFLOW_SECONDS):
+                result = await GRAPH.ainvoke(
+                    State(terminal="complete"), {"recursion_limit": 10}, context=tools
+                )
+    except TimeoutError:
+        raise APIError(504, "WORKFLOW_TIMEOUT") from None
     if result["terminal"] == "recovery":
         raise result["failure"]
     value = result["result"]

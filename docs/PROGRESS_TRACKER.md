@@ -557,6 +557,9 @@ Post-merge verification on `main` at `162f817` passed both workflows.
 - B pushed as `e028ed1`. Full local suite passed 330 tests with five optional skips and 93% coverage. Core evaluation passed 40 cases with 10/11 planning matches and zero security failures.
 - C — Planning and Intelligence now display the request-local execution timeline, measured durations, keyboard disclosures and recovery actions. Added header validation, fallback without telemetry and browser comparisons against actual events. ESLint, TypeScript, Prettier with automatic Windows line endings, 47 Vitest tests and production build passed. Chromium passed planning, recovery and Intelligence checks, including axe scans in both themes. [Resumed blocker](agents/resume.png) · [Desktop](agents/desktop-paper.png) · [Tablet](agents/tablet-graphite.png) · [Mobile](agents/mobile-paper.png). D and full hosted verification pending.
 
+- C pushed as `31ccd85`. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52675997165) passed. Earlier Firefox validation at `e028ed1` timed out before a validation request appeared in the trace. The resumed test follows the draft link, waits for editor readiness and checks the server response as well as the visible receipt.
+- D — Added a workflow deadline, PostgreSQL statement and lock limits, cancellation cleanup, interruption and cross-workspace tests. The local Linux run passed strict mypy across 157 files and 23 focused tests. Updated the API contract and recovery feedback. Final regression and delivery evidence follows below.
+
 ## 10. Phase 5 — DevOps and release
 
 ### Milestone 5.1: Containerization

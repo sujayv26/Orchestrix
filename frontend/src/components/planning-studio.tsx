@@ -693,6 +693,10 @@ function PlanningEvidence({
         <h2>Retrieved evidence</h2>
         {mode && <span className="workflow-muted capitalize">{mode}</span>}
       </div>
+      <p className="workflow-muted">
+        These sources matched the request. Inspect each excerpt for support or conflicting
+        information.
+      </p>
       {evidence.slice(0, limit).map((item) => (
         <PlanningCitation key={item.versionId} scope={scope} item={item} />
       ))}
