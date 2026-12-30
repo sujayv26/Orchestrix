@@ -114,11 +114,11 @@ Identify conflicts, explain their consequences and request clarification when im
 
 ## 7. Current development restriction
 
-The owner accepted the approved offline scope through Phase 3.7 and the implemented, offline-verified scope of Milestones 4.1 and 4.2. PR #18 merged read-only GitHub import. PR #20 merged manual synchronization and permission-aware evidence at `57a1a3d`. The owner authorized Milestone 4.3 on `feat/project-intelligence` for read-only project reports and evidence-grounded questions. Use deterministic facts and the offline mock only. Stop at owner review before merge or Phase 5.
+The owner accepted the approved offline scope through Phase 3.7 and closed Phase 4 for its implemented, offline-verified scope. PR #18 merged read-only GitHub import. PR #20 merged manual synchronization and permission-aware evidence. PR #22 merged read-only project reports and evidence-grounded questions at `162f817`. Phase 5 has not started and requires separate owner authorization.
 
 Keep keyword retrieval and the mock planner as defaults. Use mocked GitHub transport and disposable PostgreSQL for verification. Synchronization may append immutable evidence and update imported issue projections. It must never write to GitHub or change official plans. Recheck access before retrieval, citation inspection and approval.
 
-Live GitHub verification remains an open release gate. Repository metadata requests returned HTTP 404 from both Windows and the backend. See BLK-002 in `docs/PROGRESS_TRACKER.md`. Keep the repository private. Do not retry credentials, expand token permissions or modify authentication to work around the failure. A future live check requires separate owner authorization. Live LLM execution and deployment also require separate approval.
+Live GitHub verification remains an open release gate. Repository metadata requests returned HTTP 404 from both Windows and the backend. See BLK-002 in `docs/PROGRESS_TRACKER.md`. Keep the repository private. Do not retry credentials, expand token permissions or modify authentication to work around the failure. A future live check requires separate owner authorization. Live LLM quality and cost evaluation, manual accessibility validation, production readiness and deployment remain open. Live LLM execution and deployment also require separate approval.
 
 ## 8. Development phase control
 
