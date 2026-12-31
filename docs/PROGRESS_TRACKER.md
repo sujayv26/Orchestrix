@@ -5,14 +5,14 @@
 - Project name: Orchestrix.
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
-- Phase 4 is closed through the owner-approved 4.4 extension. [Phase 5](#10-phase-5--devops-and-release) is in progress on `feat/deployment-readiness`.
-- Latest completed milestone: [4.4 — Agentic orchestration](#milestone-44--agentic-orchestration), merged in [PR #24](https://github.com/sujayv26/Orchestrix/pull/24).
+- The owner accepted [Phase 5](#phase-5-closure) for the verified synthetic portfolio demonstration.
+- Latest completed milestone: 5.5 within the approved portfolio scope. Production release and publication remain separate decisions.
 - The owner accepted [frontend consolidation](#frontend-consolidation) in [PR #26](https://github.com/sujayv26/Orchestrix/pull/26).
 - Phases 1 and 2 and the approved offline scope of Phases 3 and 4 are complete. See [Phase 4.4 closure](#phase-44-closure) for verification and remaining release gates.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: [Read-only issue import, manual synchronization and permission-aware evidence](GITHUB_IMPORT.md) merged. Live verification is deferred and remains a release gate (BLK-002).
-- [Restricted synthetic portfolio demo](https://orchestrix-portfolio-6g4s.onrender.com) verified on Render Free. Production release and owner acceptance remain open.
+- [Restricted synthetic portfolio demo](https://orchestrix-portfolio-6g4s.onrender.com) verified on Render Free. The repository remains private pending owner publication approval.
 
 ## 2. Status definitions
 
@@ -66,7 +66,7 @@ Track content preparation separately from final owner approval.
 | Phase 2 | Dependency engine and approval workflow | COMPLETED |
 | Phase 3 | AI planning, retrieval and frontend | COMPLETED for the approved offline scope |
 | Phase 4 | Integrations and reporting | COMPLETED for the approved offline scope |
-| Phase 5 | Deployment and release | IN PROGRESS |
+| Phase 5 | Deployment and release | COMPLETED for the approved synthetic demo |
 
 Documentation completion does not represent equivalent application implementation completion.
 
@@ -613,7 +613,7 @@ BLK-002, live LLM quality and cost, task ambiguity, evidence relevance, manual a
 
 ## 10. Phase 5 — DevOps and release
 
-Owner authorized the isolated zero-cost portfolio demo from `bd65154`. Keep production, live GitHub, live AI, public visibility, release tags and merge outside this scope.
+The approved baseline was `bd65154`. The zero-cost demo retains mock model responses, synthetic integration evidence and real application services.
 
 **5-A** · Docker builds locked React and Python stages into a non-root image. Disposable Compose passed migrations, schema check and origin smoke. Ruff, mypy and two focused routing and migration contention tests passed. Trivy reported no critical or fixable high findings after switching to Debian 13 and removing installers. 53 unfixed high package findings remain for review. Both lockfiles passed high/critical scans. The [private candidate build](https://github.com/sujayv26/Orchestrix/actions/runs/52825110956) passed on d3889f8. The downloaded archive, compressed image and 148-component CycloneDX inventory passed checksum verification. The private artifact store held 456,053,857 bytes before the recovery push. PR updates retain every build and security check but avoid duplicate image uploads when only documentation changes. Five local workflow scenarios passed.
 
@@ -627,7 +627,7 @@ After one warmup per route, 20 loopback samples each gave median/p95 millisecond
 
 **5-D** · The portfolio README uses Royal Orbit branding, five hosted captures and six [technical diagrams](diagrams). The [engineering index](README.md) keeps historical evidence discoverable. The [developer guide](DEVELOPMENT.md) preserves setup, workflow and evaluation commands. GitHub returned the requested About description and 13 topics with private visibility and the verified Render homepage.
 
-**5-E hosted verification** · [PR #28](https://github.com/sujayv26/Orchestrix/pull/28) remains private and unmerged. All three checks passed on the deployed revision f9e91a8. See the [release review](RELEASE_REVIEW.md) for artifact verification, local rollback, keyboard checks, OS advisories and author-email exposure. The synthetic operator script ran in the downloaded image against Neon with mock transport. Counts matched the local scenario. One proposal was applied and one awaits review. Three synthetic users, zero non-synthetic emails and zero unrevoked sessions remained. Do not run the initializer again.
+**5-E hosted verification** · [PR #28](https://github.com/sujayv26/Orchestrix/pull/28) merged after all three checks passed on `4c0a232`. The initial deployment used `f9e91a8`. See the [release review](RELEASE_REVIEW.md) for artifact verification, local rollback, keyboard checks, OS advisories and author-email exposure. The synthetic operator script ran in the downloaded image against Neon with mock transport. Counts matched the local scenario. One proposal was applied and one awaits review. Three synthetic users, zero non-synthetic emails and zero unrevoked sessions remained. Do not run the initializer again.
 
 Render planning rejected a custom Free-tier shutdown delay despite JSON schema acceptance. Removing the override preserved the application deadline and the existing Blueprint planned successfully. Render rebuilt f9e91a8 with the same image inputs as the downloaded candidate. The secure transfer used Render's API. The [hosted review](RELEASE_REVIEW.md#database-and-hosting) covers viewer login, eight workflow steps, pinned evidence, a 403 audit denial, manager review and isolated approval. The rehearsal is separate from the original nine-task scenario. BLK-002 remains open. Do not retry live integration credentials.
 
@@ -677,10 +677,19 @@ Render planning rejected a custom Free-tier shutdown delay despite JSON schema a
 - [x] Document measured benchmark results.
 - [x] Document known limitations.
 - [x] Update unreleased changelog.
-- [ ] Obtain release approval.
+- [x] Obtain owner acceptance for the synthetic portfolio scope.
+- [ ] Obtain separate production release approval.
 - [ ] Create authorized release tag.
 
 Completion gate: Validated application release with reproducible setup, security controls, verified core workflows and recorded evaluation results.
+
+### Phase 5 closure
+
+The owner accepted the verified synthetic portfolio demonstration on 31 December 2026. [PR #28](https://github.com/sujayv26/Orchestrix/pull/28) merged at `bb7a3db`, preserving all eight commits from the approved head `4c0a232`. The final PR passed [backend](https://github.com/sujayv26/Orchestrix/actions/runs/52877812099), [frontend](https://github.com/sujayv26/Orchestrix/actions/runs/52877812107) and [container verification](https://github.com/sujayv26/Orchestrix/actions/runs/52877812234). Post-merge runs on main cover [backend and offline evaluation](https://github.com/sujayv26/Orchestrix/actions/runs/52911330716) and [frontend and three-engine verification](https://github.com/sujayv26/Orchestrix/actions/runs/52911330705).
+
+[PR #29](https://github.com/sujayv26/Orchestrix/pull/29) changed only the service branch in render.yaml. Its [container check](https://github.com/sujayv26/Orchestrix/actions/runs/52911450703) passed. The manual Blueprint sync deployed merge commit `dbaeec0` to the existing Free service. Both Render references now use `main`. Automatic sync and deployment are off. The original HTTPS origin passed smoke and viewer checks, including secure cookies, anonymous and CSRF denial, five downstream tasks, eight workflow steps, pinned evidence and logout. No database initialization or reviewer-account replacement was required.
+
+See the [release review](RELEASE_REVIEW.md) for cost, cold-start behavior, security findings and the separate publication decision. Keep production promotion, tags and history changes outside this acceptance.
 
 ## 11. Functional requirement traceability
 
@@ -908,7 +917,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Frontend consolidation is closed. Continue the authorized Phase 5 demo only. Keep BLK-002 open and do not retry live credentials.
+Owner publication review only. Keep the repository private, preserve BLK-002 and do not retry live credentials. No further development phase is authorized.
 
 ## 20. Completion and authorization rules
 

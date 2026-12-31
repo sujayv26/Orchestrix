@@ -7,7 +7,7 @@ An engineer reports that authentication is blocked. Which release tasks depend o
 
 Orchestrix helps engineering teams answer those questions. It turns a brief or blocker into a reviewable proposal, traces dependencies and shows the exact source excerpts. A manager reviews the diff before PostgreSQL records the change and its audit history.
 
-**Viewer access** · Ask Sujay for private viewer access. The free service can take a minute to wake. Open **Checkout reliability**, select **Authentication** under Dependencies, then ask Intelligence **What evidence supports Authentication?**
+**Viewer access** · Ask Sujay for private viewer access. The free service can take a minute to wake. If you see a 502, wait and refresh. Open **Checkout reliability**, select **Authentication** under Dependencies, then ask Intelligence **What evidence supports Authentication?**
 
 The demo uses synthetic issues, keyword retrieval and an offline mock model. LangGraph, permissions, graph traversal and approval transactions run against Neon PostgreSQL. Only a manager can apply changes.
 

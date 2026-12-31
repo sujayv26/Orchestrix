@@ -273,7 +273,7 @@ Weeks 8–9.
 
 ### Priority
 
-Optional extension. The owner accepted Milestones 4.1–4.3 within their implemented, offline-verified scope. See [Phase 4 closure](PROGRESS_TRACKER.md#phase-4-closure) for the verification results and outstanding release gates. Phase 5 requires separate authorization.
+Optional extension. The owner accepted Milestones 4.1–4.3 within their implemented, offline-verified scope. See [Phase 4 closure](PROGRESS_TRACKER.md#phase-4-closure) for the verification results and outstanding release gates. See [Phase 5 closure](PROGRESS_TRACKER.md#phase-5-closure) for the later portfolio approval.
 
 ### Milestone 4.1 — GitHub integration and read-only issue import
 
@@ -319,13 +319,15 @@ The owner accepted this extension within its implemented, offline-verified scope
 3. Exposed measured tool activity, clarification and recovery in Planning and Intelligence.
 4. Ran the unchanged offline benchmark and separate held-out tests. Verified isolation, recovery, migration parity, automated browser accessibility checks and hosted CI.
 
-Task ambiguity and evidence relevance remain known limitations. BLK-002, live LLM quality and cost evaluation, manual accessibility verification, production load testing, recovery validation and deployment readiness remain open. Phase 5 requires separate owner authorization.
+Task ambiguity and evidence relevance remain known limitations. BLK-002, live LLM quality and cost evaluation, manual accessibility verification, production load testing and production recovery remain open.
 
 ### Frontend consolidation (closed)
 
 Following Phase 4.4, the owner accepted [PR #26](https://github.com/sujayv26/Orchestrix/pull/26). React now handles the full review workflow. Classic Review bookmarks redirect to React, and the existing FastAPI services continue to enforce permissions and manager approval. See the [parity and verification record](PROGRESS_TRACKER.md#frontend-consolidation). The release gates above remain open.
 
 ## 7. Phase 5 — DevOps, testing and deployment
+
+**Closed for the synthetic portfolio demonstration.** The owner accepted the hosted offline-provider scope in [PR #28](https://github.com/sujayv26/Orchestrix/pull/28). [PR #29](https://github.com/sujayv26/Orchestrix/pull/29) aligned the existing manual service with `main`. The original plan below includes broader release criteria. Staging, production recovery, a release tag and public visibility remain outside this acceptance. See [verification and limitations](RELEASE_REVIEW.md).
 
 ### Timeline
 
