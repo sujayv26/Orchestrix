@@ -23,7 +23,7 @@ export function CreateWorkspace({ actorId }: { actorId: string }) {
   return (
     <Dialog
       title="New workspace"
-      description="Create a workspace for your projects."
+      description="Start a personal workspace. Only you have access until you add members. Next, create your first project."
       trigger={
         <Button>
           <Plus size={16} aria-hidden="true" /> New workspace

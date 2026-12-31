@@ -8,6 +8,7 @@ from pathlib import Path
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
+from app.account_access import mailer
 from app.api.bookmarks import router as bookmark_router
 from app.api.browser_security import BrowserSecurity
 from app.api.errors import register_error_handlers
@@ -74,6 +75,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.database = None
     application.state.evidence_embeddings = None
     application.state.browser_security = BrowserSecurity(config)
+    application.state.mailer = mailer(config)
     application.state.metrics = Metrics()
     application.state.github = (
         synthetic_integration() if config.portfolio_demo else Integration.configure(config)

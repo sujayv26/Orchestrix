@@ -11,7 +11,14 @@ from sqlalchemy.orm import Session
 from app.auth import token_digest
 from app.core.config import Settings
 from app.models import AuthSession, User
-from tests.integration.api_helpers import ORIGIN, browser, credentials, csrf_headers, write
+from tests.integration.api_helpers import (
+    ORIGIN,
+    browser,
+    credentials,
+    csrf_headers,
+    registration_code,
+    write,
+)
 
 pytestmark = pytest.mark.anyio
 COOKIE = "__Host-orchestrix_session"
@@ -31,9 +38,19 @@ async def test_registration_password_login_rotation_and_logout(
             client,
             "POST",
             "/auth/register",
-            {"full_name": "Registered User", **data, "email": f" {data['email'].upper()} "},
+            {
+                "full_name": "Registered User",
+                "code": await registration_code(client, data["email"]),
+                **data,
+                "email": f" {data['email'].upper()} ",
+            },
         )
-        duplicate = await write(client, "POST", "/auth/register", {"full_name": "Other", **data})
+        duplicate = await write(
+            client,
+            "POST",
+            "/auth/register",
+            {"full_name": "Other", "code": await registration_code(client, data["email"]), **data},
+        )
         assert duplicate.status_code == registration.status_code == 204
         with Session(migrated_engine) as db:
             user = db.scalars(select(User).where(User.email == data["email"])).one()
@@ -106,7 +123,12 @@ async def test_login_errors_are_generic_and_credentials_are_redacted(
 ) -> None:
     data = credentials()
     async with browser(migrated_database, auth_login_limit=20) as client:
-        await write(client, "POST", "/auth/register", {"full_name": "User", **data})
+        await write(
+            client,
+            "POST",
+            "/auth/register",
+            {"full_name": "User", "code": await registration_code(client, data["email"]), **data},
+        )
         unknown = await write(client, "POST", "/auth/login", credentials())
         wrong = await write(client, "POST", "/auth/login", {**data, "password": "wrong"})
         fixture_email = f"fixture-{data['email']}"
@@ -134,7 +156,16 @@ async def test_expired_or_inactive_sessions_are_rejected(
     data = credentials()
     async with browser(migrated_database) as client:
         assert (
-            await write(client, "POST", "/auth/register", {"full_name": "Test User", **data})
+            await write(
+                client,
+                "POST",
+                "/auth/register",
+                {
+                    "full_name": "Test User",
+                    "code": await registration_code(client, data["email"]),
+                    **data,
+                },
+            )
         ).status_code == 204
         assert (await write(client, "POST", "/auth/login", data)).status_code == 200
         digest = token_digest(client.cookies.get(COOKIE))
@@ -162,10 +193,11 @@ async def test_expired_or_inactive_sessions_are_rejected(
 
 
 async def test_csrf_registration_limits_and_forged_cookie(migrated_database: Settings) -> None:
-    data = {**credentials(), "full_name": "Test User"}
+    data = {**credentials(), "full_name": "Test User", "code": "x" * 43}
     async with browser(migrated_database, register=False) as client:
         assert (await write(client, "POST", "/auth/register", data)).status_code == 403
     async with browser(migrated_database, auth_registration_limit=1, auth_login_limit=1) as client:
+        data["code"] = await registration_code(client, data["email"])
         headers = await csrf_headers(client)
         for bogus in (
             {},

@@ -90,6 +90,8 @@ def test_fresh_migration_and_round_trip(
         assert set(inspect(engine).get_table_names()) == {
             "alembic_version",
             "auth_sessions",
+            "verified_emails",
+            "email_challenges",
             "users",
             "workspaces",
             "workspace_audit_events",

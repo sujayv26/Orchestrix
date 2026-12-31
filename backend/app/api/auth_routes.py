@@ -2,20 +2,19 @@
 
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Request, Response
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
+from app.account_access import Delivery, EmailRequest, Reset, VerifiedRegistration, complete, issue
 from app.api.browser_security import Browser
 from app.api.errors import APIError
 from app.auth import (
     Credentials,
-    Registration,
     SafeUser,
     active_session,
     login_user,
     normalize_email,
-    register_user,
 )
 from app.core.database import get_session
 from app.core.logging import logger
@@ -49,16 +48,54 @@ def issue_csrf(request: Request, response: Response, security: Browser) -> CSRFT
     return CSRFToken(csrf_token=token)
 
 
-@router.post("/register", status_code=204)
-def register(request: Request, data: Registration, security: Browser, db: DBSession) -> None:
-    if not security.settings.auth_registration_enabled:
-        raise APIError(403, "REGISTRATION_DISABLED")
-    email = normalize_email(data.email)
-    security.throttle(request, email or "", registration=True)
-    if email is None or "\x00" in data.full_name:
+@router.get("/options")
+def access_options(request: Request, security: Browser) -> dict[str, bool]:
+    enabled = request.app.state.mailer is not None and not security.settings.portfolio_demo
+    return {
+        "register": enabled and security.settings.auth_registration_enabled,
+        "reset": enabled and security.settings.auth_recovery_enabled,
+    }
+
+
+def _email(
+    request: Request, security: Browser, raw: str, purpose: str, *, issuance: bool = False
+) -> str:
+    if not access_options(request, security)[purpose]:
+        raise APIError(
+            403, "REGISTRATION_DISABLED" if purpose == "register" else "RECOVERY_DISABLED"
+        )
+    email = normalize_email(raw)
+    security.throttle(request, email or "", registration=True, issuance=issuance)
+    if email is None:
         raise APIError(422, "VALIDATION_ERROR")
-    with db.begin():
-        register_user(db, security.passwords, data, email)
+    return email
+
+
+@router.post("/email-code", status_code=204)
+def send_code(
+    request: Request, data: EmailRequest, security: Browser, db: DBSession, tasks: BackgroundTasks
+) -> None:
+    email = _email(request, security, data.email, data.purpose, issuance=True)
+    code = issue(db, email, data.purpose)
+    if code:
+        delivery: Delivery = request.app.state.mailer
+        tasks.add_task(delivery, email, data.purpose, code)
+
+
+@router.post("/register", status_code=204)
+def register(
+    request: Request, data: VerifiedRegistration, security: Browser, db: DBSession
+) -> None:
+    email = _email(request, security, data.email, "register")
+    if "\x00" in data.full_name:
+        raise APIError(422, "VALIDATION_ERROR")
+    complete(db, security.passwords, email, data)
+
+
+@router.post("/reset-password", status_code=204)
+def reset_password(request: Request, data: Reset, security: Browser, db: DBSession) -> None:
+    email = _email(request, security, data.email, "reset")
+    complete(db, security.passwords, email, data)
 
 
 @router.post("/login")

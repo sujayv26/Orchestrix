@@ -67,6 +67,30 @@ class User(EntityTimestamps, Base):
     is_active: Mapped[bool] = mapped_column(server_default=true())
 
 
+class VerifiedEmail(Base):
+    __tablename__ = "verified_emails"
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    email: Mapped[str] = mapped_column(String(254))
+    verified_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class EmailChallenge(Base):
+    __tablename__ = "email_challenges"
+    __table_args__ = (
+        CheckConstraint("purpose IN ('register','reset')", name="ck_challenge_purpose"),
+        Index("ix_email_challenges_expiry", "expires_at"),
+    )
+    identity: Mapped[bytes] = mapped_column(LargeBinary, primary_key=True)
+    purpose: Mapped[str] = mapped_column(String(8), primary_key=True)
+    digest: Mapped[bytes] = mapped_column(LargeBinary)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+
+
 class AuthSession(Base):
     __tablename__ = "auth_sessions"
     __table_args__ = (

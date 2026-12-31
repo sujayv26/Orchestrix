@@ -6,7 +6,7 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - The owner accepted [Phase 5](#phase-5-closure) for the verified synthetic portfolio demonstration.
-- Latest completed milestone: 5.5 within the approved portfolio scope. Production release and publication remain separate decisions.
+- Latest accepted milestone: 5.5 within the approved portfolio scope. See the [Phase 6 recovery ledger](#phase-6-recovery-ledger) for branch work. Production release and publication remain separate decisions.
 - The owner accepted [frontend consolidation](#frontend-consolidation) in [PR #26](https://github.com/sujayv26/Orchestrix/pull/26).
 - Phases 1 and 2 and the approved offline scope of Phases 3 and 4 are complete. See [Phase 4.4 closure](#phase-44-closure) for verification and remaining release gates.
 - Git initialization: Initialized locally on main.
@@ -20,10 +20,18 @@ Owner scope on `feat/saas-productization` starts from `b598b8f`. Only 6-A and 6-
 
 ### 6-A | Public entry and walkthrough
 
+- Pushed `3c9f427`. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52914404269) passed.
 - Implemented signed-out home, interactive release example, accessible theme controls and a three-step tour using verified hosted screenshots. The tour needs no session or workspace read. Existing members retain the directory. Protected deep links and expired sessions retain sign-in.
-- The previous entry required credentials to see the product. New members also had no guided first project. Directory copy now explains the next step. Continue with verified account access and first-project creation in 6-B. The account action remains closed.
+- The previous entry required credentials to see the product. New members also had no guided first project. Directory copy now explains the next step. The account action stays closed when email access is unavailable.
 - Production build and type check passed. ESLint on src and e2e and Prettier on changed files passed. Four current app Vitest cases and four Chromium cases passed, including a scoped axe check and widths 320 to 1440. One live-stack case skipped. Use Vitest `--dir src` and ESLint `src e2e` locally because an ignored Phase 4 snapshot under test-results contains old tests and configuration.
 - Reproduce with `npm run dev` from frontend and a local API, or run Playwright `landing.pw.ts` with its stubbed signed-out session. Captures stay under frontend/test-results/phase6.
+
+### 6-B | Email verification and first project
+
+- Branch delivery under `feat(auth): verify email ownership and guide first project setup`. Resolve the commit with `git log --oneline --grep="verify email ownership"`. The reviewed portfolio remains on main with no database, credential or configuration changes.
+- Added Alembic `20261231_0011`, purpose-bound email codes, verified-only recovery and session revocation. Reused sign-in, logout, CSRF, throttling, manager permissions and project transactions. Setup resumes from persisted memberships and projects. The optional sample adds five synthetic tasks, four dependencies and ten audit events. See [account security](SECURITY.md#email-proof-and-recovery) and [local verification](DEVELOPMENT.md#provision-a-local-demonstration-account).
+- Disposable PostgreSQL passed 40 authentication, migration and portfolio checks plus 19 project, configuration and mail checks. Ruff and mypy passed. The frontend build, ESLint and 11 focused Vitest cases passed. Chromium completed the tour, real workspace administration and registration through reset. The interrupted verification case passed in Chromium and Firefox. Local WebKit exited at launch on Windows before executing the case. Check the final branch workflow for Linux WebKit.
+- Next review the branch checks, then obtain approval for a controlled email test using a verified sender and a restricted sending key with zero billable overage. No live mail was sent. Keep registration closed pending security acceptance. Google sign-in is deferred. No authorization for 6-C through 6-F, deployment, visibility changes or merge.
 
 ## 2. Status definitions
 

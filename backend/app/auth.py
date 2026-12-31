@@ -11,7 +11,6 @@ from argon2 import PasswordHasher
 from argon2.exceptions import InvalidHashError, VerificationError, VerifyMismatchError
 from pydantic import BaseModel, ConfigDict, Field, SecretStr, StringConstraints
 from sqlalchemy import select, update
-from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
@@ -91,14 +90,6 @@ class Passwords:
 
     def needs_rehash(self, encoded: str) -> bool:
         return self._hasher.check_needs_rehash(encoded)
-
-
-def register_user(session: Session, passwords: Passwords, data: Registration, email: str) -> None:
-    session.execute(
-        insert(User)
-        .values(full_name=data.full_name, email=email, password_hash=passwords.hash(data.password))
-        .on_conflict_do_nothing(index_elements=[User.email])
-    )
 
 
 def login_user(

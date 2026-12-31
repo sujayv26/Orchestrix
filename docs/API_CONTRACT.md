@@ -57,7 +57,10 @@ Successful login issues a server-managed opaque session in an `HttpOnly` cookie.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| POST | /auth/register | Register user, if self-registration is enabled |
+| GET | /auth/options | Available actions as boolean `register` and `reset` flags |
+| POST | /auth/email-code | Request a verification or recovery code |
+| POST | /auth/register | Complete email verification and registration |
+| POST | /auth/reset-password | Replace the password and revoke all sessions |
 | POST | /auth/login | Authenticate user |
 | POST | /auth/logout | End authenticated session |
 | GET | /auth/me | Retrieve current user |
@@ -65,7 +68,7 @@ Successful login issues a server-managed opaque session in an `HttpOnly` cookie.
 
 Do not return password hashes, secrets or internal authentication information.
 
-Login and `/auth/me` return `id`, `email` and `full_name`. Registration accepts `full_name`, `email` and `password`. Enabled registration returns 204 for a valid new or existing email. Failed credential checks return one 401 `INVALID_CREDENTIALS` response. Throttled attempts return 429 with `Retry-After`. Logout clears cookies and returns 204, including for an already invalid session.
+Login and `/auth/me` return `id`, `email` and `full_name`. Send `email` and `purpose` (`register` or `reset`) to the code endpoint. A valid request returns 204 regardless of account eligibility. Delivery happens after the transaction. Complete within 15 minutes with `email`, the 43-character `code` and a new `password` (15 to 128 characters). Include `full_name` for registration. Replacement codes invalidate earlier ones for that address and purpose. Incorrect, expired and consumed codes return 400 `INVALID_EMAIL_CODE` when correctly shaped. Malformed bodies return 422. A disabled action returns 403 for a valid body. Recovery returns 204 on success. Neither flow logs the user in. Enabled registration returns 204 for a valid new or existing email. Failed credential checks return one 401 `INVALID_CREDENTIALS` response. Throttled attempts return 429 with `Retry-After`. Logout clears cookies and returns 204, including for an already invalid session.
 
 Send the CSRF token in `X-CSRF-Token` with browser credentials and an exact trusted `Origin` on every write, including registration, login and logout. Fetch a fresh token after successful login. Invalid origins and tokens return 403 `CSRF_REJECTED`. GET responses omit authentication secrets and use `Cache-Control: no-store`.
 
@@ -105,7 +108,7 @@ Workspace creation accepts `name` and optional `description` and returns 201 wit
 
 Every project lookup must validate the current user's workspace membership.
 
-Managers may create, update and archive projects. Project creation starts at plan version 1 and has no precondition against an existing version. PATCH and DELETE on an existing project require the version header in §22.
+Managers may create, update and archive projects. Send `name` for a blank project. Creation starts at plan version 1 and has no precondition against an existing version. An explicit boolean `sample: true` selects a fixed synthetic project, overriding the supplied name, description and status. Its five tasks and four dependencies advance the plan to version 10 with an audit record per change. All writes share the creation transaction. PATCH and DELETE on an existing project require the version header in §22.
 
 Project and task CRUD hide archived resources by default. Authorized GET requests can pass `include_archived=true`, which includes archived resources in their existing workspace scope. The project lifecycle allows planned, active, on hold and completed states through create and update. DELETE records the terminal archived state and timestamp. Archived projects and their tasks cannot be edited. A repeated DELETE with the current version is a no-op for an already archived resource. Task DELETE still requires an editable parent project. Project and task creation return 201, and DELETE returns 204.
 

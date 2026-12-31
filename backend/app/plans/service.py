@@ -152,6 +152,12 @@ def create_project(
 ) -> ProjectView:
     with db.begin():
         require_workspace(db, workspace_id, change.actor_id, roles=MANAGER_ROLES, lock=True)
+        if data.sample:
+            data = ProjectCreate(
+                name="Sample - Checkout release",
+                description="Synthetic onboarding project. Explore Authentication in Dependencies.",
+                sample=True,
+            )
         project = Project(
             workspace_id=workspace_id,
             created_by=change.actor_id,
@@ -174,6 +180,11 @@ def create_project(
             },
             project_id=project.id,
         )
+        if data.sample:
+            # The new plan is private to this transaction. Reuse the normal staging rules.
+            from app.plans.sample import populate_sample
+
+            populate_sample(db, project, change)
         return ProjectView.model_validate(project)
 
 

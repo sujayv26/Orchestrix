@@ -17,17 +17,29 @@ from app.main import create_app
 ORIGIN = "https://app.example.com"
 
 
+class BrowserClient(httpx.AsyncClient):
+    """Only the in-process test client owns this synthetic inbox."""
+
+    def __init__(self, app: Any) -> None:
+        super().__init__(transport=httpx.ASGITransport(app=app), base_url=ORIGIN)
+        self.inbox: dict[tuple[str, str], str] = {}
+        app.state.mailer = self.deliver
+
+    def deliver(self, email: str, purpose: str, code: str) -> None:
+        self.inbox[email, purpose] = code
+
+
 @asynccontextmanager
 async def browser(
     settings: Settings, *, register: bool = True, **config: object
-) -> AsyncIterator[httpx.AsyncClient]:
+) -> AsyncIterator[BrowserClient]:
     settings = settings.model_copy(
         update={"auth_trusted_origins": (ORIGIN,), "auth_registration_enabled": register, **config}
     )
     app = create_app(settings)
     async with (
         app.router.lifespan_context(app),
-        httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url=ORIGIN) as client,
+        BrowserClient(app) as client,
     ):
         yield client
 
@@ -56,9 +68,23 @@ def credentials() -> dict[str, str]:
     return {"email": f"{uuid4().hex}@example.com", "password": token_urlsafe(24)}
 
 
+async def registration_code(client: httpx.AsyncClient, email: str) -> str:
+    assert isinstance(client, BrowserClient)
+    response = await write(
+        client, "POST", "/auth/email-code", {"email": email, "purpose": "register"}
+    )
+    assert response.status_code == 204
+    return client.inbox.pop((email.strip().lower(), "register"))
+
+
 async def register_and_login(client: httpx.AsyncClient) -> dict[str, Any]:
     data = credentials()
-    registration = await write(client, "POST", "/auth/register", {"full_name": "Test User", **data})
+    registration = await write(
+        client,
+        "POST",
+        "/auth/register",
+        {"full_name": "Test User", **data, "code": await registration_code(client, data["email"])},
+    )
     assert registration.status_code == 204, registration.text
     result = await write(client, "POST", "/auth/login", data)
     assert result.status_code == 200, result.text

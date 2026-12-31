@@ -57,6 +57,11 @@ class Settings(BaseSettings):
     metrics_token: SecretStr | None = Field(default=None, min_length=32, repr=False, exclude=True)
     database_sslmode: Literal["disable", "verify-full"] = "disable"
     auth_registration_enabled: bool = False
+    auth_recovery_enabled: bool = False
+    auth_mail_key: SecretStr | None = Field(default=None, min_length=16, repr=False, exclude=True)
+    auth_mail_from: str | None = Field(
+        default=None, pattern=r"^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$"
+    )
     portfolio_demo: bool = False
     auth_allow_insecure_local_cookies: bool = False
     auth_csrf_secret: SecretStr | None = None
@@ -120,6 +125,18 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_auth(self) -> Self:
         """Validate session policy and require explicit hosted security settings."""
+        if self.portfolio_demo and (self.auth_recovery_enabled or self.auth_mail_key):
+            raise ValueError("Portfolio email access is disabled")
+        if bool(self.auth_mail_key) != bool(self.auth_mail_from):
+            raise ValueError("Configure both the mail sender and the sending key")
+        if self.auth_mail_key and (
+            self.environment == "testing"
+            or not self.auth_mail_key.get_secret_value().isascii()
+            or any(
+                c.isspace() or not c.isprintable() for c in self.auth_mail_key.get_secret_value()
+            )
+        ):
+            raise ValueError("Use a valid sending key outside the test environment only")
         if self.auth_idle_seconds > self.auth_absolute_seconds:
             raise ValueError("Idle timeout must fit within the absolute session lifetime")
         if self.auth_csrf_secret is not None and len(self.auth_csrf_secret.get_secret_value()) < 32:

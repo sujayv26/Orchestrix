@@ -17,6 +17,7 @@ interface DirectoryItem {
 
 export function Directory({
   kind,
+  canCreate,
   items,
   workspaceId,
   hasMore,
@@ -25,6 +26,7 @@ export function Directory({
   onMore,
 }: {
   kind: "workspace" | "project";
+  canCreate?: boolean;
   items: DirectoryItem[];
   workspaceId?: string;
   hasMore: boolean;
@@ -46,7 +48,9 @@ export function Directory({
         description={
           isWorkspace
             ? "Choose New workspace to organize your first project. You can return here at any time."
-            : "No active projects yet. Check the workspace name or ask a manager about project access."
+            : canCreate
+              ? "Choose New project to start from scratch or explore a sample with synthetic tasks."
+              : "No active projects yet. Check the workspace name or ask a manager about project access."
         }
       />
     );

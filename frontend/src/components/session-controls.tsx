@@ -73,6 +73,14 @@ export function SignInForm({ expired }: { expired: boolean }) {
           </Button>
         </div>
       </form>
+      <Link className="text-action" to="/?access=reset">
+        Forgot password?
+      </Link>
+      {!expired && (
+        <Link className="text-action" to="/?access=create">
+          Create account
+        </Link>
+      )}
       {!expired && (
         <Link className="text-action" to="/">
           About Orchestrix

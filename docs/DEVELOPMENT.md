@@ -96,7 +96,7 @@ Run `npm.cmd run lint`, `npm.cmd run format:check`, `npm.cmd run typecheck`, `np
 
 Install Chromium, Firefox and WebKit with `npx.cmd playwright install chromium firefox webkit`. Playwright runs all three by default. Use `npm.cmd run test:e2e -- --project=chromium` for a single installed engine.
 
-For the full acceptance suite, start a disposable FastAPI and PostgreSQL stack at `127.0.0.1:8000` with registration, loopback HTTP cookies and `http://127.0.0.1:5178` as a trusted origin. The CI workflow contains the exact disposable test settings. Set `ORCHESTRIX_API_TARGET` if the API runs on a different loopback port. From `frontend`, run:
+For the full acceptance suite, start a disposable FastAPI and PostgreSQL stack at `127.0.0.1:8000` with registration, loopback HTTP cookies and `http://127.0.0.1:5178` as a trusted origin. Use the [CI settings](../.github/workflows/frontend-ci.yml) and start `tests.browser_app:create_app` instead of the normal factory with a migrated `orchestrix_test` database, environment `testing`, recovery enabled and an empty private temporary directory in `ORCHESTRIX_E2E_INBOX`. Share that path with Playwright. This test-only factory delivers codes locally to synthetic UUID addresses. The tests consume and remove them. No public mailbox route exists. Do not include the inbox in artifacts. The regular API and Docker runtime have no test inbox. Set `ORCHESTRIX_API_TARGET` if the API runs on a different loopback port. From `frontend`, run:
 
 ```powershell
 npm.cmd run build
@@ -235,21 +235,11 @@ The application writes JSON operational logs with a server-generated correlation
 
 ### Provision a local demonstration account
 
-Run the migrations first. For a loopback-only Uvicorn session, set `ORCHESTRIX_AUTH_ALLOW_INSECURE_LOCAL_COOKIES=true` and temporarily set `ORCHESTRIX_AUTH_REGISTRATION_ENABLED=true` in the ignored `backend/.env`. Restart the API, then provision the desired user through the browser API. The following PowerShell example prompts for credentials without storing them in the repository:
+For a local synthetic walkthrough use the [browser review demo](#browser-review-demo). Keep the hosted demo separate. At the signed-out home select **Explore demo** for a guided preview without credentials, or **Sign in** with an existing account. The workspace directory offers **New workspace**. A manager can open **New project** and choose a blank plan or a labeled synthetic sample. A saved workspace survives an interrupted setup. Return to its project list to continue.
 
-```powershell
-$origin = 'http://127.0.0.1:8000'
-$email = Read-Host 'Demo email'
-$name = Read-Host 'Demo display name'
-$credential = [PSCredential]::new($email, (Read-Host 'New password (at least 15 characters)' -AsSecureString))
-$csrf = Invoke-RestMethod "$origin/api/v1/auth/csrf" -SessionVariable demo
-$headers = @{ Origin = $origin; 'X-CSRF-Token' = $csrf.csrf_token }
-$body = @{ full_name = $name; email = $email; password = $credential.GetNetworkCredential().Password } | ConvertTo-Json
-Invoke-RestMethod "$origin/api/v1/auth/register" -WebSession $demo -Headers $headers -Method Post -ContentType 'application/json' -Body $body
-Remove-Variable body, credential
-```
+For an authorized email test on a separate local installation, migrate to head, configure the exact browser origin and supply `ORCHESTRIX_AUTH_MAIL_FROM` and `ORCHESTRIX_AUTH_MAIL_KEY` through private configuration. Use a verified sender and a domain-restricted [sending key](https://resend.com/docs/dashboard/api-keys/introduction). Check that the account has a zero-cost allowance and cannot incur charges. No external delivery was enabled for this checkpoint. Enable only the requested local flows with `ORCHESTRIX_AUTH_REGISTRATION_ENABLED` and `ORCHESTRIX_AUTH_RECOVERY_ENABLED`. Restart after changing settings.
 
-Disable registration again and restart the API after provisioning. Use a new `GET /api/v1/auth/csrf` token before login and after each successful login. Keep browser cookies and send the token in `X-CSRF-Token` on writes. The authenticated user can see their UUID through `GET /api/v1/auth/me` and share it with their workspace administrator. Synthetic seed users have no sign-in credentials. Session, CORS, cookie and throttle settings are documented in [Security](SECURITY.md).
+Choose **Create account**, request an email code and enter the code, name and password. After interruption, use **I have a code** with the same address. Sign in explicitly. Use **Forgot password?** to request a separate recovery code. Disable both local switches after testing and keep the mail key out of the repository. For API clients see the [auth contract](API_CONTRACT.md#4-authentication-endpoints) and [security policy](SECURITY.md#email-proof-and-recovery).
 
 ### Create a project and task
 

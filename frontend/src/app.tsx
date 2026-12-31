@@ -19,6 +19,8 @@ import {
 } from "@/lib/queries";
 import { projectPath, sections, type ProjectSection } from "@/lib/routes";
 
+const AccountAccess = lazy(() => import("@/components/account-access"));
+const CreateProject = lazy(() => import("@/components/create-project"));
 const Landing = lazy(() => import("@/components/landing"));
 const EvidenceWorkspace = lazy(() => import("@/components/evidence-workspace"));
 const Intelligence = lazy(() => import("@/components/intelligence"));
@@ -100,24 +102,20 @@ function ApplicationRoute({
   }
 
   if (!actor) {
-    if (!missing && !params.workspaceId && !sessionExpired(client)) {
+    if (!missing && !params.workspaceId) {
       const access = search.get("access");
-      if (access === "create")
+      if (access === "create" || access === "reset")
         return (
-          <ApplicationFrame title="Create account" sessionState="signed-out">
-            <section className="surface workflow-panel sign-in-panel">
-              <h1>Create account</h1>
-              <p>Registration is closed. You can explore the product tour without an account.</p>
-              <Button asChild>
-                <Link to="/">Explore Orchestrix</Link>
-              </Button>
-              <Link className="text-action" to="/?access=signin">
-                Sign in
-              </Link>
-            </section>
+          <ApplicationFrame
+            title={access === "create" ? "Create account" : "Reset password"}
+            sessionState="signed-out"
+          >
+            <Suspense fallback={<LoadingState label="Opening account access..." />}>
+              <AccountAccess key={access} reset={access === "reset"} />
+            </Suspense>
           </ApplicationFrame>
         );
-      if (access !== "signin")
+      if (!sessionExpired(client) && access !== "signin")
         return (
           <Suspense fallback={<LoadingState label="Opening Orchestrix..." />}>
             <Landing />
@@ -280,6 +278,13 @@ function ProjectsRoute({ session, workspace }: { session: Session; workspace: Wo
     <ApplicationFrame
       title={workspace.name}
       description={workspace.description}
+      actions={
+        workspace.role === "manager" ? (
+          <Suspense>
+            <CreateProject key={workspace.id} workspaceId={workspace.id} actorId={session.id} />
+          </Suspense>
+        ) : undefined
+      }
       sessionState="authenticated"
       session={session}
       workspace={workspace}
@@ -289,6 +294,7 @@ function ProjectsRoute({ session, workspace }: { session: Session; workspace: Wo
       ) : query.data ? (
         <Directory
           kind="project"
+          canCreate={workspace.role === "manager"}
           workspaceId={workspace.id}
           items={query.data.pages.flatMap((page) => page.items)}
           hasMore={query.hasNextPage}

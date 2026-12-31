@@ -28,6 +28,7 @@ class PlanInput(BaseModel):
 
 
 class ProjectCreate(PlanInput):
+    sample: bool = Field(default=False, strict=True)
     name: ProjectName
     description: Description | None = None
     status: EditableProjectStatus = "planned"

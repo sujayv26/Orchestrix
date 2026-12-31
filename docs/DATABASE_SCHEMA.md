@@ -65,6 +65,8 @@ Local email and password authentication uses Argon2id and server-managed opaque 
 
 #### Authentication sessions
 
+Revision `20261231_0011` adds email proof. The `email_challenges` key combines a digest of the normalized address with its purpose. The row holds the random code digest, expiry and optional recovery user reference. Expired rows are removed on subsequent issuance. `verified_emails` records user ID, address and verification time in the same transaction as account creation. Recovery requires the recorded and current addresses to match. Legacy and synthetic identities receive no inferred verification. A downgrade drops both tables and loses verification history. Prefer a forward fix or restore from a protected backup before re-enabling email access.
+
 Revision `20261220_0002` adds `auth_sessions` with a UUID key, restrictive user foreign key, unique 32-byte token digest, UTC creation and activity timestamps, fixed expiration and optional revocation timestamp and reason. The user and expiration indexes support session management. Session tokens remain in the browser cookie. Downgrading this revision removes sessions and requires a fresh login after upgrading.
 
 ### 4.2 workspaces

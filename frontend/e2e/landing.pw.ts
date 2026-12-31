@@ -5,6 +5,9 @@ test("signed-out visitors can trace impact, tour verified screens and enter rest
   page,
 }, info) => {
   await page.route("**/api/v1/auth/me", (route) => route.fulfill({ status: 401 }));
+  await page.route("**/api/v1/auth/options", (route) =>
+    route.fulfill({ json: { register: false, reset: false } }),
+  );
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toContainText("One blocker");
   await page.getByRole("button", { name: "Resolve blocker" }).click();
