@@ -10,7 +10,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 
 - Packaged the React workspace and FastAPI in one non-root container. Added a private CI candidate, vulnerability scans, an inventory and an isolated PostgreSQL restore drill.
 - Added authenticated service and workflow metrics, optional local Prometheus and Grafana, and a [synthetic portfolio setup](ops/README.md) with restricted viewer access.
-- Added a [Render Blueprint](render.yaml) for the approved demo target. Hosting and production sign-off remain pending.
+- Added a [Render Blueprint](render.yaml) for the approved demo target. The [restricted demo](https://orchestrix-portfolio-6g4s.onrender.com) runs on Render Free and Neon. Production sign-off remains open.
 
 - Added [Phase 4.4 orchestration](docs/AGENT_ORCHESTRATION.md) with a single local LangGraph workflow, typed service calls and measured execution details in Planning and Intelligence.
 - Restricted planning recovery to the original actor and checked clarification versions and task candidates. Bounded retries, database waits and workflow duration. Added interruption and isolation tests.
@@ -106,7 +106,7 @@ The changelog follows a Keep a Changelog-style structure, and approved applicati
 - Approval tests verify live role and workspace scope, CSRF, membership changes during lock waits, and evidence access on approval and replay.
 - Model calls use a per-session call and token allowance and redact request data, responses, credentials and provider errors from operational telemetry.
 
-## Project release status
+## Historical status at Milestone 3.2
 
 - Current stage: Phase 3, Milestone 3.2 — AI Planning Engine.
 - Application implementation: Backend and database foundations, workspace authorization, project planning and dependency analysis, transactional human approvals, and a basic authenticated browser review interface.

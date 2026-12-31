@@ -25,7 +25,18 @@ The existing Neon Free project in Singapore runs PostgreSQL 18. The candidate ap
 
 The database-specific login can insert tasks. It cannot administer Neon, create schema objects, change the migration version, truncate tasks, modify immutable versions or delete audit events. Using this login, the operator script created three synthetic users, nine tasks, six dependencies, five issues and eight document versions. One proposal remains in review. The other has one applied decision, with ten total audit events in the workspace. All seed sessions were revoked. **Do not reseed.**
 
-This exercise used the downloaded container with an in-process API transport against Neon. Render has no verified origin. Render read the private branch after the owner connected Git deployment credentials. Its plan rejected a paid-only shutdown override. The corrected Blueprint leaves shutdown timing to Render and retains the 20-second Uvicorn deadline. Cost controls, secure environment injection, HTTPS, browser workflows and hosted captures still require verification.
+The [hosted application](https://orchestrix-portfolio-6g4s.onrender.com) runs the Docker build of `f9e91a8` on Render Free, Singapore. [Backend](https://github.com/sujayv26/Orchestrix/actions/runs/52875664155), [frontend](https://github.com/sujayv26/Orchestrix/actions/runs/52875664181) and [container](https://github.com/sujayv26/Orchestrix/actions/runs/52875664160) checks passed before the manual sync. Render rebuilt the reviewed source. Docker inputs match the downloaded candidate. The service was live 91 seconds after creation of the deploy. This measures the initial rollout only.
+
+The owner confirmed no payment method was attached. Both services use free plans. No hosting purchase or paid model call was made. Auto-sync, automatic deployment, preview environments and open registration remain disabled. Render reported 142,372,860 bytes of memory usage at 01:16 UTC on 31 December 2026. One sample cannot establish peak usage or production capacity.
+
+| Browser and API checks on the HTTPS origin | Observed result |
+|---|---|
+| Routes and sessions | Liveness, readiness, React deep links and assets passed. Unknown API routes and a request for .env returned 404. Anonymous session inspection returned 401. The session and renewed CSRF cookies were host-only, Secure, HttpOnly, SameSite Strict and scoped to /. A missing CSRF token returned 403. Logouts returned 204. |
+| Restricted viewer | Keyboard navigation selected Authentication and showed five downstream tasks. Audit access returned 403. A real eight-step question workflow used the mock provider. The viewer inspected synthetic issue 42, version 2. Escape restored focus. |
+| Authorized manager | Inspected the pending Checkout comparison, evidence, validation and applied history in the browser. A separate synthetic Release rehearsal project received a one-task proposal through the hosted API. The manager validated, submitted and approved that specific proposal. The graph and audit confirmed the result. The original Checkout proposal remains in review. |
+| Responsive sample | [Desktop graph](portfolio/graph.png), [answer and execution](portfolio/answer.png), [manager studio](portfolio/studio.png), [tablet queue](portfolio/review.png) and [mobile view](portfolio/mobile.png) are hosted Chromium captures. No page-wide horizontal overflow was observed at those widths. The three-engine regression ran separately in CI. |
+
+The application connects through Neon's public TLS endpoint. No private network link, production staging environment or offsite recovery service was provisioned. A hosted rollback and a full manual accessibility assessment remain unverified.
 
 ## Residual image advisories
 
@@ -44,8 +55,8 @@ Treat this as a review of reachable application paths. Local privilege escalatio
 
 ## Before changing visibility
 
-- Gitleaks inspected the candidate source and 97 history commits. The single reviewed match is a tokenizer integrity checksum in `backend/app/evidence/embeddings.py`. No credential was confirmed. Repeat the scan on the final publication revision.
+- Gitleaks inspected the candidate source and 97 history commits. The single reviewed match is a tokenizer integrity checksum in `backend/app/evidence/embeddings.py`. No credential was confirmed. Additional redacted scans of the three recovery commits through f9e91a8 found no leaks. Repeat the scan on the final publication revision.
 - **Personal author email is present in Git history.** Visibility would expose it. Decide whether this is acceptable before publication. A private address setting for future commits leaves existing metadata unchanged. No history was rewritten.
-- Reviewed tracked environment samples and synthetic screenshots. No active credentials or real issue payloads were identified. The new portfolio captures show local test data. Keep raw browser artifacts, private logs, provider identifiers and operator credentials outside Git.
+- Reviewed tracked environment samples and synthetic screenshots. No active credentials or real issue payloads were identified. The portfolio captures show synthetic data on Render. Keep raw browser artifacts, private logs, provider identifiers and operator credentials outside Git.
 - Original diagrams use local vector shapes. Browser dependency notices ship at `/assets/THIRD-PARTY.txt`. Retain upstream licenses including psycopg's LGPL and the applicable MPL notices. Confirm distribution obligations and choose the project license before public distribution.
 - Keep BLK-002, live model quality and cost, ambiguous task selection, source relevance, full accessibility, production load, uptime and offsite recovery open. The offline demo cannot resolve these gates.

@@ -138,7 +138,7 @@ Keep costly live-model evaluations separate from ordinary pull request CI unless
 
 ## 10. Continuous delivery and deployment
 
-The diagram below defines the production promotion policy. The separately authorized pre-merge portfolio target uses the [manual demo procedure](#13-proposed-hosted-architecture). Neither a successful branch build nor a hosted portfolio walkthrough authorizes production promotion.
+The diagram below defines the production promotion policy. The separately authorized pre-merge portfolio target uses the [manual demo procedure](#13-hosted-portfolio-architecture). Neither a successful branch build nor a hosted portfolio walkthrough authorizes production promotion.
 
 ```mermaid
 flowchart TD
@@ -192,15 +192,17 @@ Prefer immutable image digests for reliable deployment promotion.
 
 ## 12. Cloud hosting strategy
 
-The approved demonstration targets Singapore on [Render Free](https://render.com/docs/free) and [Neon Free](https://neon.com/docs/introduction/plans). Verify both accounts still qualify before applying. Render lists [0.1 CPU and 512 MB](https://render.com/docs/compute-plans), 750 free workspace hours monthly and idle spin-down after 15 minutes. Check bandwidth and build entitlements. Do not activate with billable overages possible. Neon lists 100 CU-hours and 1 GB storage per project with 5 GB public transfer and idle suspension after five minutes. Health probes can keep a database active. Monitor usage and suspend before exhaustion. Never use artificial keep-alive requests.
+The demonstration runs in Singapore on [Render Free](https://render.com/docs/free) and [Neon Free](https://neon.com/docs/introduction/plans). Verify both accounts still qualify before applying. Render lists [0.1 CPU and 512 MB](https://render.com/docs/compute-plans), 750 free workspace hours monthly and idle spin-down after 15 minutes. Check bandwidth and build entitlements. Do not activate with billable overages possible. Neon lists 100 CU-hours and 1 GB storage per project with 5 GB public transfer and idle suspension after five minutes. Health probes can keep a database active. Monitor usage and suspend before exhaustion. Never use artificial keep-alive requests.
 
-## 13. Proposed hosted architecture
+## 13. Hosted portfolio architecture
 
 ![Private image checks, manual source gate and isolated hosting target](diagrams/delivery.svg)
 
-**Pending provisioning.** The [candidate workflow](../.github/workflows/container.yml) scans the PR head, tests migrations, exercises the real approval on disposable data, restores a backup and produces checksums and a CycloneDX inventory. All critical and fixable high image findings block it. Review [residual advisories](RELEASE_REVIEW.md#residual-image-advisories) separately. A private manual run or the initial feature PR retains a compressed archive for one day. PR updates still build, smoke-test and scan. They upload a new archive only when the previous commit is available and image inputs changed. If the base is unavailable or the archive expires, check storage before dispatching a fresh private build.
+**[Live restricted demo](https://orchestrix-portfolio-6g4s.onrender.com)** · The [verification record](RELEASE_REVIEW.md#database-and-hosting) covers the initial rollout. Reuse the existing manual Blueprint and database. Never repeat initialization against the live demo.
 
-Render builds from the same approved Git SHA. This is a source rebuild, without binary digest promotion. The private Actions archive remains the rollback reference. Using GHCR would require a separate private pull credential and package access. No image is published to a registry.
+The [candidate workflow](../.github/workflows/container.yml) scans the PR head, tests migrations, exercises the real approval on disposable data, restores a backup and produces checksums and a CycloneDX inventory. All critical and fixable high image findings block it. Review [residual advisories](RELEASE_REVIEW.md#residual-image-advisories) separately. A private manual run or the initial feature PR retains a compressed archive for one day. PR updates still build, smoke-test and scan. They upload a new archive only when the previous commit is available and image inputs changed. If the base is unavailable or the archive expires, check storage before dispatching a fresh private build.
+
+Render builds from the same approved Git SHA. This is a source rebuild, without binary digest promotion. The checked archive is a reference for the one-day retention window. Keep a protected compatible copy or rebuild and reverify the previous revision before relying on it for rollback. Using GHCR would require a separate private pull credential and package access. No image is published to a registry.
 
 1. Verify the remote feature SHA, all mandatory checks and the candidate archive with SHA256SUMS. Verify owner approval for the isolated demonstration, repository-only Git access, no paid overages and the correct workspace. Stop on any mismatch.
 2. Reuse the approved Neon Free project in Singapore (PostgreSQL 18). Only initialize an empty orchestrix_demo once. Local PostgreSQL 17 remains the disposable test target. Use the direct host and separate migration and runtime roles. Grant runtime only database connect, schema usage, required table DML and sequence usage. Retain database constraints and append-only triggers. Verify the actual privileges with the synthetic role matrix. Keep elevated credentials out of Render.

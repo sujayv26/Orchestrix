@@ -1,17 +1,19 @@
 <p align="center"><img src="frontend/public/orchestrix.svg" width="80" alt="Royal Orbit"></p>
 <h1 align="center">Orchestrix</h1>
 <p align="center"><strong>Trace a blocker from the first report to an approved project change.</strong></p>
-<p align="center"><a href="ops/README.md">Run the demo</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/AGENT_ORCHESTRATION.md">LangGraph</a> · <a href="docs/README.md">Engineering guide</a></p>
+<p align="center"><a href="https://orchestrix-portfolio-6g4s.onrender.com">Open live demo</a> · <a href="ops/README.md">Run locally</a> · <a href="docs/ARCHITECTURE.md">Architecture</a> · <a href="docs/AGENT_ORCHESTRATION.md">LangGraph</a> · <a href="docs/README.md">Engineering guide</a></p>
 
 An engineer reports that authentication is blocked. Which release tasks depend on it? What evidence supports the report? Who can change the plan?
 
 Orchestrix helps engineering teams answer those questions. It turns a brief or blocker into a reviewable proposal, traces dependencies and shows the exact source excerpts. A manager reviews the diff before PostgreSQL records the change and its audit history.
 
-**Portfolio demo** · The local build uses synthetic issues, an offline mock model and keyword retrieval. LangGraph, permission checks, graph traversal and approval transactions run against PostgreSQL. The private container passed the synthetic workflow on Neon. Render verification is pending.
+**Viewer access** · Ask Sujay for private viewer access. The free service can take a minute to wake. Open **Checkout reliability**, select **Authentication** under Dependencies, then ask Intelligence **What evidence supports Authentication?**
+
+The demo uses synthetic issues, keyword retrieval and an offline mock model. LangGraph, permissions, graph traversal and approval transactions run against Neon PostgreSQL. Only a manager can apply changes.
 
 ![Dependency workspace showing one blocked task, two branches and independent work](docs/portfolio/graph.png)
 
-*Local walkthrough · Authentication reaches five downstream tasks. Marketing and payment instrumentation stay outside the impact set.*
+*Hosted walkthrough · Authentication reaches five downstream tasks. Marketing and payment instrumentation stay outside the impact set.*
 
 ## How a decision moves through the system
 
@@ -29,7 +31,7 @@ Orchestrix helps engineering teams answer those questions. It turns a brief or b
 
 ![Question with issue 42 version 2 and measured workflow steps](docs/portfolio/answer.png)
 
-[Tablet review queue](docs/portfolio/review.png) · [Mobile Intelligence](docs/portfolio/mobile.png) · [Approval transaction](docs/diagrams/approval.svg) · [Retrieval path](docs/diagrams/evidence.svg)
+[Manager review and evidence](docs/portfolio/studio.png) · [Tablet review queue](docs/portfolio/review.png) · [Mobile Intelligence](docs/portfolio/mobile.png) · [Approval transaction](docs/diagrams/approval.svg) · [Retrieval path](docs/diagrams/evidence.svg)
 
 </details>
 
@@ -37,8 +39,9 @@ Orchestrix helps engineering teams answer those questions. It turns a brief or b
 
 | Check | Observed result |
 |---|---|
-| [Backend and PostgreSQL](https://github.com/sujayv26/Orchestrix/actions/runs/52825110684) | 339 passed, 5 optional skips, 93% line coverage |
-| [React and browser CI](https://github.com/sujayv26/Orchestrix/actions/runs/52825110589) | 47 Vitest tests and 60 Playwright cases across Chromium, Firefox and WebKit |
+| [Hosted verification](docs/RELEASE_REVIEW.md#database-and-hosting) | A restricted viewer traced five downstream tasks and inspected a pinned citation. A separate synthetic project passed approval and audit checks. |
+| [Backend and PostgreSQL](https://github.com/sujayv26/Orchestrix/actions/runs/52875664155) | 339 passed, 5 optional skips, 93% line coverage |
+| [React and browser CI](https://github.com/sujayv26/Orchestrix/actions/runs/52875664181) | 47 Vitest tests and 60 Playwright cases across Chromium, Firefox and WebKit |
 | [Offline evaluation](docs/DEVELOPMENT.md#run-the-offline-ai-evaluation) | 40 cases passed, zero recorded security failures. Question intent, facts and grounding each scored 6/6. |
 | [Mock planning](docs/AGENT_ORCHESTRATION.md#verification-and-limitations) | Label agreement rose from 8/11 to 10/11 (72.7% to 90.9%, +18.2 percentage points). Clarification recall rose from 3/4 to 4/4. |
 | [Retrieval comparison](docs/RAG_DESIGN.md#reproducible-comparison) | Recall@5 on 20 answerable synthetic queries was 77.5% for keyword search and 90% for optional hybrid search. |
@@ -71,6 +74,6 @@ Open [Orchestrix locally](http://127.0.0.1:18055) and sign in as `viewer@orchest
 | Backend and data | Python, FastAPI, Pydantic, SQLAlchemy, Alembic, PostgreSQL, concurrency control |
 | AI and retrieval | LangGraph, structured outputs, grounded Q&A, evaluation design, optional local embeddings and pgvector |
 | Interface | React, TypeScript, Vite, React Flow, accessible keyboard workflows |
-| Delivery | Docker, GitHub Actions, Trivy, Pytest, Playwright, Prometheus and Grafana |
+| Delivery | Docker, GitHub Actions, Trivy, Render, Neon, Pytest, Playwright, Prometheus and Grafana |
 
 **Release limits.** Ambiguous task references and weak source matches remain possible. Live GitHub access (BLK-002), live model quality and cost, full accessibility review, production load and operational recovery remain open. See [deployment policy](docs/DEPLOYMENT.md) and [release review](docs/RELEASE_REVIEW.md). The owner has not selected a redistribution license.

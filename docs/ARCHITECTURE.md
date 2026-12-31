@@ -408,7 +408,7 @@ The evidence layer uses a request-local repository access check and a correlated
 
 ### Isolated portfolio target
 
-See the [deployment path](DEPLOYMENT.md#13-proposed-hosted-architecture). The browser uses one HTTPS origin. Neon is a separate provider reached over verified TLS, without a shared private network. The local environment uses disposable PostgreSQL. Neither environment needs a queue, external tracing or a live model.
+See the [deployment path](DEPLOYMENT.md#13-hosted-portfolio-architecture). The browser uses one HTTPS origin. Neon is a separate provider reached over verified TLS, without a shared private network. The local environment uses disposable PostgreSQL. Neither environment needs a queue, external tracing or a live model.
 
 ## 16. Failure handling
 

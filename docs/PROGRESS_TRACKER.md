@@ -12,7 +12,7 @@
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: [Read-only issue import, manual synchronization and permission-aware evidence](GITHUB_IMPORT.md) merged. Live verification is deferred and remains a release gate (BLK-002).
-- Deployment status: Not deployed.
+- [Restricted synthetic portfolio demo](https://orchestrix-portfolio-6g4s.onrender.com) verified on Render Free. Production release and owner acceptance remain open.
 
 ## 2. Status definitions
 
@@ -580,7 +580,7 @@ The owner accepted the implemented, offline-verified scope. [PR #24](https://git
 
 - Mock planning matched 10/11 labels, up from 8/11. “Signing in” still requires a task choice. Two genuine source links did not support the blocker claim. The offline results establish neither live-model quality nor cost.
 - BLK-002 remains open. Live GitHub verification and live LLM quality and cost evaluation each require separate approval. Do not retry the integration credentials.
-- Manual accessibility verification, production load testing, backup and recovery validation, operational controls, retention decisions and deployment readiness remain outstanding. No deployment or Phase 5 work is authorized.
+- Manual accessibility verification, production load testing, backup and recovery validation, operational controls, retention decisions and deployment readiness remain outstanding. At Phase 4 closure the owner had not yet authorized Phase 5. See the [later demo authorization](#10-phase-5--devops-and-release).
 
 ### Frontend consolidation
 
@@ -619,17 +619,17 @@ Owner authorized the isolated zero-cost portfolio demo from `bd65154`. Keep prod
 
 **5-B** · [Local monitoring](../ops/README.md) adds private HTTP, database, workflow, tool and provider metrics, production headers and a five-connection application pool. Ruff and mypy passed, nine focused tests passed, promtool validated four rules, an authenticated scrape returned up=1 and Grafana served the provisioned dashboard. Recovery and timing measurements follow with the isolated synthetic project. The 5-A checkpoint was pushed as `4cc07ba`.
 
-**5-C** · `render.yaml` passed the provider's JSON schema. Singapore Free is the target, with auto-deploy disabled. The confirmed Render workspace had no services. The existing Singapore Neon Free project runs PostgreSQL 18. The downloaded candidate migrated only the fresh demo database through 20261229_0010 with no schema drift. The driver confirmed TLS and verify-full. Its runtime role lacks neon_superuser, schema creation, audit deletion, document version changes, task truncation and migration edits. Render Git access now works. Billing safeguards, hosting and hosted checks remain pending. No live URL. Monitoring shipped on the branch in `269bbc2`.
+**5-C** · `render.yaml` passed the provider's JSON schema. One Singapore Free service is live with auto-deploy and automatic Blueprint sync disabled. The existing Singapore Neon Free project runs PostgreSQL 18. The downloaded candidate migrated only the fresh demo database through 20261229_0010 with no schema drift. The driver confirmed TLS and verify-full. Its runtime role lacks neon_superuser, schema creation, audit deletion, document version changes, task truncation and migration edits. The owner confirmed the repository grant and no attached payment method. Both platforms are on Free. No paid expenditure. Monitoring shipped on the branch in `269bbc2`.
 
 The [local scenario](../ops/README.md#seed-and-review) used synthetic GitHub transport and real PostgreSQL, graph execution, validation and manager approval. The viewer was denied workspace creation, audit and approval. Restore into a new database matched revision `20261229_0010`, project v2, 9 tasks, 6 edges, 5 issues, 8 document versions, 2 proposals, 1 decision, 10 audit events and 4 proposal sources. A 512 MiB local web container used 146.6 MiB at one observation. No Render CPU equivalence or peak memory claim.
 
 After one warmup per route, 20 loopback samples each gave median/p95 milliseconds of 29.4/34.8 for graph (two readers), 45.4/56.1 for keyword search and 67.3/96.7 for reports (one reader each). The first mixed run exhausted a temporary synthetic access-check window and correctly hid issue matches. The recorded rerun separated samples by a minute and verified report evidence. Offline evaluation passed 40 cases with zero recorded security failures, planning 10/11, clarification 4/4 and question intent, facts and grounding each 6/6.
 
-**5-D** · The portfolio README uses Royal Orbit branding, working local screenshots and six [technical diagrams](diagrams). The [engineering index](README.md) keeps historical evidence discoverable. The [developer guide](DEVELOPMENT.md) preserves setup, workflow and evaluation commands. GitHub returned the requested About description and 13 topics with private visibility and no homepage.
+**5-D** · The portfolio README uses Royal Orbit branding, five hosted captures and six [technical diagrams](diagrams). The [engineering index](README.md) keeps historical evidence discoverable. The [developer guide](DEVELOPMENT.md) preserves setup, workflow and evaluation commands. GitHub returned the requested About description and 13 topics with private visibility and the verified Render homepage.
 
-**5-E in progress** · [PR #28](https://github.com/sujayv26/Orchestrix/pull/28) is private and in draft. All three checks passed on d3889f8. See the [release review](RELEASE_REVIEW.md) for artifact verification, local rollback, keyboard checks, OS advisories and author-email exposure. The synthetic operator script ran in the downloaded image against Neon with mock transport. Counts matched the local scenario. One proposal was applied and one awaits review. Three synthetic users, zero non-synthetic emails and zero unrevoked sessions remained. Do not run the initializer again.
+**5-E hosted verification** · [PR #28](https://github.com/sujayv26/Orchestrix/pull/28) remains private and unmerged. All three checks passed on the deployed revision f9e91a8. See the [release review](RELEASE_REVIEW.md) for artifact verification, local rollback, keyboard checks, OS advisories and author-email exposure. The synthetic operator script ran in the downloaded image against Neon with mock transport. Counts matched the local scenario. One proposal was applied and one awaits review. Three synthetic users, zero non-synthetic emails and zero unrevoked sessions remained. Do not run the initializer again.
 
-After the owner saved repository access, Render read 8c7f5a5 and created a manual Blueprint. Provider planning rejected maxShutdownDelaySeconds on the Free plan despite schema acceptance. Removed that override and revalidated the schema. Keep the application shutdown deadline at 20 seconds. Replan the existing Blueprint only. Verify the free plan and use secure environment injection before approving any sync. Windows Application Control blocked the Render CLI. Keep hosted checks and screenshots open. Do not retry the application GitHub token.
+Render planning rejected a custom Free-tier shutdown delay despite JSON schema acceptance. Removing the override preserved the application deadline and the existing Blueprint planned successfully. Render rebuilt f9e91a8 with the same image inputs as the downloaded candidate. The secure transfer used Render's API. The [hosted review](RELEASE_REVIEW.md#database-and-hosting) covers viewer login, eight workflow steps, pinned evidence, a 403 audit denial, manager review and isolated approval. The rehearsal is separate from the original nine-task scenario. BLK-002 remains open. Do not retry live integration credentials.
 
 ### Milestone 5.1: Containerization
 
@@ -644,35 +644,36 @@ After the owner saved repository access, Render read 8c7f5a5 and created a manua
 - [x] Automate required quality checks.
 - [x] Automate migration validation.
 - [x] Automate application builds.
-- [ ] Verify approved deployment pipeline.
+- [x] Verify approved deployment pipeline.
 
 ### Milestone 5.3: Reliability and performance
 
-- [ ] Execute mandatory security tests.
-- [ ] Execute approval concurrency tests.
+- [x] Execute mandatory automated security tests for the offline demo. Public release review remains open.
+- [x] Execute approval concurrency tests.
 - [x] Measure API performance.
 - [x] Measure retrieval latency.
 - [x] Record actual AI evaluation results.
-- [ ] Test provider failure recovery.
+- [x] Test provider failure recovery with offline fixtures.
 - [x] Verify backup and restoration on disposable data.
-- [ ] Verify deployment rollback.
+- [x] Rehearse rollback against a disposable restore.
+- [ ] Verify hosted rollback with a previous compatible deploy.
 
 ### Milestone 5.4: Hosted deployment
 
 - [x] Select hosting provider and approved budget.
 - [ ] Configure staging environment.
-- [ ] Configure secure credentials.
-- [ ] Configure HTTPS.
-- [ ] Configure private database connectivity.
-- [ ] Apply reviewed migrations.
-- [ ] Execute deployment smoke tests.
-- [ ] Configure basic monitoring.
+- [x] Configure secure credentials.
+- [x] Configure HTTPS.
+- [ ] Configure private network connectivity if required for production. The demo uses a verified TLS endpoint.
+- [x] Apply reviewed migrations.
+- [x] Execute deployment smoke tests.
+- [x] Configure basic monitoring.
 
 ### Milestone 5.5: Portfolio release
 
 - [x] Finalize verified README setup instructions.
-- [x] Add actual local screenshots. Hosted captures remain open.
-- [ ] Record reproducible project demonstration.
+- [x] Capture actual desktop, tablet and mobile layouts on Render.
+- [x] Record reproducible project demonstration.
 - [x] Document measured benchmark results.
 - [x] Document known limitations.
 - [x] Update unreleased changelog.
