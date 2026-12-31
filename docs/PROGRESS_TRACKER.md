@@ -619,7 +619,7 @@ Owner authorized the isolated zero-cost portfolio demo from `bd65154`. Keep prod
 
 **5-B** · [Local monitoring](../ops/README.md) adds private HTTP, database, workflow, tool and provider metrics, production headers and a five-connection application pool. Ruff and mypy passed, nine focused tests passed, promtool validated four rules, an authenticated scrape returned up=1 and Grafana served the provisioned dashboard. Recovery and timing measurements follow with the isolated synthetic project. The 5-A checkpoint was pushed as `4cc07ba`.
 
-**5-C** · `render.yaml` passed the provider's JSON schema. Singapore Free is the target, with auto-deploy disabled. The confirmed Render workspace had no services. Neon authorization, billing verification, repository connection, provisioning and hosted verification remain pending. No live URL. Monitoring shipped on the branch in `269bbc2`.
+**5-C** · `render.yaml` passed the provider's JSON schema. Singapore Free is the target, with auto-deploy disabled. The confirmed Render workspace had no services. The existing Singapore Neon Free project runs PostgreSQL 18. The downloaded candidate migrated only the fresh demo database through 20261229_0010 with no schema drift. The driver confirmed TLS and verify-full. Its runtime role lacks neon_superuser, schema creation, audit deletion, document version changes, task truncation and migration edits. Render Git access, billing verification, hosting and hosted checks remain pending. No live URL. Monitoring shipped on the branch in `269bbc2`.
 
 The [local scenario](../ops/README.md#seed-and-review) used synthetic GitHub transport and real PostgreSQL, graph execution, validation and manager approval. The viewer was denied workspace creation, audit and approval. Restore into a new database matched revision `20261229_0010`, project v2, 9 tasks, 6 edges, 5 issues, 8 document versions, 2 proposals, 1 decision, 10 audit events and 4 proposal sources. A 512 MiB local web container used 146.6 MiB at one observation. No Render CPU equivalence or peak memory claim.
 
@@ -627,7 +627,9 @@ After one warmup per route, 20 loopback samples each gave median/p95 millisecond
 
 **5-D** · The portfolio README uses Royal Orbit branding, working local screenshots and six [technical diagrams](diagrams). The [engineering index](README.md) keeps historical evidence discoverable. The [developer guide](DEVELOPMENT.md) preserves setup, workflow and evaluation commands. GitHub returned the requested About description and 13 topics with private visibility and no homepage.
 
-**5-E in progress** · Application commit `b7d8083` is on the feature branch. The Render plan request returned HTTP 400. GitHub confirmed the same remote Blueprint blob as the local file. Connect repository-only Git deployment credentials before replanning. Neon access is pending. Keep all hosted checks and screenshots open. Do not retry the application GitHub token.
+**5-E in progress** · [PR #28](https://github.com/sujayv26/Orchestrix/pull/28) is private and in draft. All three checks passed on d3889f8. See the [release review](RELEASE_REVIEW.md) for artifact verification, local rollback, keyboard checks, OS advisories and author-email exposure. The synthetic operator script ran in the downloaded image against Neon with mock transport. Counts matched the local scenario. One proposal was applied and one awaits review. Three synthetic users, zero non-synthetic emails and zero unrevoked sessions remained. Do not run the initializer again.
+
+Render's plan request returned HTTP 400 for the verified private branch and file. The workspace is accessible. Grant only repository-specific Git deployment access, verify the free plan and use secure environment injection before approving any sync. Windows Application Control blocked the Render CLI. Keep hosted checks and screenshots open. Do not retry the application GitHub token.
 
 ### Milestone 5.1: Containerization
 

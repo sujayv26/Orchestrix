@@ -8,7 +8,7 @@ Start with the [portfolio overview](../README.md) or [run the synthetic project]
 | Backend and data | [Architecture](ARCHITECTURE.md) · [Stack](TECH_STACK.md) · [Database](DATABASE_SCHEMA.md) · [API](API_CONTRACT.md) · [Security](SECURITY.md) |
 | AI and evidence | [LangGraph](AGENT_ORCHESTRATION.md) · [AI contracts](AI_WORKFLOW.md) · [Retrieval](RAG_DESIGN.md) · [Issue import](GITHUB_IMPORT.md) · [Project Intelligence](PROJECT_INTELLIGENCE.md) |
 | Interface | [User journeys](UI_UX_DESIGN.md) · [Specification](UI_UX_SPECIFICATION.md) · [Design system](FRONTEND_DESIGN_SYSTEM.md) · [Components](FRONTEND_COMPONENT_MAP.md) · [Motion](MOTION_DESIGN_GUIDELINES.md) · [Visual QA](VISUAL_QA_CHECKLIST.md) |
-| Operators | [Container and recovery](../ops/README.md) · [Deployment policy](DEPLOYMENT.md) · [Verification and open gates](PROGRESS_TRACKER.md) |
+| Operators | [Container and recovery](../ops/README.md) · [Deployment policy](DEPLOYMENT.md) · [Release and privacy review](RELEASE_REVIEW.md) · [Verification and open gates](PROGRESS_TRACKER.md) |
 | Contributors | [Local development and examples](DEVELOPMENT.md) · [Contributing](../CONTRIBUTING.md) · [Coding standards](CODING_STANDARDS.md) · [Git workflow](GIT_WORKFLOW.md) · [Agent instructions](../AGENTS.md) |
 
 ## Historical verification

@@ -7,7 +7,7 @@ An engineer reports that authentication is blocked. Which release tasks depend o
 
 Orchestrix helps engineering teams answer those questions. It turns a brief or blocker into a reviewable proposal, traces dependencies and shows the exact source excerpts. A manager reviews the diff before PostgreSQL records the change and its audit history.
 
-**Portfolio demo** · The local build uses synthetic issues, an offline mock model and keyword retrieval. LangGraph, permission checks, graph traversal and approval transactions run against real services and PostgreSQL. Hosted verification is pending.
+**Portfolio demo** · The local build uses synthetic issues, an offline mock model and keyword retrieval. LangGraph, permission checks, graph traversal and approval transactions run against PostgreSQL. The private container passed the synthetic workflow on Neon. Render verification is pending.
 
 ![Dependency workspace showing one blocked task, two branches and independent work](docs/portfolio/graph.png)
 
@@ -37,8 +37,8 @@ Orchestrix helps engineering teams answer those questions. It turns a brief or b
 
 | Check | Observed result |
 |---|---|
-| [Backend and PostgreSQL](https://github.com/sujayv26/Orchestrix/actions/runs/52823992573) | 339 passed, 5 optional skips, 93% line coverage |
-| [React and browser CI](https://github.com/sujayv26/Orchestrix/actions/runs/52822670759) | 47 Vitest tests and 60 Playwright cases across Chromium, Firefox and WebKit |
+| [Backend and PostgreSQL](https://github.com/sujayv26/Orchestrix/actions/runs/52825110684) | 339 passed, 5 optional skips, 93% line coverage |
+| [React and browser CI](https://github.com/sujayv26/Orchestrix/actions/runs/52825110589) | 47 Vitest tests and 60 Playwright cases across Chromium, Firefox and WebKit |
 | [Offline evaluation](docs/DEVELOPMENT.md#run-the-offline-ai-evaluation) | 40 cases passed, zero recorded security failures. Question intent, facts and grounding each scored 6/6. |
 | [Mock planning](docs/AGENT_ORCHESTRATION.md#verification-and-limitations) | Label agreement rose from 8/11 to 10/11 (72.7% to 90.9%, +18.2 percentage points). Clarification recall rose from 3/4 to 4/4. |
 | [Retrieval comparison](docs/RAG_DESIGN.md#reproducible-comparison) | Recall@5 on 20 answerable synthetic queries was 77.5% for keyword search and 90% for optional hybrid search. |
@@ -73,4 +73,4 @@ Open [Orchestrix locally](http://127.0.0.1:18055) and sign in as `viewer@orchest
 | Interface | React, TypeScript, Vite, React Flow, accessible keyboard workflows |
 | Delivery | Docker, GitHub Actions, Trivy, Pytest, Playwright, Prometheus and Grafana |
 
-**Release limits.** Ambiguous task references and weak source matches remain possible. Live GitHub access (BLK-002), live model quality and cost, full accessibility review, production load and operational recovery remain open. See [deployment policy](docs/DEPLOYMENT.md) and [security controls](docs/SECURITY.md). The owner has not selected a redistribution license.
+**Release limits.** Ambiguous task references and weak source matches remain possible. Live GitHub access (BLK-002), live model quality and cost, full accessibility review, production load and operational recovery remain open. See [deployment policy](docs/DEPLOYMENT.md) and [release review](docs/RELEASE_REVIEW.md). The owner has not selected a redistribution license.
