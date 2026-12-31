@@ -32,6 +32,23 @@ jobs:
         with:
           persist-credentials: false
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 4
+      - name: Check whether the private image inputs changed
+        id: archive
+        env:
+          BEFORE: ${{ github.event.before }}
+          ACTION: ${{ github.event.action }}
+        run: |
+          archive=true
+          # Still build, scan and test every PR. Avoid storing a duplicate image for docs.
+          if [[ "$GITHUB_EVENT_NAME" == pull_request && "$ACTION" == synchronize ]]; then
+            archive=false
+            if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null &&
+               ! git diff --quiet "$BEFORE" HEAD -- Dockerfile .dockerignore backend frontend ops/notices.mjs; then
+              archive=true
+            fi
+          fi
+          echo "upload=$archive" >> "$GITHUB_OUTPUT"
       - name: Check both lockfiles
         run: |
           docker run --rm -v "$PWD:/src:ro" "$TRIVY" fs --scanners vuln \
@@ -68,7 +85,7 @@ jobs:
           gzip -1 image.tar
           sha256sum image.tar.gz sbom.cdx.json > SHA256SUMS
       - name: Preserve one private candidate for manual review
-        if: github.event.repository.private && (github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/deployment-readiness')
+        if: github.event.repository.private && steps.archive.outputs.upload == 'true' && (github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/deployment-readiness')
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
         with:
           name: orchestrix-${{ github.event.pull_request.head.sha || github.sha }}
