@@ -10,6 +10,7 @@ from typing import TypeVar
 from pydantic import ValidationError
 
 from app.core.logging import logger
+from app.core.metrics import provider_failure
 from app.llm.config import LLMSettings
 from app.llm.contracts import (
     CompletionRequest,
@@ -117,6 +118,7 @@ class LLMService:
         if usage is not None:
             fields.update(input_tokens=usage.input_tokens, output_tokens=usage.output_tokens)
         if error_code is not None:
+            provider_failure("provider")
             fields["error_code"] = error_code.value
         logger.info("llm.attempt_completed", extra=fields)
 

@@ -1,0 +1,95 @@
+name: Container verification
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "backend/**"
+      - "frontend/**"
+      - "ops/**"
+      - ".github/workflows/container.yml"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "compose.demo.yaml"
+      - "render.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: container-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      IMAGE: orchestrix:${{ github.event.pull_request.head.sha || github.sha }}
+      TRIVY: aquasec/trivy@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+          fetch-depth: 4
+      - name: Check whether the private image inputs changed
+        id: archive
+        env:
+          BEFORE: ${{ github.event.before }}
+          ACTION: ${{ github.event.action }}
+        run: |
+          archive=true
+          # Still build, scan and test every PR. Avoid storing a duplicate image for docs.
+          if [[ "$GITHUB_EVENT_NAME" == pull_request && "$ACTION" == synchronize ]]; then
+            archive=false
+            if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ ]] && git cat-file -e "$BEFORE^{commit}" 2>/dev/null &&
+               ! git diff --quiet "$BEFORE" HEAD -- Dockerfile .dockerignore backend frontend ops/notices.mjs; then
+              archive=true
+            fi
+          fi
+          echo "upload=$archive" >> "$GITHUB_OUTPUT"
+      - name: Check both lockfiles
+        run: |
+          docker run --rm -v "$PWD:/src:ro" "$TRIVY" fs --scanners vuln \
+            --severity HIGH,CRITICAL --exit-code 1 /src
+      - name: Build candidate
+        run: docker build -t "$IMAGE" .
+      - name: Exercise migrations, permissions and single-origin routing
+        run: |
+          export ORCHESTRIX_DATABASE_PASSWORD="$(openssl rand -hex 32)"
+          echo "::add-mask::$ORCHESTRIX_DATABASE_PASSWORD"
+          export COMPOSE_FILE=compose.demo.yaml
+          trap 'docker compose down' EXIT
+          docker compose up --wait --wait-timeout 90
+          docker compose exec -T web sh -ec 'test "$(id -u)" != 0 && test ! -e .env && test ! -e tests'
+          python3 ops/smoke.py http://127.0.0.1:18055
+          export DEMO_OWNER_PASSWORD="$(openssl rand -hex 24)"
+          export DEMO_VIEWER_PASSWORD="$(openssl rand -hex 24)"
+          echo "::add-mask::$DEMO_OWNER_PASSWORD"
+          echo "::add-mask::$DEMO_VIEWER_PASSWORD"
+          docker compose exec -T -e DEMO_OWNER_PASSWORD -e DEMO_VIEWER_PASSWORD web python - < ops/portfolio.py
+          docker compose exec -T db sh < ops/restore.sh
+      - name: Inventory, scan and checksum the exact local image
+        run: |
+          mkdir -p candidate
+          docker save -o candidate/image.tar "$IMAGE"
+          scan() {
+            docker run --rm -v "$PWD/candidate:/out" -v trivy-cache:/root/.cache/trivy \
+              "$TRIVY" image --input /out/image.tar --scanners vuln "$@"
+          }
+          scan --format cyclonedx --output /out/sbom.cdx.json
+          scan --severity CRITICAL --exit-code 1
+          scan --severity HIGH --ignore-unfixed --exit-code 1
+          cd candidate
+          gzip -1 image.tar
+          sha256sum image.tar.gz sbom.cdx.json > SHA256SUMS
+      - name: Preserve one private candidate for manual review
+        if: github.event.repository.private && steps.archive.outputs.upload == 'true' && (github.event_name == 'workflow_dispatch' || github.head_ref == 'feat/deployment-readiness')
+        uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7
+        with:
+          name: orchestrix-${{ github.event.pull_request.head.sha || github.sha }}
+          path: candidate/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error

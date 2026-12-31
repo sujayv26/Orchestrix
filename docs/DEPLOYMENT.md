@@ -37,99 +37,17 @@ The first publicly accessible release is a portfolio demonstration, not an autom
 
 ## 4. Local development architecture
 
-Use Docker Compose where appropriate to coordinate local services:
-
-- FastAPI backend.
-- React frontend development server.
-- PostgreSQL database.
-- Optional Redis.
-- Optional Celery worker.
-- External LLM and embedding providers when configured.
-
-Begin with the minimum services required by the current development phase.
-
-Milestone 1.3 uses the root `compose.yaml` to run PostgreSQL 17. The development service binds `127.0.0.1:15432` and stores its data in a named volume. The test profile runs a separate instance on `127.0.0.1:15433` with in-memory storage. Set distinct passwords in the ignored `backend/.env` file. The backend and developer tools run in the local uv environment.
-
-Do not introduce background workers before they are justified.
-
-```mermaid
-flowchart LR
-    Browser["Developer browser"]
-    subgraph Local["Local development services"]
-        Frontend["React development server"]
-        API["FastAPI backend"]
-        DB[("Local PostgreSQL")]
-        Redis["Optional Redis broker"]
-        Worker["Optional Celery worker"]
-    end
-    subgraph Providers["External providers"]
-        LLM["LLM provider"]
-        Embeddings["Embedding provider"]
-    end
-    Browser --> Frontend
-    Frontend -->|Development API proxy| API
-    API -->|Local database connection| DB
-    API -.->|When configured| LLM
-    API -.->|When semantic retrieval is enabled| Embeddings
-    API -.->|Enqueue jobs when enabled| Redis
-    Worker -.->|Consume jobs| Redis
-    Worker -.->|Scoped job data access| DB
-```
+Use the [developer guide](DEVELOPMENT.md) for separate React and FastAPI servers or the [container runbook](../ops/README.md) for a single-origin synthetic installation. The optional monitoring profile stays local.
 
 ## 5. Containerization strategy
 
-### Backend container
+The root [Dockerfile](../Dockerfile) pins Node, uv and Python by digest. npm ci and uv sync use the committed locks. Only built browser assets, app code, core migrations and the runtime Python environment are copied to the unprivileged final stage. No model files or development extras are needed. The build includes browser package notices at /assets/THIRD-PARTY.txt. Never add secret build arguments. Keep the allowlist in [.dockerignore](../.dockerignore) narrow.
 
-- Use an approved Python 3.11 base image.
-- Install pinned dependencies.
-- Copy application code and migrations.
-- Run the application as a non-root user where practical.
-- Configure the ASGI server.
-- Expose the required application port.
-- Provide health and readiness checks.
+The server binds PORT, defaults to 8000, disables raw access logs and arbitrary proxy headers, and receives SIGTERM directly. Its graceful shutdown deadline is 20 seconds. A cancelled long workflow can require owner recovery. A single process maintains in-memory limits and counters. Proxy addresses can share a throttle bucket. Do not trust arbitrary client forwarding headers to split it.
 
-### Frontend container
+## 6. Infrastructure files
 
-- Use an approved Node.js version for frontend builds.
-- Install dependencies using the committed lockfile.
-- Build optimized React assets.
-- Serve production assets using an appropriate lightweight HTTP server or approved hosting platform.
-- Avoid embedding sensitive credentials in frontend bundles.
-
-### Database container
-
-- Use an approved PostgreSQL image.
-- Configure persistent storage.
-- Enable pgvector when required.
-- Restrict database network access.
-- Protect database credentials.
-
-For hosted deployment, evaluate managed PostgreSQL rather than unnecessarily operating the database inside the application deployment.
-
-## 6. Proposed infrastructure files
-
-Create these only during the approved development phase:
-
-```
-Orchestrix.build/
-├── backend/
-│   ├── Dockerfile
-│   └── .dockerignore
-├── frontend/
-│   ├── Dockerfile
-│   └── .dockerignore
-├── infra/
-├── scripts/
-├── docker-compose.yml
-├── .env.example
-├── .gitignore
-└── .github/
-    └── workflows/
-        ├── ci.yml
-        └── deploy.yml
-```
-
-Infrastructure files should be introduced incrementally alongside the components they support.
+[Demo Compose](../compose.demo.yaml) uses a tmpfs database, a one-shot migration job and a read-only API filesystem. [Monitoring](../compose.monitoring.yaml) adds local-only Prometheus and Grafana. [Render Blueprint](../render.yaml) describes one free web service with manual deployments. It does not provision the database.
 
 ## 7. Environment configuration
 
@@ -220,6 +138,8 @@ Keep costly live-model evaluations separate from ordinary pull request CI unless
 
 ## 10. Continuous delivery and deployment
 
+The diagram below defines the production promotion policy. The separately authorized pre-merge portfolio target uses the [manual demo procedure](#13-hosted-portfolio-architecture). Neither a successful branch build nor a hosted portfolio walkthrough authorizes production promotion.
+
 ```mermaid
 flowchart TD
     Change["Complete and validate a logical change"] --> Commit["Create an authorized Conventional Commit"]
@@ -272,58 +192,24 @@ Prefer immutable image digests for reliable deployment promotion.
 
 ## 12. Cloud hosting strategy
 
-The final hosting provider remains an open decision.
+The demonstration runs in Singapore on [Render Free](https://render.com/docs/free) and [Neon Free](https://neon.com/docs/introduction/plans). Verify both accounts still qualify before applying. Render lists [0.1 CPU and 512 MB](https://render.com/docs/compute-plans), 750 free workspace hours monthly and idle spin-down after 15 minutes. Check bandwidth and build entitlements. Do not activate with billable overages possible. Neon lists 100 CU-hours and 1 GB storage per project with 5 GB public transfer and idle suspension after five minutes. Health probes can keep a database active. Monitor usage and suspend before exhaustion. Never use artificial keep-alive requests.
 
-Evaluate container-capable platforms and managed database services based on:
+## 13. Hosted portfolio architecture
 
-- Cost.
-- PostgreSQL and pgvector support.
-- HTTPS availability.
-- Private database networking.
-- Secret management.
-- Deployment simplicity.
-- Monitoring capabilities.
-- Backup and restoration support.
-- Resource limits.
-- Geographic and data-handling requirements.
+![Private image checks, manual source gate and isolated hosting target](diagrams/delivery.svg)
 
-Possible candidates include Render, Railway and established cloud-provider container services.
+**[Live restricted demo](https://orchestrix-portfolio-6g4s.onrender.com)** · The [verification record](RELEASE_REVIEW.md#database-and-hosting) covers the initial rollout. Reuse the existing manual Blueprint and database. Never repeat initialization against the live demo.
 
-Do not assume a provider offers a specific pricing tier or feature without verifying it before deployment.
+The [candidate workflow](../.github/workflows/container.yml) scans the PR head, tests migrations, exercises the real approval on disposable data, restores a backup and produces checksums and a CycloneDX inventory. All critical and fixable high image findings block it. Review [residual advisories](RELEASE_REVIEW.md#residual-image-advisories) separately. A private manual run or the initial feature PR retains a compressed archive for one day. PR updates still build, smoke-test and scan. They upload a new archive only when the previous commit is available and image inputs changed. If the base is unavailable or the archive expires, check storage before dispatching a fresh private build.
 
-## 13. Proposed hosted architecture
+Render builds from the same approved Git SHA. This is a source rebuild, without binary digest promotion. The checked archive is a reference for the one-day retention window. Keep a protected compatible copy or rebuild and reverify the previous revision before relying on it for rollback. Using GHCR would require a separate private pull credential and package access. No image is published to a registry.
 
-```mermaid
-flowchart LR
-    Browser["User browser"] -->|HTTPS| Entry["HTTPS entry point"]
-    Entry -->|Static assets| Frontend["Built React frontend"]
-    Entry -->|API requests| API["FastAPI application"]
-    subgraph Private["Private services"]
-        DB[("Private PostgreSQL")]
-        Redis["Optional Redis"]
-        Worker["Optional background worker"]
-    end
-    subgraph External["External services"]
-        LLM["LLM provider"]
-        Embeddings["Embedding provider"]
-        GitHub["Authorized GitHub integration, enhanced release"]
-    end
-    Monitoring["Application logging and monitoring"]
-    API -->|Private database connection| DB
-    API -->|HTTPS with permitted context| LLM
-    API -.->|HTTPS when semantic retrieval is enabled| Embeddings
-    API -.->|Authorized read-only HTTPS requests| GitHub
-    API -.->|Private job queue| Redis
-    Worker -.->|Consume jobs| Redis
-    Worker -.->|Scoped job data access| DB
-    API -->|Structured logs and metrics| Monitoring
-    Worker -.->|Structured logs and metrics| Monitoring
-    Monitoring -->|Health and readiness probes| Entry
-```
-
-Do not publicly expose the database or internal worker services unnecessarily.
-
-Configure secure communication between components.
+1. Verify the remote feature SHA, all mandatory checks and the candidate archive with SHA256SUMS. Verify owner approval for the isolated demonstration, repository-only Git access, no paid overages and the correct workspace. Stop on any mismatch.
+2. Reuse the approved Neon Free project in Singapore (PostgreSQL 18). Only initialize an empty orchestrix_demo once. Local PostgreSQL 17 remains the disposable test target. Use the direct host and separate migration and runtime roles. Grant runtime only database connect, schema usage, required table DML and sequence usage. Retain database constraints and append-only triggers. Verify the actual privileges with the synthetic role matrix. Keep elevated credentials out of Render.
+3. Inject the production settings described by the Blueprint into a private operator session. Set an explicit trusted HTTPS origin for the one-shot CLI. Use the pinned candidate image with the migration role for alembic upgrade head and alembic check. Require verify-full against the system CA bundle. Check psycopg's pgconn.ssl_in_use and the effective sslmode. [Neon terminates TLS at its proxy](https://neon.com/docs/connect/connect-securely), so pg_stat_ssl at the compute cannot confirm the client connection. Run the [seed](../ops/README.md#seed-and-review) once via the same image with the runtime role. Never send credentials through Git, chat, command arguments or logs.
+4. Plan the Blueprint for feat/deployment-readiness with auto-sync off. Check the revision and plan again before approval. Enter the direct database hostname, runtime username and password in the secure platform prompts. Render generates a CSRF secret. The app validates RENDER_EXTERNAL_URL as its exact HTTPS origin. No admin login or live provider secrets belong in the service.
+5. Monitor the specific deploy to a terminal state. Run python ops/smoke.py against its HTTPS origin. Verify cookie flags, CSRF denial, viewer isolation, graph, issue access, cited Q&A and manager-only review on isolated data. Verify a cold start. Publish the URL only after this succeeds.
+6. On failure, stop promotion. Use [Render rollback](https://render.com/docs/rollbacks) to the last compatible verified build, confirm environment and schema compatibility, then repeat smoke and authorization checks. If no prior deployment exists, suspend access. A binary rollback does not undo database changes. Restore to a fresh database, compare records, and obtain explicit authorization before any cutover affecting newer data.
 
 ## 14. Database migration deployment
 
@@ -605,6 +491,8 @@ Document actual deployment limitations.
 - Deployment cost and limitations are documented.
 
 ## 27. Open deployment decisions
+
+The following apply to a future production release. The isolated portfolio target is described above.
 
 - Final cloud hosting provider.
 - Container registry selection.

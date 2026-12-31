@@ -1,0 +1,41 @@
+# Isolated demo only. Apply manually after verifying this exact branch revision.
+services:
+  - type: web
+    name: orchestrix-portfolio
+    runtime: docker
+    region: singapore
+    plan: free
+    branch: feat/deployment-readiness
+    autoDeployTrigger: 'off'
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /ready
+    envVars:
+      - key: ORCHESTRIX_ENVIRONMENT
+        value: production
+      - key: ORCHESTRIX_PORTFOLIO_DEMO
+        value: 'true'
+      - key: ORCHESTRIX_DATABASE_NAME
+        value: orchestrix_demo
+      - key: ORCHESTRIX_DATABASE_HOST
+        sync: false
+      - key: ORCHESTRIX_DATABASE_USER
+        sync: false
+      - key: ORCHESTRIX_DATABASE_PASSWORD
+        sync: false
+      - key: ORCHESTRIX_DATABASE_SSLMODE
+        value: verify-full
+      - key: ORCHESTRIX_AUTH_CSRF_SECRET
+        generateValue: true
+      - key: ORCHESTRIX_AUTH_REGISTRATION_ENABLED
+        value: 'false'
+      - key: ORCHESTRIX_AUTH_ALLOW_INSECURE_LOCAL_COOKIES
+        value: 'false'
+      - key: ORCHESTRIX_LLM_PROVIDER
+        value: mock
+      - key: ORCHESTRIX_LLM_LIVE_ENABLED
+        value: 'false'
+      - key: ORCHESTRIX_PLANNING_EVIDENCE_MODE
+        value: keyword
+      - key: LANGSMITH_TRACING
+        value: 'false'

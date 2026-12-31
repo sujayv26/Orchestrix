@@ -1,0 +1,21 @@
+groups:
+  - name: orchestrix
+    rules:
+      - alert: ServiceUnavailable
+        expr: up{job="orchestrix"} == 0 or orchestrix_ready == 0 or absent(orchestrix_ready)
+        for: 1m
+        annotations:
+          summary: Inspect scrape credentials, web health and PostgreSQL connectivity.
+      - alert: RepeatedServerErrors
+        expr: sum(increase(orchestrix_http_requests_total{status="5xx"}[5m])) >= 3
+        annotations:
+          summary: Correlate failed requests with redacted API logs.
+      - alert: WorkflowFailure
+        expr: increase(orchestrix_workflow_failures_total[5m]) >= 2 or increase(orchestrix_provider_failures_total[5m]) >= 2
+        annotations:
+          summary: Check provider errors and owner-scoped recovery.
+      - alert: SlowApi
+        expr: rate(orchestrix_http_seconds_sum{scope="api"}[5m]) / rate(orchestrix_http_seconds_count{scope="api"}[5m]) > 1
+        for: 5m
+        annotations:
+          summary: Review query latency and pool pressure.

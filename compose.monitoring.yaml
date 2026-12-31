@@ -1,0 +1,30 @@
+services:
+  web:
+    environment:
+      ORCHESTRIX_METRICS_TOKEN: ${ORCHESTRIX_METRICS_TOKEN:?set a random token}
+  prometheus:
+    profiles: [monitoring]
+    image: prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c
+    volumes:
+      - ./ops/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./ops/monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+      - ./secrets/scrape:/run/secrets/scrape:ro
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.path=/prometheus", "--storage.tsdb.retention.time=6h"]
+    tmpfs: ["/prometheus:uid=65534,gid=65534,mode=0700"]
+  grafana:
+    profiles: [monitoring]
+    image: grafana/grafana@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7
+    ports: ["127.0.0.1:13055:3000"]
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GF_SECURITY_ADMIN_PASSWORD:?generate a local password}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_PLUGINS_PREINSTALL_DISABLED: "true"
+    volumes:
+      - ./ops/monitoring/source.yml:/etc/grafana/provisioning/datasources/default.yml:ro
+      - ./ops/monitoring/provider.yml:/etc/grafana/provisioning/dashboards/default.yml:ro
+      - ./ops/monitoring/dashboard.json:/etc/orchestrix/dashboard.json:ro
+    tmpfs: [/var/lib/grafana]

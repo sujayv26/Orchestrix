@@ -9,6 +9,7 @@ from starlette.responses import Response
 
 from app.api.errors import error_response
 from app.core.logging import logger
+from app.core.metrics import request_metrics
 
 CORRELATION_HEADER = "X-Correlation-ID"
 
@@ -18,6 +19,8 @@ async def log_request(request: Request, call_next: RequestResponseEndpoint) -> R
     correlation_id = str(uuid4())
     request.state.correlation_id = correlation_id
     started = perf_counter()
+    metrics = request.app.state.metrics
+    token = request_metrics.set(metrics)
     try:
         response = await call_next(request)
     except Exception as exc:
@@ -26,8 +29,21 @@ async def log_request(request: Request, call_next: RequestResponseEndpoint) -> R
             extra={"correlation_id": correlation_id, "exception_type": type(exc).__name__},
         )
         response = error_response(500, "INTERNAL_ERROR", "An unexpected error occurred.")
+    finally:
+        request_metrics.reset(token)
 
+    metrics.http(
+        request.url.path.startswith("/api/v1/"), response.status_code, perf_counter() - started
+    )
     response.headers[CORRELATION_HEADER] = correlation_id
+    if request.app.state.browser_security.settings.environment == "production":
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
+            "form-action 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:"
+        )
     if request.url.path.startswith("/api/v1/"):
         response.headers["Cache-Control"] = "no-store"
     route = request.scope.get("route")

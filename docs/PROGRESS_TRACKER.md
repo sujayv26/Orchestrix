@@ -5,14 +5,14 @@
 - Project name: Orchestrix.
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
-- Phase 4 is closed through the owner-approved 4.4 extension. Phase 5 has not started.
+- Phase 4 is closed through the owner-approved 4.4 extension. [Phase 5](#10-phase-5--devops-and-release) is in progress on `feat/deployment-readiness`.
 - Latest completed milestone: [4.4 — Agentic orchestration](#milestone-44--agentic-orchestration), merged in [PR #24](https://github.com/sujayv26/Orchestrix/pull/24).
 - The owner accepted [frontend consolidation](#frontend-consolidation) in [PR #26](https://github.com/sujayv26/Orchestrix/pull/26).
 - Phases 1 and 2 and the approved offline scope of Phases 3 and 4 are complete. See [Phase 4.4 closure](#phase-44-closure) for verification and remaining release gates.
 - Git initialization: Initialized locally on main.
 - GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
 - Application-level GitHub integration: [Read-only issue import, manual synchronization and permission-aware evidence](GITHUB_IMPORT.md) merged. Live verification is deferred and remains a release gate (BLK-002).
-- Deployment status: Not deployed.
+- [Restricted synthetic portfolio demo](https://orchestrix-portfolio-6g4s.onrender.com) verified on Render Free. Production release and owner acceptance remain open.
 
 ## 2. Status definitions
 
@@ -66,7 +66,7 @@ Track content preparation separately from final owner approval.
 | Phase 2 | Dependency engine and approval workflow | COMPLETED |
 | Phase 3 | AI planning, retrieval and frontend | COMPLETED for the approved offline scope |
 | Phase 4 | Integrations and reporting | COMPLETED for the approved offline scope |
-| Phase 5 | Deployment and release | NOT STARTED |
+| Phase 5 | Deployment and release | IN PROGRESS |
 
 Documentation completion does not represent equivalent application implementation completion.
 
@@ -306,7 +306,7 @@ The locked Linux regression suite passed 240 tests with 95% application line cov
 
 The live Chromium walkthrough verified a mobile contributor preparing a draft, correcting an invalid edit and submitting it at plan version 7. The manager applied the proposal, advancing the version to 8 and recording one applied audit event. Brief edits stayed in the draft, and clarification reused its saved blocker report. Live Uvicorn liveness and readiness returned HTTP 200.
 
-The offline fixture recognizes explicit task lists and common blocker wording. Owner-approved [PR #11](https://github.com/sujayv26/Orchestrix/pull/11) passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50816840182) at `d8637c8`. Merge commit `a9b4a6e17c15e606851f65b809cc66d43c7a1acc` preserved all three feature commits. Local `main` was fast-forwarded to the verified remote commit, and [post-merge CI](https://github.com/sujayv26/Orchestrix/actions/runs/50972632709) passed. [Offline planning demo](../README.md#offline-planning-demo)
+The offline fixture recognizes explicit task lists and common blocker wording. Owner-approved [PR #11](https://github.com/sujayv26/Orchestrix/pull/11) passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50816840182) at `d8637c8`. Merge commit `a9b4a6e17c15e606851f65b809cc66d43c7a1acc` preserved all three feature commits. Local `main` was fast-forwarded to the verified remote commit, and [post-merge CI](https://github.com/sujayv26/Orchestrix/actions/runs/50972632709) passed. [Offline planning demo](DEVELOPMENT.md#offline-planning-demo)
 
 ### Milestone 3.3: Evidence management
 
@@ -320,7 +320,7 @@ The note API supports paste-only project notes, immutable versions, duplicate re
 
 The offline planner now supplies bounded evidence to the mock, resolves citations from authorized results and rechecks their lifecycle when saving a draft. The focused planning and approval suite passed 57 tests, including stale and archived sources, forged references, prompt injection in source text, and a source update during generation.
 
-The existing browser interface now supports adding, searching, inspecting, updating and archiving notes. In Chrome a contributor ingested and retrieved a note with exact offsets, submitted a mock draft citing version 1, and saved version 2. A manager's approval attempt left the official plan at version 1, marked the review stale and enabled a linked draft pinned to version 2. The complete local PostgreSQL suite passed 252 tests with 95% application line coverage. Ruff, strict mypy, locked dependencies, Alembic parity, JavaScript syntax and live liveness/readiness checks passed. [Keyword evidence demo](../README.md#keyword-evidence-demo)
+The existing browser interface now supports adding, searching, inspecting, updating and archiving notes. In Chrome a contributor ingested and retrieved a note with exact offsets, submitted a mock draft citing version 1, and saved version 2. A manager's approval attempt left the official plan at version 1, marked the review stale and enabled a linked draft pinned to version 2. The complete local PostgreSQL suite passed 252 tests with 95% application line coverage. Ruff, strict mypy, locked dependencies, Alembic parity, JavaScript syntax and live liveness/readiness checks passed. [Keyword evidence demo](DEVELOPMENT.md#keyword-evidence-demo)
 
 Owner-approved [PR #12](https://github.com/sujayv26/Orchestrix/pull/12) passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/50976777818) at `9768769`. Merge commit `5a20075edc9031f6aa9c122de7edb216ce7c9807` preserved all four feature commits. Local `main` fast-forwarded to the verified merge and [post-merge CI](https://github.com/sujayv26/Orchestrix/actions/runs/50979611031) passed. Milestone 3.3 is complete.
 
@@ -338,7 +338,7 @@ Permission-filtered keyword retrieval remains the default for the API, evidence 
 
 The reproducible PostgreSQL benchmark covers 12 synthetic notes and 16 labelled queries. Keyword, semantic and hybrid Recall@5 were 0.7500, 0.8333 and 0.9167 overall and 0.25, 0.50 and 0.75 on paraphrases. All modes found all four exact queries at rank one and returned zero unauthorized results in the scoped tests. Semantic had the highest mean reciprocal rank at five. The comparison used a small synthetic English corpus and serial in-process requests. [Full method, results and limitations](RAG_DESIGN.md#reproducible-comparison)
 
-The pgvector and pinned real-model regression run passed 263 tests with 95% application line coverage. The standard locked install passed 259 tests with 93% line coverage and skipped the four optional profile cases. Ruff lint and formatting, strict mypy, locked dependency checks, JavaScript syntax, and both Alembic tracks passed. Live Chrome verified indexing version 1, retrieving a paraphrased query in semantic and hybrid modes, highlighting the original range, and creating a mock draft at plan version 1. [Browser demo](../README.md#optional-semantic-and-hybrid-evidence-demo)
+The pgvector and pinned real-model regression run passed 263 tests with 95% application line coverage. The standard locked install passed 259 tests with 93% line coverage and skipped the four optional profile cases. Ruff lint and formatting, strict mypy, locked dependency checks, JavaScript syntax, and both Alembic tracks passed. Live Chrome verified indexing version 1, retrieving a paraphrased query in semantic and hybrid modes, highlighting the original range, and creating a mock draft at plan version 1. [Browser demo](DEVELOPMENT.md#optional-semantic-and-hybrid-evidence-demo)
 
 Owner-approved [PR #13](https://github.com/sujayv26/Orchestrix/pull/13) passed [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/51041166234) at `371c6a4`. Merge commit `d9c9d32ec928d3117e7c5ae17e56b0587c0bcfb8` preserves all six feature commits. Local `main` fast-forwarded to the verified merge and [post-merge Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/51048961474) passed. Milestone 3.4 is complete.
 
@@ -580,7 +580,7 @@ The owner accepted the implemented, offline-verified scope. [PR #24](https://git
 
 - Mock planning matched 10/11 labels, up from 8/11. “Signing in” still requires a task choice. Two genuine source links did not support the blocker claim. The offline results establish neither live-model quality nor cost.
 - BLK-002 remains open. Live GitHub verification and live LLM quality and cost evaluation each require separate approval. Do not retry the integration credentials.
-- Manual accessibility verification, production load testing, backup and recovery validation, operational controls, retention decisions and deployment readiness remain outstanding. No deployment or Phase 5 work is authorized.
+- Manual accessibility verification, production load testing, backup and recovery validation, operational controls, retention decisions and deployment readiness remain outstanding. At Phase 4 closure the owner had not yet authorized Phase 5. See the [later demo authorization](#10-phase-5--devops-and-release).
 
 ### Frontend consolidation
 
@@ -613,51 +613,70 @@ BLK-002, live LLM quality and cost, task ambiguity, evidence relevance, manual a
 
 ## 10. Phase 5 — DevOps and release
 
+Owner authorized the isolated zero-cost portfolio demo from `bd65154`. Keep production, live GitHub, live AI, public visibility, release tags and merge outside this scope.
+
+**5-A** · Docker builds locked React and Python stages into a non-root image. Disposable Compose passed migrations, schema check and origin smoke. Ruff, mypy and two focused routing and migration contention tests passed. Trivy reported no critical or fixable high findings after switching to Debian 13 and removing installers. 53 unfixed high package findings remain for review. Both lockfiles passed high/critical scans. The [private candidate build](https://github.com/sujayv26/Orchestrix/actions/runs/52825110956) passed on d3889f8. The downloaded archive, compressed image and 148-component CycloneDX inventory passed checksum verification. The private artifact store held 456,053,857 bytes before the recovery push. PR updates retain every build and security check but avoid duplicate image uploads when only documentation changes. Five local workflow scenarios passed.
+
+**5-B** · [Local monitoring](../ops/README.md) adds private HTTP, database, workflow, tool and provider metrics, production headers and a five-connection application pool. Ruff and mypy passed, nine focused tests passed, promtool validated four rules, an authenticated scrape returned up=1 and Grafana served the provisioned dashboard. Recovery and timing measurements follow with the isolated synthetic project. The 5-A checkpoint was pushed as `4cc07ba`.
+
+**5-C** · `render.yaml` passed the provider's JSON schema. One Singapore Free service is live with auto-deploy and automatic Blueprint sync disabled. The existing Singapore Neon Free project runs PostgreSQL 18. The downloaded candidate migrated only the fresh demo database through 20261229_0010 with no schema drift. The driver confirmed TLS and verify-full. Its runtime role lacks neon_superuser, schema creation, audit deletion, document version changes, task truncation and migration edits. The owner confirmed the repository grant and no attached payment method. Both platforms are on Free. No paid expenditure. Monitoring shipped on the branch in `269bbc2`.
+
+The [local scenario](../ops/README.md#seed-and-review) used synthetic GitHub transport and real PostgreSQL, graph execution, validation and manager approval. The viewer was denied workspace creation, audit and approval. Restore into a new database matched revision `20261229_0010`, project v2, 9 tasks, 6 edges, 5 issues, 8 document versions, 2 proposals, 1 decision, 10 audit events and 4 proposal sources. A 512 MiB local web container used 146.6 MiB at one observation. No Render CPU equivalence or peak memory claim.
+
+After one warmup per route, 20 loopback samples each gave median/p95 milliseconds of 29.4/34.8 for graph (two readers), 45.4/56.1 for keyword search and 67.3/96.7 for reports (one reader each). The first mixed run exhausted a temporary synthetic access-check window and correctly hid issue matches. The recorded rerun separated samples by a minute and verified report evidence. Offline evaluation passed 40 cases with zero recorded security failures, planning 10/11, clarification 4/4 and question intent, facts and grounding each 6/6.
+
+**5-D** · The portfolio README uses Royal Orbit branding, five hosted captures and six [technical diagrams](diagrams). The [engineering index](README.md) keeps historical evidence discoverable. The [developer guide](DEVELOPMENT.md) preserves setup, workflow and evaluation commands. GitHub returned the requested About description and 13 topics with private visibility and the verified Render homepage.
+
+**5-E hosted verification** · [PR #28](https://github.com/sujayv26/Orchestrix/pull/28) remains private and unmerged. All three checks passed on the deployed revision f9e91a8. See the [release review](RELEASE_REVIEW.md) for artifact verification, local rollback, keyboard checks, OS advisories and author-email exposure. The synthetic operator script ran in the downloaded image against Neon with mock transport. Counts matched the local scenario. One proposal was applied and one awaits review. Three synthetic users, zero non-synthetic emails and zero unrevoked sessions remained. Do not run the initializer again.
+
+Render planning rejected a custom Free-tier shutdown delay despite JSON schema acceptance. Removing the override preserved the application deadline and the existing Blueprint planned successfully. Render rebuilt f9e91a8 with the same image inputs as the downloaded candidate. The secure transfer used Render's API. The [hosted review](RELEASE_REVIEW.md#database-and-hosting) covers viewer login, eight workflow steps, pinned evidence, a 403 audit denial, manager review and isolated approval. The rehearsal is separate from the original nine-task scenario. BLK-002 remains open. Do not retry live integration credentials.
+
 ### Milestone 5.1: Containerization
 
-- [ ] Finalize backend container configuration.
-- [ ] Finalize frontend container configuration.
-- [ ] Configure Docker Compose.
-- [ ] Verify reproducible local environments.
+- [x] Finalize backend container configuration.
+- [x] Finalize frontend container configuration.
+- [x] Configure Docker Compose.
+- [x] Verify reproducible local environments.
 
 ### Milestone 5.2: CI/CD
 
-- [ ] Configure applicable GitHub Actions workflows.
-- [ ] Automate required quality checks.
-- [ ] Automate migration validation.
-- [ ] Automate application builds.
-- [ ] Verify approved deployment pipeline.
+- [x] Configure applicable GitHub Actions workflows.
+- [x] Automate required quality checks.
+- [x] Automate migration validation.
+- [x] Automate application builds.
+- [x] Verify approved deployment pipeline.
 
 ### Milestone 5.3: Reliability and performance
 
-- [ ] Execute mandatory security tests.
-- [ ] Execute approval concurrency tests.
-- [ ] Measure API performance.
-- [ ] Measure retrieval latency.
-- [ ] Record actual AI evaluation results.
-- [ ] Test provider failure recovery.
-- [ ] Verify backup and restoration.
-- [ ] Verify deployment rollback.
+- [x] Execute mandatory automated security tests for the offline demo. Public release review remains open.
+- [x] Execute approval concurrency tests.
+- [x] Measure API performance.
+- [x] Measure retrieval latency.
+- [x] Record actual AI evaluation results.
+- [x] Test provider failure recovery with offline fixtures.
+- [x] Verify backup and restoration on disposable data.
+- [x] Rehearse rollback against a disposable restore.
+- [ ] Verify hosted rollback with a previous compatible deploy.
 
 ### Milestone 5.4: Hosted deployment
 
-- [ ] Select hosting provider and approved budget.
+- [x] Select hosting provider and approved budget.
 - [ ] Configure staging environment.
-- [ ] Configure secure credentials.
-- [ ] Configure HTTPS.
-- [ ] Configure private database connectivity.
-- [ ] Apply reviewed migrations.
-- [ ] Execute deployment smoke tests.
-- [ ] Configure basic monitoring.
+- [x] Configure secure credentials.
+- [x] Configure HTTPS.
+- [ ] Configure private network connectivity if required for production. The demo uses a verified TLS endpoint.
+- [x] Apply reviewed migrations.
+- [x] Execute deployment smoke tests.
+- [x] Configure basic monitoring.
 
 ### Milestone 5.5: Portfolio release
 
-- [ ] Finalize verified README setup instructions.
-- [ ] Add actual screenshots.
-- [ ] Record reproducible project demonstration.
-- [ ] Document measured benchmark results.
-- [ ] Document known limitations.
-- [ ] Finalize changelog.
+- [x] Finalize verified README setup instructions.
+- [x] Capture actual desktop, tablet and mobile layouts on Render.
+- [x] Record reproducible project demonstration.
+- [x] Document measured benchmark results.
+- [x] Document known limitations.
+- [x] Update unreleased changelog.
 - [ ] Obtain release approval.
 - [ ] Create authorized release tag.
 
@@ -889,7 +908,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Frontend consolidation is closed. Await separate owner authorization before further development. Keep BLK-002 open and do not retry live credentials. Live verification, paid AI execution, deployment and Phase 5 each require separate owner authorization.
+Frontend consolidation is closed. Continue the authorized Phase 5 demo only. Keep BLK-002 open and do not retry live credentials.
 
 ## 20. Completion and authorization rules
 

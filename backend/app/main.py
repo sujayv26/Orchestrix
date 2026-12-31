@@ -2,6 +2,8 @@
 
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from os import getenv
+from pathlib import Path
 
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
@@ -9,19 +11,30 @@ from starlette.middleware.cors import CORSMiddleware
 from app.api.bookmarks import router as bookmark_router
 from app.api.browser_security import BrowserSecurity
 from app.api.errors import register_error_handlers
+from app.api.frontend import mount_frontend
 from app.api.operational import router as operational_router
 from app.api.request_logging import log_request
 from app.api.router import business_router
 from app.core.config import Settings
 from app.core.database import Database
 from app.core.logging import application_logging, logger
+from app.core.metrics import Metrics
 from app.evidence.embeddings import Embeddings, LocalBGE
 from app.github.service import Integration
+from app.portfolio import synthetic_integration
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
     """Build the API from validated configuration."""
-    config = settings if settings is not None else Settings()
+    if settings is not None:
+        config = settings
+    elif (origin := getenv("RENDER_EXTERNAL_URL")) and not getenv(
+        "ORCHESTRIX_AUTH_TRUSTED_ORIGINS"
+    ):
+        # Use the platform-owned value, never a client-supplied Host or Forwarded header.
+        config = Settings(auth_trusted_origins=(origin,))
+    else:
+        config = Settings()
     local_docs = config.environment == "local"
 
     @asynccontextmanager
@@ -61,7 +74,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.database = None
     application.state.evidence_embeddings = None
     application.state.browser_security = BrowserSecurity(config)
-    application.state.github = Integration.configure(config)
+    application.state.metrics = Metrics()
+    application.state.github = (
+        synthetic_integration() if config.portfolio_demo else Integration.configure(config)
+    )
     register_error_handlers(application)
     application.add_middleware(
         CORSMiddleware,
@@ -80,4 +96,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.include_router(operational_router)
     application.include_router(business_router)
     application.include_router(bookmark_router)
+    bundle = Path(__file__).resolve().parents[1] / "web"
+    if (bundle / "index.html").is_file():
+        mount_frontend(application, bundle)
     return application

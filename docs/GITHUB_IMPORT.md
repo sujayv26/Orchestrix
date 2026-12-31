@@ -35,7 +35,7 @@ A project role alone does not grant access to GitHub evidence. Each request must
 
 ## Local demo with no GitHub account
 
-Use a separate test database, Python 3.11, uv, Docker Compose and the [frontend prerequisites](../README.md#react-intelligence-workspace). Start from the repository root in PowerShell. Pick an unused loopback port for the test database and a fresh Compose project name if this one is already running. Do not point this at an existing development or production database. The test service uses temporary storage and loses its contents when stopped.
+Use a separate test database, Python 3.11, uv, Docker Compose and the [frontend prerequisites](DEVELOPMENT.md#react-intelligence-workspace). Start from the repository root in PowerShell. Pick an unused loopback port for the test database and a fresh Compose project name if this one is already running. Do not point this at an existing development or production database. The test service uses temporary storage and loses its contents when stopped.
 
 ```powershell
 $env:ORCHESTRIX_ENVIRONMENT = 'testing'
@@ -59,7 +59,7 @@ uv run --no-sync python -m app.seed --with-logins
 uv run --no-sync python -m uvicorn tests.github_demo:create_demo --factory --host 127.0.0.1 --port 8000 --no-access-log
 ```
 
-The seed command shows the new synthetic passwords once. Keep them private. Use a clean shell without GitHub credentials or grants. The test-only factory refuses production, the wrong database name and live integration settings. Windows installations that block native Python drivers can use the [Linux container setup](../README.md#linux-container-on-windows) with the equivalent testing profile, test database host `postgres-test`, container port 5432 and the test factory above. The reviewed run used Linux containers.
+The seed command shows the new synthetic passwords once. Keep them private. Use a clean shell without GitHub credentials or grants. The test-only factory refuses production, the wrong database name and live integration settings. Windows installations that block native Python drivers can use the [Linux container setup](DEVELOPMENT.md#linux-container-on-windows) with the equivalent testing profile, test database host `postgres-test`, container port 5432 and the test factory above. The reviewed run used Linux containers.
 
 In another PowerShell terminal from the repository root, run the frontend.
 
@@ -85,7 +85,7 @@ The normal application starts with no GitHub connection. Do not reuse the Git cr
 
 For an approved experiment, use a short-lived [fine-grained personal access token](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens) restricted to the selected repository. Use read-only [Metadata](https://docs.github.com/en/rest/repos/repos?apiVersion=2026-03-10#get-a-repository) and [Issues](https://docs.github.com/en/rest/issues/issues?apiVersion=2026-03-10#list-repository-issues). No write, Contents, Actions or account permissions are needed. Prefix validation cannot establish actual token permissions. Verify the permission screen and repository owner before use. Organization approval may be required.
 
-Use the [standard local setup](../README.md#getting-started) and the normal `app.main:create_app` factory. Migrate with `uv run --locked python -m alembic upgrade head`. Supply these **backend process settings** only after approval.
+Use the [standard local setup](DEVELOPMENT.md#getting-started) and the normal `app.main:create_app` factory. Migrate with `uv run --locked python -m alembic upgrade head`. Supply these **backend process settings** only after approval.
 
 | Setting | Value |
 | --- | --- |
