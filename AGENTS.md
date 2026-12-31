@@ -114,7 +114,7 @@ Identify conflicts, explain their consequences and request clarification when im
 
 ## 7. Current development restriction
 
-The owner accepted the approved offline scope through Phase 3.7 and closed Phase 4 for its implemented, offline-verified scope. PR #18 merged read-only GitHub import. PR #20 merged manual synchronization and permission-aware evidence. PR #22 merged read-only project reports and evidence-grounded questions at `162f817`. Phase 5 is authorized on `feat/deployment-readiness` for an isolated zero-cost synthetic portfolio demo and review PR only. Preserve all production release gates. No merge or visibility change.
+The owner accepted the approved offline scope through Phase 3.7 and closed Phase 4 for its implemented, offline-verified scope. PR #18 merged read-only GitHub import. PR #20 merged manual synchronization and permission-aware evidence. PR #22 merged read-only project reports and evidence-grounded questions at `162f817`. The owner accepted [Phase 5](docs/PROGRESS_TRACKER.md#phase-5-closure) for the isolated synthetic portfolio demonstration. Preserve manual deployment from `main`, the private repository, restricted viewer access and the zero-cost hosting boundary. Never reseed the hosted database. Do not publish, change licensing, tag a release, deploy new changes or start another phase without separate authorization.
 
 PR #23 recorded that closure. The owner accepted [Phase 4.4](docs/AGENT_ORCHESTRATION.md) within its implemented, offline-verified scope. PR #24 merged at `2368784`. Preserve the single open-source LangGraph workflow, bounded typed tools and owner-scoped recovery. Keep external tracing and paid API calls disabled. Only the existing transactional services may approve and apply proposals after an authorized manager decision. Never expose approval or application as a graph tool.
 
@@ -122,7 +122,7 @@ Keep keyword retrieval and the mock planner as defaults. Use mocked GitHub trans
 
 Live GitHub verification remains an open release gate. Repository metadata requests returned HTTP 404 from both Windows and the backend. See BLK-002 in `docs/PROGRESS_TRACKER.md`. Keep the repository private. Do not retry credentials, expand token permissions or modify authentication to work around the failure. A future live check requires separate owner authorization.
 
-The [Phase 4.4 closure record](docs/PROGRESS_TRACKER.md#phase-44-closure) lists remaining task ambiguity and evidence relevance gaps. Live LLM quality and cost evaluation, manual accessibility verification, production load testing, recovery validation and deployment readiness remain open. Live LLM execution and deployment require separate approval.
+The [Phase 4.4 closure record](docs/PROGRESS_TRACKER.md#phase-44-closure) lists remaining task ambiguity and evidence relevance gaps. Live LLM quality and cost evaluation, manual accessibility verification, production load testing, hosted rollback, offsite recovery and production availability remain open. Review the [cold-start limitation and publication checklist](docs/RELEASE_REVIEW.md) before any release decision. Live LLM execution and deployment require separate approval.
 
 The owner accepted [frontend consolidation](docs/PROGRESS_TRACKER.md#frontend-consolidation) in PR #26, merged at `ceecaf8`. React is the only Orchestrix application interface. Maintain [old browser bookmarks](docs/API_CONTRACT.md#browser-bookmarks) as redirects only. Keep sign-in, project data and review actions on the existing APIs. All release gates remain in force.
 

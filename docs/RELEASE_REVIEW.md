@@ -1,6 +1,6 @@
 # Portfolio release review
 
-**Private candidate · owner acceptance pending**
+**Owner accepted the synthetic portfolio demo · repository private**
 
 [PR #28](https://github.com/sujayv26/Orchestrix/pull/28) · [Runbook](DEPLOYMENT.md) · [Evidence and open gates](PROGRESS_TRACKER.md#10-phase-5--devops-and-release)
 
@@ -25,7 +25,7 @@ The existing Neon Free project in Singapore runs PostgreSQL 18. The candidate ap
 
 The database-specific login can insert tasks. It cannot administer Neon, create schema objects, change the migration version, truncate tasks, modify immutable versions or delete audit events. Using this login, the operator script created three synthetic users, nine tasks, six dependencies, five issues and eight document versions. One proposal remains in review. The other has one applied decision, with ten total audit events in the workspace. All seed sessions were revoked. **Do not reseed.**
 
-The [hosted application](https://orchestrix-portfolio-6g4s.onrender.com) runs the Docker build of `f9e91a8` on Render Free, Singapore. [Backend](https://github.com/sujayv26/Orchestrix/actions/runs/52875664155), [frontend](https://github.com/sujayv26/Orchestrix/actions/runs/52875664181) and [container](https://github.com/sujayv26/Orchestrix/actions/runs/52875664160) checks passed before the manual sync. Render rebuilt the reviewed source. Docker inputs match the downloaded candidate. The service was live 91 seconds after creation of the deploy. This measures the initial rollout only.
+The [hosted application](https://orchestrix-portfolio-6g4s.onrender.com) initially ran the Docker build of `f9e91a8` on Render Free, Singapore. [Backend](https://github.com/sujayv26/Orchestrix/actions/runs/52875664155), [frontend](https://github.com/sujayv26/Orchestrix/actions/runs/52875664181) and [container](https://github.com/sujayv26/Orchestrix/actions/runs/52875664160) checks passed before the manual sync. Render rebuilt the reviewed source. Docker inputs match the downloaded candidate. The service was live 91 seconds after creation of the deploy. This measures the initial rollout only.
 
 The owner confirmed no payment method was attached. Both services use free plans. No hosting purchase or paid model call was made. Auto-sync, automatic deployment, preview environments and open registration remain disabled. Render reported 142,372,860 bytes of memory usage at 01:16 UTC on 31 December 2026. One sample cannot establish peak usage or production capacity.
 
@@ -53,9 +53,19 @@ The local Trivy inventory reported 53 high package matches across **16 distinct 
 
 Treat this as a review of reachable application paths. Local privilege escalation and chained attacks remain residual risks. Do not suppress the findings. Refresh pinned base images when patched, rebuild, repeat Trivy and role checks, and reassess before adding importers, shell tools or file processing. Block on new critical findings, fixable high findings or a reachable high-risk path.
 
+### Accepted deployment source
+
+[PR #28](https://github.com/sujayv26/Orchestrix/pull/28) preserved the eight approved commits. After [PR #29](https://github.com/sujayv26/Orchestrix/pull/29), the existing manual Blueprint and service both track `main`. Render deployed `dbaeec0` on 31 December 2026. The viewer journey passed on the same origin and database. Future documentation changes do not trigger deployment. See [closure evidence](PROGRESS_TRACKER.md#phase-5-closure).
+
+## Cold starts
+
+On 31 December 2026 the first browser request after more than four hours without test traffic returned HTTP 502. The error page did not recover automatically within 155 seconds. A separate request during startup reached the React shell in 44.97 seconds. Readiness returned 200 in 0.53 seconds. A fresh browser visit displayed sign-in in 1.06 seconds. These observations cover one idle cycle. The exact cause of the initial error remains unknown.
+
+If the first visit fails, wait about a minute and refresh. Avoid keep-alive traffic. Check service startup and database readiness before considering a restart.
+
 ## Before changing visibility
 
-- Gitleaks inspected the candidate source and 97 history commits. The single reviewed match is a tokenizer integrity checksum in `backend/app/evidence/embeddings.py`. No credential was confirmed. Additional redacted scans of the three recovery commits through f9e91a8 found no leaks. Repeat the scan on the final publication revision.
+- Gitleaks inspected the candidate source and 97 history commits. The single reviewed match is a tokenizer integrity checksum in `backend/app/evidence/embeddings.py`. No credential was confirmed. Additional redacted scans of the three recovery commits through f9e91a8 found no leaks. The closure review retains the personal email and license findings below. Repeat the scan on the final publication revision.
 - **Personal author email is present in Git history.** Visibility would expose it. Decide whether this is acceptable before publication. A private address setting for future commits leaves existing metadata unchanged. No history was rewritten.
 - Reviewed tracked environment samples and synthetic screenshots. No active credentials or real issue payloads were identified. The portfolio captures show synthetic data on Render. Keep raw browser artifacts, private logs, provider identifiers and operator credentials outside Git.
 - Original diagrams use local vector shapes. Browser dependency notices ship at `/assets/THIRD-PARTY.txt`. Retain upstream licenses including psycopg's LGPL and the applicable MPL notices. Confirm distribution obligations and choose the project license before public distribution.
