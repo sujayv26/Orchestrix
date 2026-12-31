@@ -262,7 +262,7 @@ export function ApplicationFrame({
   ...scope
 }: FrameProps) {
   const appearance = useTheme();
-  const pageName = scope.sessionState === "signed-out" ? "Sign in" : title;
+  const pageName = title;
   useEffect(() => {
     document.title = pageName + " · Orchestrix";
   }, [pageName]);

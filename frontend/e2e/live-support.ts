@@ -34,6 +34,9 @@ export async function register(page: Page, fullName: string) {
 }
 
 export async function signInViaForm(page: Page, account: { email: string; password: string }) {
+  const enter = page.getByRole("link", { name: "Sign in", exact: true });
+  await expect(enter.or(page.getByLabel("Email"))).toBeVisible();
+  if (await enter.isVisible()) await enter.click();
   await page.getByLabel("Email").fill(account.email);
   await page.getByLabel("Password").fill(account.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();

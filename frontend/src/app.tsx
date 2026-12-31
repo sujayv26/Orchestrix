@@ -1,7 +1,7 @@
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Network, ArrowRight, CircleAlert, FolderKanban } from "lucide-react";
 import { lazy, Suspense, useEffect } from "react";
-import { Link, Route, Routes, useParams } from "react-router";
+import { Link, Route, Routes, useParams, useSearchParams } from "react-router";
 import { ApplicationFrame } from "@/components/application-frame";
 import { Directory } from "@/components/directories";
 import { SignInForm } from "@/components/session-controls";
@@ -19,6 +19,7 @@ import {
 } from "@/lib/queries";
 import { projectPath, sections, type ProjectSection } from "@/lib/routes";
 
+const Landing = lazy(() => import("@/components/landing"));
 const EvidenceWorkspace = lazy(() => import("@/components/evidence-workspace"));
 const Intelligence = lazy(() => import("@/components/intelligence"));
 const GitHubWorkspace = lazy(() => import("@/components/github-workspace"));
@@ -68,6 +69,7 @@ function ApplicationRoute({
   settings?: boolean;
 }) {
   const params = useParams();
+  const [search] = useSearchParams();
   const session = useQuery(sessionOptions);
   const client = useQueryClient();
   const actor = session.isSuccess ? session.data : null;
@@ -98,8 +100,32 @@ function ApplicationRoute({
   }
 
   if (!actor) {
+    if (!missing && !params.workspaceId && !sessionExpired(client)) {
+      const access = search.get("access");
+      if (access === "create")
+        return (
+          <ApplicationFrame title="Create account" sessionState="signed-out">
+            <section className="surface workflow-panel sign-in-panel">
+              <h1>Create account</h1>
+              <p>Registration is closed. You can explore the product tour without an account.</p>
+              <Button asChild>
+                <Link to="/">Explore Orchestrix</Link>
+              </Button>
+              <Link className="text-action" to="/?access=signin">
+                Sign in
+              </Link>
+            </section>
+          </ApplicationFrame>
+        );
+      if (access !== "signin")
+        return (
+          <Suspense fallback={<LoadingState label="Opening Orchestrix..." />}>
+            <Landing />
+          </Suspense>
+        );
+    }
     return (
-      <ApplicationFrame title="Workspaces" sessionState="signed-out">
+      <ApplicationFrame title="Sign in" sessionState="signed-out">
         <SignInForm expired={sessionExpired(client)} />
       </ApplicationFrame>
     );

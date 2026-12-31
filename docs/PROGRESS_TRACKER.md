@@ -14,6 +14,17 @@
 - Application-level GitHub integration: [Read-only issue import, manual synchronization and permission-aware evidence](GITHUB_IMPORT.md) merged. Live verification is deferred and remains a release gate (BLK-002).
 - [Restricted synthetic portfolio demo](https://orchestrix-portfolio-6g4s.onrender.com) verified on Render Free. The repository remains private pending owner publication approval.
 
+## Phase 6 recovery ledger
+
+Owner scope on `feat/saas-productization` starts from `b598b8f`. Only 6-A and 6-B are authorized. Preserve manual deployment, restricted registration, private reviewer access and all [release gates](RELEASE_REVIEW.md). No merge, hosting change or new spending.
+
+### 6-A | Public entry and walkthrough
+
+- Implemented signed-out home, interactive release example, accessible theme controls and a three-step tour using verified hosted screenshots. The tour needs no session or workspace read. Existing members retain the directory. Protected deep links and expired sessions retain sign-in.
+- The previous entry required credentials to see the product. New members also had no guided first project. Directory copy now explains the next step. Continue with verified account access and first-project creation in 6-B. The account action remains closed.
+- Production build and type check passed. ESLint on src and e2e and Prettier on changed files passed. Four current app Vitest cases and four Chromium cases passed, including a scoped axe check and widths 320 to 1440. One live-stack case skipped. Use Vitest `--dir src` and ESLint `src e2e` locally because an ignored Phase 4 snapshot under test-results contains old tests and configuration.
+- Reproduce with `npm run dev` from frontend and a local API, or run Playwright `landing.pw.ts` with its stubbed signed-out session. Captures stay under frontend/test-results/phase6.
+
 ## 2. Status definitions
 
 | Status | Meaning |

@@ -73,6 +73,11 @@ export function SignInForm({ expired }: { expired: boolean }) {
           </Button>
         </div>
       </form>
+      {!expired && (
+        <Link className="text-action" to="/">
+          About Orchestrix
+        </Link>
+      )}
       {expired && (
         <Link className="text-action" to="/">
           Return to workspaces
@@ -91,7 +96,7 @@ export function SignOutControl({ actorId }: { actorId: string }) {
     void action.run(async () => {
       await signOut();
       endSession(client, false);
-      void navigate("/", { replace: true });
+      void navigate("/?access=signin", { replace: true });
     });
   }
 

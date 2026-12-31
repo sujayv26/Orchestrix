@@ -45,8 +45,8 @@ export function Directory({
         title={"No " + plural.toLowerCase()}
         description={
           isWorkspace
-            ? "Your account has no active workspace memberships."
-            : "This workspace has no active projects."
+            ? "Choose New workspace to organize your first project. You can return here at any time."
+            : "No active projects yet. Check the workspace name or ask a manager about project access."
         }
       />
     );
