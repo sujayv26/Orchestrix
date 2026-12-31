@@ -10,7 +10,6 @@ services:
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /ready
-    maxShutdownDelaySeconds: 30
     envVars:
       - key: ORCHESTRIX_ENVIRONMENT
         value: production

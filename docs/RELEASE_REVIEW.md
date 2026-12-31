@@ -25,7 +25,7 @@ The existing Neon Free project in Singapore runs PostgreSQL 18. The candidate ap
 
 The database-specific login can insert tasks. It cannot administer Neon, create schema objects, change the migration version, truncate tasks, modify immutable versions or delete audit events. Using this login, the operator script created three synthetic users, nine tasks, six dependencies, five issues and eight document versions. One proposal remains in review. The other has one applied decision, with ten total audit events in the workspace. All seed sessions were revoked. **Do not reseed.**
 
-This exercise used the downloaded container with an in-process API transport against Neon. Render has no verified origin. Git deployment credentials, hosting cost controls, secret injection, HTTPS, browser workflows and captures on Render remain outstanding.
+This exercise used the downloaded container with an in-process API transport against Neon. Render has no verified origin. Render read the private branch after the owner connected Git deployment credentials. Its plan rejected a paid-only shutdown override. The corrected Blueprint leaves shutdown timing to Render and retains the 20-second Uvicorn deadline. Cost controls, secure environment injection, HTTPS, browser workflows and hosted captures still require verification.
 
 ## Residual image advisories
 
