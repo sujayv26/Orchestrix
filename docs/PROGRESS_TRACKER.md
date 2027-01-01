@@ -41,6 +41,10 @@ Owner scope on `feat/saas-productization` starts from `b598b8f`. The owner subse
 - Admission pushed at `774e84d0099c58741d659fa20dcb618e84ec4efc`. Added email-bound in-app invitations, role and sender rechecks, authenticated closure and the directory and settings controls. Migration 0012 is additive. Logical workspace deletion revokes access and retains project records.
 - Linux beta, migration and workspace tests passed 38 cases. Linux mypy passed 174 files. Frontend Vitest passed 47 cases. ESLint and types passed after splitting the inbox hook. Browser integration remains to be checked.
 
+### 6-D controlled integrations
+- Collaboration pushed at `531c214c234c20afd428fb584f4515c2467be759`. Migration 0013 reserves daily workflow usage. HTTP remains offline. Operator-only evaluation requires an explicit grant inside the graph and reserves the worst-case priced token budget before generation. Added sign-in aliases and warnings for weak blocker matches. Scoped installation credentials reject expired and mismatched grants. BLK-002, external token issuance and live model verification remain open.
+- Linux planning, evaluation and workflow tests passed 35 cases. A separate installation, quota and migration run passed 35 cases. Linux mypy passed 177 files. No live credentials used.
+
 ## 2. Status definitions
 
 | Status | Meaning |

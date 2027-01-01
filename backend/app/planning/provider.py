@@ -5,7 +5,7 @@ from uuid import UUID
 
 from app.llm.config import LLMSettings
 from app.llm.contracts import CompletionRequest, PromptTemplate
-from app.llm.providers import MockProvider
+from app.llm.providers import MockProvider, open_llm
 from app.llm.service import LLMService
 from app.planning.context import PlanningContext
 from app.planning.schemas import BlockerOutput, BriefOutput, GroundedOperation, PlanningKind
@@ -113,9 +113,13 @@ def demo_blocker(text: str, context: PlanningContext) -> BlockerOutput:
 
 
 async def generate(
-    kind: PlanningKind, raw: str, context: PlanningContext, correlation_id: UUID
+    kind: PlanningKind,
+    raw: str,
+    context: PlanningContext,
+    correlation_id: UUID,
+    live: LLMSettings | None = None,
 ) -> BriefOutput | BlockerOutput:
-    """Run the typed provider contract using offline planning fixtures exclusively."""
+    """Run the typed provider contract with an explicit evaluation override."""
     # The mock counts UTF-8 bytes, including schema and instructions.
     settings = LLMSettings.model_construct(
         max_input_tokens=65_536, max_output_tokens=4096, token_budget=70_000, max_calls=2
@@ -126,6 +130,11 @@ async def generate(
         project_context=context.model_dump_json(),
         correlation_id=correlation_id,
     )
+    if live:
+        async with open_llm(live, allow_live=True) as service:
+            if kind == "project_brief":
+                return (await service.generate(request, BriefOutput)).value
+            return (await service.generate(request, BlockerOutput)).value
     if kind == "project_brief":
         fixture = demo_brief(raw)
         if fixture.operations:

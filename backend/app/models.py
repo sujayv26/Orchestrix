@@ -288,3 +288,23 @@ class Invitation(Base):
     recipient: Mapped[bytes] = mapped_column(LargeBinary)
     role: Mapped[str] = mapped_column(String(30))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Activity(Base):
+    """An idempotent activity fact. Never persist input, email or model output here."""
+
+    __tablename__ = "product_activity"
+    __table_args__ = (
+        Index("ix_activity_time", "at"),
+        Index("ix_activity_actor", "actor", "at"),
+        Index("ix_activity_space", "space", "at"),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    actor: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    space: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id"))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    kind: Mapped[str] = mapped_column(String(32))
+    outcome: Mapped[str] = mapped_column(String(20))
+    duration_ms: Mapped[int] = mapped_column(BigInteger, default=0)
+    tokens: Mapped[int] = mapped_column(BigInteger, default=0)
+    micro_usd: Mapped[int] = mapped_column(BigInteger, default=0)

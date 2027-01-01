@@ -79,3 +79,17 @@ async def test_private_invite_and_erasure(plan_database: Settings) -> None:
         assert (await write(admin, "DELETE", "/beta/account", close)).status_code == 204
         assert (await admin.get("/api/v1/auth/me")).status_code == 401
         assert (await write(admin, "POST", "/auth/login", data)).status_code == 401
+
+
+@pytest.mark.anyio
+async def test_agent_limits(plan_database: Settings) -> None:
+    from tests.integration.api_helpers import create_project
+
+    async with browser(plan_database, saas_enabled=True, workflows_per_user=1) as client:
+        await register_and_login(client)
+        space = await create_workspace(client)
+        project = (await create_project(client, space)).json()["data"]["id"]
+        url = f"/projects/{project}/reports"
+        result = await write(client, "POST", url, {})
+        assert result.status_code == 200, result.text
+        assert (await write(client, "POST", url, {})).status_code == 429
