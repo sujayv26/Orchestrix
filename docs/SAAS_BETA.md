@@ -1,6 +1,6 @@
 # Phase 6 review guide
 
-This candidate runs on the feature branch. The hosted demo stays private to reviewers with synthetic data. The landing capture uses the signed-out test fixture. Authenticated captures use disposable accounts, the real local API, a private test mailbox and offline orchestration. The pilot numbers exercise the calculator only.
+The candidate merged into main in [PR #31](https://github.com/sujayv26/Orchestrix/pull/31). The hosted service still runs the earlier restricted portfolio version. No live pilot or open sign-up has been authorized. The landing capture uses the signed-out test fixture. Authenticated captures use disposable accounts, the real local API, a private test mailbox and offline orchestration. The pilot numbers exercise the calculator only.
 
 [Landing](beta/landing-1440.png) / [Registration](beta/register.png) / [Verification](beta/verification.png) / [Workspace](beta/workspace.png) / [Project](beta/project.png) / [Dependency graph](beta/dependencies.png) / [Execution](beta/execution.png) / [Workspace analytics](beta/analytics.png) / [Mobile](beta/mobile-analytics.png) / [Comparison form](beta/pilot.png) / [Synthetic calculation](beta/pilot-results.png)
 
@@ -28,6 +28,17 @@ Dates are UTC. Windows of 7, 30 and 90 calendar days include today. The last day
 | Feedback | Median self-reported helpfulness from 1 to 5 per pilot task. No testimonials, visitor counts or implicit claims about productivity. |
 
 One snapshot reads at most 1,000 eligible identities, 5,000 workspaces and 25,000 records from each event stream. Overflow returns an explicit error instead of partial totals. An interrupted run can remain started. Timing data excludes unobserved work outside the workflow. Small groups can be identifiable even from totals. Use only consenting teams.
+
+## Invitation process after activation approval
+
+1. Confirm the [activation checklist](RELEASE_REVIEW.md#before-activating-a-beta) with the owner. No invitations have been sent. Start with a supervised pair from a student engineering team or XOps. Use only non-sensitive project materials. Do not infer a hosted user limit from the local workload.
+2. Share the approved beta URL privately. Participants verify their own addresses and choose whether to join the study. A workspace administrator can issue a seven-day in-app invitation at the agreed role. Reissue or cancel using the same address. Never forward a password, session or code.
+3. Document explicit cohort consent separately. Have the operator review UUIDs and exclude automation, staff, test users and sample projects. One authorized administrator checks the aggregate before and after a verified participant creates a project. Confirm repeated visits do not inflate active-user counts, and an unrelated member cannot view the report. Suspend measurement if exclusions or access checks fail.
+4. Keep participation optional. Show the privacy information and explain what closure retains. Agree on a withdrawal contact and how to remove pilot responses before inviting anyone. Record the date, task version and order separately from identity. Report medians only with sample sizes, correct-pair counts and limitations.
+
+**Invitation draft for owner review**
+
+> We are inviting volunteers to try Orchestrix with a small engineering project. You can use the workspace without taking part in the timing study. The optional study compares two similar tasks using manual and assisted methods. We record elapsed seconds, correctness, corrections and a helpfulness rating. Use sample material and keep private project details out of the exercise. We will explain retention and withdrawal before you decide. Participation has no effect on grades or team membership.
 
 ## Student team and XOps pilot
 

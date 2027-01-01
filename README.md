@@ -15,7 +15,7 @@ The demo uses synthetic issues, keyword retrieval and an offline mock model. Lan
 
 *Hosted walkthrough · Authentication reaches five downstream tasks. Marketing and payment instrumentation stay outside the impact set.*
 
-**SaaS candidate** / [Review the verified-account journey, team invitations and private analytics](docs/SAAS_BETA.md). These branch features have a separate operating mode. The hosted demo still uses restricted access. Pilot screenshots show synthetic test inputs. No real adoption or time-saving claim is made.
+**SaaS candidate** / [Review the verified-account journey, team invitations and private analytics](docs/SAAS_BETA.md). The [merged candidate](https://github.com/sujayv26/Orchestrix/pull/31) has a separate operating mode. The hosted demo stays restricted. Public registration and external mail remain off. All pilot examples are synthetic.
 
 ## How a decision moves through the system
 
@@ -42,10 +42,10 @@ The demo uses synthetic issues, keyword retrieval and an offline mock model. Lan
 | Check | Observed result |
 |---|---|
 | [Hosted verification](docs/RELEASE_REVIEW.md#database-and-hosting) | A restricted viewer traced five downstream tasks and inspected a pinned citation. A separate synthetic project passed approval and audit checks. |
-| [Backend and PostgreSQL](https://github.com/sujayv26/Orchestrix/actions/runs/52875664155) | 339 passed, 5 optional skips, 93% line coverage |
-| [React and browser CI](https://github.com/sujayv26/Orchestrix/actions/runs/52875664181) | 47 Vitest tests and 60 Playwright cases across Chromium, Firefox and WebKit |
+| [Backend and PostgreSQL](https://github.com/sujayv26/Orchestrix/actions/runs/53160224820) | 353 passed, 5 optional skips, 93% line coverage |
+| [React and browser CI](https://github.com/sujayv26/Orchestrix/actions/runs/53160224894) | 47 Vitest tests and 72 Playwright passes across two configurations on Chromium, Firefox and WebKit |
 | [Offline evaluation](docs/DEVELOPMENT.md#run-the-offline-ai-evaluation) | 40 cases passed, zero recorded security failures. Question intent, facts and grounding each scored 6/6. |
-| [Mock planning](docs/AGENT_ORCHESTRATION.md#verification-and-limitations) | Label agreement rose from 8/11 to 10/11 (72.7% to 90.9%, +18.2 percentage points). Clarification recall rose from 3/4 to 4/4. |
+| [Mock planning](https://github.com/sujayv26/Orchestrix/actions/runs/53160224820) | All 11 planning labels matched on the offline fixture set. Ambiguous real-world references still need human review. |
 | [Retrieval comparison](docs/RAG_DESIGN.md#reproducible-comparison) | Recall@5 on 20 answerable synthetic queries was 77.5% for keyword search and 90% for optional hybrid search. |
 | [Local container](docs/PROGRESS_TRACKER.md#10-phase-5--devops-and-release) | p95 for 20 calls per route was 34.8 ms for graph reads, 56.1 ms for search and 96.7 ms for reports. A backup restored into a separate database. |
 

@@ -6,7 +6,7 @@
 - Project owner: Sujay V.
 - Project root: Orchestrix.build.
 - The owner accepted [Phase 5](#phase-5-closure) for the verified synthetic portfolio demonstration.
-- Latest accepted milestone: 5.5 within the approved portfolio scope. See the [Phase 6 recovery ledger](#phase-6-recovery-ledger) for branch work. Production release and publication remain separate decisions.
+- Latest engineering acceptance covers the [Phase 6 implementation](#phase-6-recovery-ledger). Phase 5 remains the only hosted scope. Email delivery and public registration are on hold.
 - The owner accepted [frontend consolidation](#frontend-consolidation) in [PR #26](https://github.com/sujayv26/Orchestrix/pull/26).
 - Phases 1 and 2 and the approved offline scope of Phases 3 and 4 are complete. See [Phase 4.4 closure](#phase-44-closure) for verification and remaining release gates.
 - Git initialization: Initialized locally on main.
@@ -16,7 +16,7 @@
 
 ## Phase 6 recovery ledger
 
-Owner scope on `feat/saas-productization` starts from `b598b8f`. The owner subsequently authorized 6-C through 6-F and a review PR, with registration and deployment still closed. Preserve manual deployment, restricted registration, private reviewer access and all [release gates](RELEASE_REVIEW.md). No merge, hosting change or new spending.
+Work began on `feat/saas-productization` from `b598b8f`. The following entries are chronological. [Engineering acceptance](#phase-6-engineering-acceptance) supersedes earlier branch and merge holds. Preserve manual deployment, restricted reviewer access and the [activation gates](RELEASE_REVIEW.md#before-activating-a-beta).
 
 ### 6-A | Public entry and walkthrough
 
@@ -71,6 +71,13 @@ Owner scope on `feat/saas-productization` starts from `b598b8f`. The owner subse
 ### Review visibility and final security checks
 - Verified the documentation push at `1980952998f1fff0ce3caf51e72429dfcd93d243`. The GitHub API and an unauthenticated read both confirmed public visibility. The owner approved opening the PR on the existing public repository with visibility unchanged. Keep the hosted demo restricted.
 - Gitleaks reported no match in the documentation increment. Trivy found no high or critical vulnerabilities in either lockfile. The container findings remain open.
+
+### Phase 6 engineering acceptance
+
+- On 1 January 2027 [PR #31](https://github.com/sujayv26/Orchestrix/pull/31) merged as `102a158193dae9b6117137506aee1fd2fd5f1150`. The parents are `b598b8f97d18d87b2ac9ab5e26ebe8e25bd6c24b` and approved head `30a4a6d0c236d1617f5d611a518242b5c32c2288`. All eleven original commits remain reachable. The merged tree matches the approved head. Local and remote main were synchronized. Removed the merged feature refs after checking PR, workflow, deployment and integration dependencies. Visibility remained public.
+- The three [PR checks](https://github.com/sujayv26/Orchestrix/pull/31/checks) passed. The [main backend run](https://github.com/sujayv26/Orchestrix/actions/runs/53160224820) passed 353 tests with five skips, 93% coverage and 179 mypy files. Forty offline evaluation cases passed with one pytest warning and zero recorded security failures. The [main frontend run](https://github.com/sujayv26/Orchestrix/actions/runs/53160224894) passed 47 Vitest cases, 66 standard Playwright cases and six dedicated SaaS cases on Ubuntu Chromium, Firefox and WebKit. Three SaaS-only tests were skipped during the standard pass. The container gate runs on PRs and manual dispatch.
+- The [isolated acceptance rehearsal](RELEASE_REVIEW.md#engineering-acceptance-on-1-january-2027) covered verified PostgreSQL TLS, migrations, two restores, default closure, synthetic exclusions, role checks and concurrent edits. Test-only actors were verified with an in-process inbox, excluded from production aggregation and never sent to a provider.
+- Render reported the earlier restricted deployment and manual settings. No hosted mutation, live AI request, integration credential retry or expenditure. The owner has no sending domain and chose to hold real email and registration. Neon backup configuration, hosted isolation, rollback and real capacity remain unverified. No real adoption or productivity results were collected.
 
 ## 2. Status definitions
 
@@ -975,7 +982,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Phase 6 owner review on the existing public repository. Keep registration closed, preserve BLK-002 and do not retry live credentials. No deployment or merge.
+Hold public registration and live mail. Before a hosted rehearsal, verify the isolated target, budget, backup and rollback prerequisites in [deployment](DEPLOYMENT.md#controlled-beta-rehearsal). Keep BLK-002 open and do not retry earlier credentials.
 
 ## 20. Completion and authorization rules
 
