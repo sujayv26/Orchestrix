@@ -45,6 +45,10 @@ Owner scope on `feat/saas-productization` starts from `b598b8f`. The owner subse
 - Collaboration pushed at `531c214c234c20afd428fb584f4515c2467be759`. Migration 0013 reserves daily workflow usage. HTTP remains offline. Operator-only evaluation requires an explicit grant inside the graph and reserves the worst-case priced token budget before generation. Added sign-in aliases and warnings for weak blocker matches. Scoped installation credentials reject expired and mismatched grants. BLK-002, external token issuance and live model verification remain open.
 - Linux planning, evaluation and workflow tests passed 35 cases. A separate installation, quota and migration run passed 35 cases. Linux mypy passed 177 files. No live credentials used.
 
+### 6-E analytics and paired pilot
+- Workflow budgets pushed at `c61e69d256f466604e78b9cc14da2e3a0dca7802`. Migration 0014 adds sample exclusions, optional measurements and an audit time index. Analytics requires an explicit platform grant or active workspace administration. Only admitted production accounts count toward adoption.
+- Linux passed 35 beta and migration tests including synthetic exclusion, private access, deduplication and legacy upgrades. Linux mypy passed 179 files. Vitest passed 47 cases. Frontend build, type check and lint passed. Chromium passed local landing and SaaS onboarding through password reset with the synthetic mailbox. Earlier branch CI caught transient low wordmark contrast during its fade. The landing page now keeps text visible while the orbit animates. Additional CI exercises SaaS onboarding on Linux.
+
 ## 2. Status definitions
 
 | Status | Meaning |

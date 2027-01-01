@@ -1,3 +1,4 @@
+import { Pilot } from "@/components/analytics";
 import { Inbox } from "@/components/beta";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Network, ArrowRight, CircleAlert, FolderKanban } from "lucide-react";
@@ -291,6 +292,7 @@ function ProjectsRoute({ session, workspace }: { session: Session; workspace: Wo
       session={session}
       workspace={workspace}
     >
+      <Pilot key={workspace.id} actor={session.id} space={workspace.id} admin={workspace.isAdmin} />
       {query.isError && !query.isFetchNextPageError ? (
         <ResourceError error={query.error} retry={() => void query.refetch()} />
       ) : query.data ? (

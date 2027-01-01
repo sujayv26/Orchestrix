@@ -2,17 +2,21 @@
 
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
+from typing import Literal
 from uuid import UUID, uuid4
 
 from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
 from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy.dialects.postgresql import insert
 
+from app.analytics import Pair, report
 from app.api.auth_routes import Actor, DBSession
 from app.api.browser_security import Browser
 from app.api.errors import APIError
 from app.auth import normalize_email
 from app.models import (
+    Activity,
     AuthSession,
     EmailChallenge,
     Invitation,
@@ -209,6 +213,7 @@ def close_account(
             )
         )
         db.execute(delete(EmailChallenge).where(EmailChallenge.identity == digest))
+        db.execute(delete(Activity).where(Activity.actor == actor.id, Activity.kind == "pilot"))
         db.execute(delete(VerifiedEmail).where(VerifiedEmail.user_id == actor.id))
         db.execute(delete(AuthSession).where(AuthSession.user_id == actor.id))
         user.email = f"deleted-{uuid4().hex}@invalid"
@@ -216,3 +221,41 @@ def close_account(
         user.password_hash = None
         user.is_active = False
     security.clear(response)
+
+
+@router.get("/analytics")
+def analytics(
+    actor: Actor,
+    db: DBSession,
+    security: Browser,
+    days: Literal["7", "30", "90"] = "30",
+    space: UUID | None = None,
+) -> dict[str, object]:
+    with db.begin():
+        db.connection(execution_options={"isolation_level": "REPEATABLE READ"})
+        if space:
+            require_workspace(db, space, actor.id, roles=MANAGER_ROLES, administrator=True)
+        elif actor.id not in security.settings.platform_admins:
+            raise APIError(403, "PLATFORM_ADMIN_REQUIRED")
+        return report(db, security.settings, space, int(days))
+
+
+@router.post("/spaces/{space}/pilot", status_code=204)
+def pilot(space: UUID, data: Pair, actor: Actor, db: DBSession) -> None:
+    from uuid import uuid5
+
+    with db.begin():
+        require_workspace(db, space, actor.id, lock=True)
+        key = uuid5(space, str(actor.id) + str(data.key))
+        db.execute(
+            insert(Activity)
+            .values(
+                id=key,
+                actor=actor.id,
+                space=space,
+                kind="pilot",
+                outcome="completed",
+                measurements=data.model_dump(mode="json"),
+            )
+            .on_conflict_do_nothing()
+        )

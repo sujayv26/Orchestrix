@@ -20,6 +20,7 @@ from sqlalchemy import (
     text,
     true,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -294,6 +295,8 @@ class Activity(Base):
     """An idempotent activity fact. Never persist input, email or model output here."""
 
     __tablename__ = "product_activity"
+    project_id: Mapped[UUID | None] = mapped_column(ForeignKey("projects.id"))
+    measurements: Mapped[dict[str, object] | None] = mapped_column(JSONB(none_as_null=True))
     __table_args__ = (
         Index("ix_activity_time", "at"),
         Index("ix_activity_actor", "actor", "at"),
@@ -308,3 +311,8 @@ class Activity(Base):
     duration_ms: Mapped[int] = mapped_column(BigInteger, default=0)
     tokens: Mapped[int] = mapped_column(BigInteger, default=0)
     micro_usd: Mapped[int] = mapped_column(BigInteger, default=0)
+
+
+class SampleProject(Base):
+    __tablename__ = "sample_projects"
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"), primary_key=True)

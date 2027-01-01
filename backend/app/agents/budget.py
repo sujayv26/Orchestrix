@@ -85,6 +85,7 @@ def reserve(
                 id=actor.correlation_id,
                 actor=actor.actor_id,
                 space=project.workspace_id,
+                project_id=project.id,
                 kind=route,
                 outcome="started",
                 tokens=tokens,

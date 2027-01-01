@@ -1,3 +1,4 @@
+import { Analytics } from "./analytics";
 import { useInbox } from "@/lib/use-inbox";
 import { apiWrite, id, decodeEmpty } from "@/lib/api";
 import { type FormEvent } from "react";
@@ -108,10 +109,11 @@ export function Inbox({ actor }: { actor: string }) {
   if (!inbox.data) return null;
   return (
     <section className="surface workflow-panel">
+      {inbox.data.platform && <Analytics actor={actor} />}
       {inbox.data.invites.map((i) => (
         <div className="directory-heading" key={i.id}>
           <strong>
-            {i.name} ? {i.role}
+            {i.name} &middot; {i.role}
           </strong>
           <Button
             disabled={action.pending}

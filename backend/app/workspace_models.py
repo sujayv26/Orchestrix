@@ -30,6 +30,7 @@ class WorkspaceAuditEvent(Base):
             name="fk_workspace_audit_scoped_project",
             ondelete="RESTRICT",
         ),
+        Index("ix_product_audit_time", "created_at"),
         Index("ix_workspace_audit_workspace_created", "workspace_id", "created_at"),
         ForeignKeyConstraint(
             ["project_id", "proposal_id"],

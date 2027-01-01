@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy.orm import Session
 
 from app.api.errors import APIError
-from app.models import Project
+from app.models import Project, SampleProject
 from app.plans import repository
 from app.plans.schemas import (
     PageMeta,
@@ -181,6 +181,7 @@ def create_project(
             project_id=project.id,
         )
         if data.sample:
+            db.add(SampleProject(project_id=project.id))
             # The new plan is private to this transaction. Reuse the normal staging rules.
             from app.plans.sample import populate_sample
 

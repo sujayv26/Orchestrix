@@ -94,6 +94,7 @@ def test_fresh_migration_and_round_trip(
             "email_challenges",
             "workspace_invitations",
             "product_activity",
+            "sample_projects",
             "users",
             "workspaces",
             "workspace_audit_events",

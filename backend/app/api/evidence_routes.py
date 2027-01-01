@@ -7,6 +7,7 @@ from fastapi import APIRouter, Query, Request, Response
 from fastapi.routing import APIRoute
 from starlette.types import Message, Receive, Scope, Send
 
+from app.analytics import record_read
 from app.api.auth_routes import Actor, DBSession
 from app.api.browser_security import Browser
 from app.api.errors import APIError
@@ -93,6 +94,7 @@ def search(
             request_embeddings(request),
         )
     response.headers["X-Evidence-Retrieval"] = mode
+    record_read(db, actor.id, project_id, "search")
     return SearchResponse(data=matches)
 
 

@@ -101,13 +101,24 @@ jobs:
           printf '::add-mask::%s\n' "$csrf_secret"
           export ORCHESTRIX_AUTH_CSRF_SECRET="$csrf_secret"
           export ORCHESTRIX_E2E_INBOX="$(mktemp -d)"
-          uv run --project backend --no-sync uvicorn tests.browser_app:create_app --factory --app-dir backend \
+          backend/.venv/bin/uvicorn tests.browser_app:create_app --factory --app-dir backend \
             --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/orchestrix-browser-api.log" 2>&1 &
           api_pid=$!
           trap 'kill "$api_pid" 2>/dev/null || true; rmdir "$ORCHESTRIX_E2E_INBOX" || true' EXIT
           curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 \
             http://127.0.0.1:8000/ready
           npm --prefix frontend run test:e2e
+          # Isolate the verified-account beta from legacy direct-member fixtures.
+          kill "$api_pid"
+          wait "$api_pid" || true
+          export ORCHESTRIX_SAAS_ENABLED=true ORCHESTRIX_E2E_SAAS=1
+          export ORCHESTRIX_ACCOUNT_CAPACITY=500
+          backend/.venv/bin/uvicorn tests.browser_app:create_app --factory --app-dir backend \
+            --host 127.0.0.1 --port 8000 >> "$RUNNER_TEMP/orchestrix-browser-api.log" 2>&1 &
+          api_pid=$!
+          curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:8000/ready
+          npm --prefix frontend run test:e2e -- onboarding.pw.ts --output=test-results/beta
       - name: Upload browser reports and screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0

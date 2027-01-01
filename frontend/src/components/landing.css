@@ -277,3 +277,8 @@
     display: none;
   }
 }
+
+/* Keep the wordmark legible while the orbit animates and themes switch. */
+.landing .ox-logo[data-motion="intro"] .ox-logo__word {
+  animation: none;
+}

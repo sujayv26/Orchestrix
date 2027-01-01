@@ -93,3 +93,62 @@ async def test_agent_limits(plan_database: Settings) -> None:
         result = await write(client, "POST", url, {})
         assert result.status_code == 200, result.text
         assert (await write(client, "POST", url, {})).status_code == 429
+
+
+@pytest.mark.anyio
+async def test_private_metrics_and_paired_samples(plan_database: Settings) -> None:
+    from uuid import UUID, uuid4
+
+    from sqlalchemy.orm import Session
+
+    from app.analytics import report
+    from app.core.database import create_migration_engine
+    from tests.integration.api_helpers import create_project
+
+    async with (
+        browser(plan_database, saas_enabled=True) as client,
+        browser(plan_database, saas_enabled=True) as stranger,
+    ):
+        actor = await register_and_login(client)
+        await register_and_login(stranger)
+        space = await create_workspace(client)
+        await create_project(client, space)
+        assert (
+            await write(
+                client, "POST", f"/workspaces/{space}/projects", {"name": "Sample", "sample": True}
+            )
+        ).status_code == 201
+        url = f"/api/v1/beta/analytics?space={space}&days=7"
+        assert (await stranger.get(url)).status_code == 404
+        assert (await client.get("/api/v1/beta/analytics")).status_code == 403
+        trial = {"correct": True, "corrections": 0, "seconds": 100}
+        pair = {
+            "key": str(uuid4()),
+            "consent": True,
+            "task": "dependency",
+            "manual": trial,
+            "assisted": dict(trial, seconds=60),
+            "rating": 4,
+        }
+        path = f"/beta/spaces/{space}/pilot"
+        assert (await write(stranger, "POST", path, pair)).status_code == 404
+        assert (await write(client, "POST", path, dict(pair, consent=False))).status_code == 422
+        for _ in range(2):
+            assert (await write(client, "POST", path, pair)).status_code == 204
+        for _ in range(2):
+            res = await client.get(url)
+            assert res.status_code == 200, res.text
+            result = res.json()
+            assert result["dau"] == result["wau"] == result["mau"] == 1
+            assert result["totals"]["projects"] == result["pilot"][0]["n"] == 1
+            assert result["pilot"][0]["savings"] == 40
+            assert actor["id"] not in res.text
+        engine = create_migration_engine(plan_database)
+        try:
+            with Session(engine) as db:
+                cfg = plan_database.model_copy(update={"environment": "production"})
+                assert report(db, cfg, None, 7)["dau"] == 0
+                cfg = cfg.model_copy(update={"adoption_accounts": {UUID(actor["id"])}})
+                assert report(db, cfg, None, 7)["dau"] == 1
+        finally:
+            engine.dispose()

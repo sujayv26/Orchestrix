@@ -106,6 +106,7 @@ class Settings(BaseSettings):
     workflows_per_user: int = Field(default=30, ge=1, le=500)
     workflows_per_workspace: int = Field(default=100, ge=1, le=5000)
     platform_admins: frozenset[UUID] = frozenset()
+    adoption_accounts: frozenset[UUID] = frozenset()
     excluded_accounts: frozenset[UUID] = frozenset()
     auth_allow_insecure_local_cookies: bool = False
     auth_csrf_secret: SecretStr | None = None
