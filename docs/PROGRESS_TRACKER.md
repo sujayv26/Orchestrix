@@ -10,9 +10,9 @@
 - The owner accepted [frontend consolidation](#frontend-consolidation) in [PR #26](https://github.com/sujayv26/Orchestrix/pull/26).
 - Phases 1 and 2 and the approved offline scope of Phases 3 and 4 are complete. See [Phase 4.4 closure](#phase-44-closure) for verification and remaining release gates.
 - Git initialization: Initialized locally on main.
-- GitHub repository: Private sujayv26/Orchestrix, verified before bootstrap.
+- GitHub repository: sujayv26/Orchestrix. GitHub reported public visibility during Phase 6 owner review. Earlier private status entries are historical.
 - Application-level GitHub integration: [Read-only issue import, manual synchronization and permission-aware evidence](GITHUB_IMPORT.md) merged. Live verification is deferred and remains a release gate (BLK-002).
-- [Restricted synthetic portfolio demo](https://orchestrix-portfolio-6g4s.onrender.com) verified on Render Free. The repository remains private pending owner publication approval.
+- [Restricted synthetic portfolio demo](https://orchestrix-portfolio-6g4s.onrender.com) verified on Render Free. The public source repository does not grant application access.
 
 ## Phase 6 recovery ledger
 
@@ -60,13 +60,17 @@ Owner scope on `feat/saas-productization` starts from `b598b8f`. The owner subse
 - Concurrent dashboard requests could exhaust four slots. A two-second semaphore wait now absorbs bursts. Six Linux beta tests passed including a one-slot queue and rate-limit regression. Linux mypy passed 179 files and Ruff passed. The SaaS CI fixture permits 1,000 requests per minute because all three engines share one peer. The default remains 180.
 
 ### 6-F access checks
-- Verified `ee36596b65a87d3bf513e70d0cef2daca172b910` on the private branch. [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/53156887780) passed. The revised local container reached the startup log in 52.02 seconds and returned 200 on 72 constrained reads.
+- Verified `ee36596b65a87d3bf513e70d0cef2daca172b910` on the feature branch. [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/53156887780) passed. The revised local container reached the startup log in 52.02 seconds and returned 200 on 72 constrained reads.
 - Two additional Linux PostgreSQL regressions passed. A configured platform reader can open aggregate analytics without reading another workspace or counting staff. Two activities from one returning participant count once on the seventh subsequent day. Restoring workspace administrator access does not revive an older invitation.
 
 ### 6-F handoff for owner review
 - Verified push of `1b68ebce99d20a378aa0f5f812258cdbdd85cbf6`. Linux mypy passed 179 files and the two new PostgreSQL cases passed. No live provider calls or hosted writes. The [review guide](SAAS_BETA.md) links eleven original local captures. The [release checklist](RELEASE_REVIEW.md#phase-6-owner-review) covers constrained startup, warm reads, restore evidence and outstanding acceptance requirements.
 - Trivy reported 54 high package matches across 17 advisories and zero critical matches. Gitleaks through the test commit reviewed 112 commits and reported one known tokenizer checksum. See the final [feature PR and checks](https://github.com/sujayv26/Orchestrix/pulls?q=is%3Apr+head%3Afeat%2Fsaas-productization) for the review head SHA and Ubuntu results.
 - Owner gates include verified cost-safe email, retention, residual vulnerability review, manual accessibility, hosted workload and recovery evidence. Optional live AI and GitHub App approval remain separate. Public admission, deployment, merge and publication stay closed.
+
+### Review visibility and final security checks
+- Verified the documentation push at `1980952998f1fff0ce3caf51e72429dfcd93d243`. The GitHub API and an unauthenticated read both confirmed public visibility. The owner approved opening the PR on the existing public repository with visibility unchanged. Keep the hosted demo restricted.
+- Gitleaks reported no match in the documentation increment. Trivy found no high or critical vulnerabilities in either lockfile. The container findings remain open.
 
 ## 2. Status definitions
 
@@ -971,7 +975,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Phase 6 owner review on the private feature branch. Keep registration closed, preserve BLK-002 and do not retry live credentials. No deployment or merge.
+Phase 6 owner review on the existing public repository. Keep registration closed, preserve BLK-002 and do not retry live credentials. No deployment or merge.
 
 ## 20. Completion and authorization rules
 
