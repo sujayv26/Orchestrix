@@ -391,6 +391,10 @@ Weeks 10–11.
 - test(e2e): validate complete approval workflow
 - docs(release): document MVP deployment and limitations
 
+### Phase 6 - Controlled SaaS candidate
+
+The owner authorized 6-A public walkthrough, 6-B verified onboarding, 6-C tenant safeguards, 6-D integration readiness, 6-E analytics and 6-F operational review on the feature branch. [Acceptance evidence](PROGRESS_TRACKER.md#phase-6-recovery-ledger) and the [pilot protocol](SAAS_BETA.md) distinguish implementation from live verification. Keep activation, merge, external configuration, spending and deployment behind separate approval.
+
 ## 8. Development dependencies
 
 | Phase | Depends on |

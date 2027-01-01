@@ -800,3 +800,18 @@ Maintain the OpenAPI specification alongside the implemented FastAPI routes.
 - API documentation accurately reflects implementation.
 
 ---
+
+## SaaS extensions
+
+All routes below are under `/api/v1/beta`. Require an active verified session. Disabled mode returns 404. Existing CSRF and exact-origin checks cover writes. Responses use the existing error envelope.
+
+| Route | Scope and contract |
+| --- | --- |
+| GET /inbox | Own pending invitations and the separate platform-read flag |
+| POST /spaces/{space}/invite or /cancel | Workspace administrator. Body contains email and role. Returns 204 without confirming registration. |
+| POST /join/{invite_id} | Matching verified recipient. Send an empty JSON object. Returns 204 once. |
+| DELETE /account or /spaces/{space} | JSON password confirmation, plus workspace administrator for space closure. Returns 204. See [retention](SECURITY.md#controlled-saas-boundary). |
+| GET /analytics?days=30 | Platform grant required. Adding `space` selects only that workspace and requires its administrator. Days must be 7, 30 or 90. [Measurements](SAAS_BETA.md#measurement-dictionary-v1) |
+| POST /spaces/{space}/pilot | Current member. Send consent=true, UUID key, task category, rating 1-5, and manual and assisted objects each with seconds, correct and corrections. Returns 204. Same actor, workspace and key deduplicate. |
+
+Conflict codes include BETA_FULL, MEMBERS_LIMIT, WORKSPACES_LIMIT, PROJECTS_LIMIT, TASKS_LIMIT and EVIDENCE_LIMIT. The original project write version and approval policies still apply.

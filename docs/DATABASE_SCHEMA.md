@@ -749,3 +749,9 @@ Revision `20261229_0010` backfills the existing imported issues as version 1 usi
 `github_sync_runs` has an indexed project and run ID, a unique project/actor/request key, connection generation, bounded counters, sync time and the next time/page cursor. The projection, versions, receipt and audit commit under the same locks. A failed write rolls all of them back. The migration refuses a populated downgrade that could lose evidence or sync history. Test empty round trips on disposable databases and preserve a pre-upgrade backup for recovery.
 
 ---
+
+## Phase 6 migrations
+
+Apply in order with a migration role. Revision 0011 adds email challenges and separately verified identities without backfilling old accounts. Revision 0012 adds invitations unique by workspace and recipient digest. Revision 0013 adds indexed usage reservations with UTC timestamps and unique IDs. Revision 0014 associates usage with projects, adds paired pilot JSON and an audit-time index, and records synthetic project IDs in a separate relation. Historic sample detection uses both the original name and description. Review old accounts manually. Never migrate the hosted portfolio as part of beta activation.
+
+Grant the beta runtime only required application DML. Preserve append-only audit, decision and document-version controls. Keep schema ownership, migration history and privileged database maintenance separate. Before rollback use an isolated restore and compatible application image. Downgrading these migrations discards new data.

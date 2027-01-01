@@ -503,3 +503,7 @@ Record alternatives and trade-offs for significant decisions.
 - Architecture remains consistent with product requirements and development phases.
 
 ---
+
+## Phase 6 operating modes
+
+The same-origin container, existing six portfolio diagrams, LangGraph tool boundary and approval transaction still apply. Production SaaS selects a separate database and explicitly gated mail and admission settings. Verified membership controls tenant operations. Workflow reservations and opt-in pairs join immutable audit facts for bounded aggregate reads. The platform reader has a separate operator grant. No new datastore, analytics vendor or automatic deployment is required. See the [review guide](SAAS_BETA.md).

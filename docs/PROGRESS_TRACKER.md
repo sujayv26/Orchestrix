@@ -63,6 +63,11 @@ Owner scope on `feat/saas-productization` starts from `b598b8f`. The owner subse
 - Verified `ee36596b65a87d3bf513e70d0cef2daca172b910` on the private branch. [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/53156887780) passed. The revised local container reached the startup log in 52.02 seconds and returned 200 on 72 constrained reads.
 - Two additional Linux PostgreSQL regressions passed. A configured platform reader can open aggregate analytics without reading another workspace or counting staff. Two activities from one returning participant count once on the seventh subsequent day. Restoring workspace administrator access does not revive an older invitation.
 
+### 6-F handoff for owner review
+- Verified push of `1b68ebce99d20a378aa0f5f812258cdbdd85cbf6`. Linux mypy passed 179 files and the two new PostgreSQL cases passed. No live provider calls or hosted writes. The [review guide](SAAS_BETA.md) links eleven original local captures. The [release checklist](RELEASE_REVIEW.md#phase-6-owner-review) covers constrained startup, warm reads, restore evidence and outstanding acceptance requirements.
+- Trivy reported 54 high package matches across 17 advisories and zero critical matches. Gitleaks through the test commit reviewed 112 commits and reported one known tokenizer checksum. See the final [feature PR and checks](https://github.com/sujayv26/Orchestrix/pulls?q=is%3Apr+head%3Afeat%2Fsaas-productization) for the review head SHA and Ubuntu results.
+- Owner gates include verified cost-safe email, retention, residual vulnerability review, manual accessibility, hosted workload and recovery evidence. Optional live AI and GitHub App approval remain separate. Public admission, deployment, merge and publication stay closed.
+
 ## 2. Status definitions
 
 | Status | Meaning |
