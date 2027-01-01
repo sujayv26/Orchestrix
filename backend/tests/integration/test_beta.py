@@ -164,3 +164,85 @@ async def test_short_read_bursts_queue_without_bypassing_limit(plan_database: Se
         results = await asyncio.gather(*(client.get("/api/v1/auth/options") for _ in range(6)))
         assert all(response.status_code == 200 for response in results)
         assert (await client.get("/api/v1/auth/options")).status_code == 429
+
+
+@pytest.mark.anyio
+async def test_platform_grant_excludes_staff_and_tracks_day_seven(plan_database: Settings) -> None:
+    from datetime import UTC, datetime, timedelta
+    from uuid import UUID, uuid4
+
+    from sqlalchemy import update
+    from sqlalchemy.orm import Session
+
+    from app.core.database import create_migration_engine
+    from app.models import Activity, VerifiedEmail
+
+    async with browser(plan_database, saas_enabled=True) as user:
+        person = UUID((await register_and_login(user))["id"])
+        space = await create_workspace(user)
+    async with browser(plan_database, saas_enabled=True) as staff:
+        operator = UUID((await register_and_login(staff))["id"])
+        await create_workspace(staff)
+        route = "/api/v1/beta/analytics?days=30"
+        assert (await staff.get(route)).status_code == 403
+        now = datetime.now(UTC)
+        engine = create_migration_engine(plan_database)
+        try:
+            with Session(engine) as db, db.begin():
+                db.execute(
+                    update(VerifiedEmail)
+                    .where(VerifiedEmail.user_id == person)
+                    .values(verified_at=now - timedelta(days=8))
+                )
+                for _ in range(2):
+                    db.add(
+                        Activity(
+                            id=uuid4(),
+                            actor=person,
+                            space=space,
+                            kind="search",
+                            at=now - timedelta(days=1),
+                            outcome="completed",
+                        )
+                    )
+        finally:
+            engine.dispose()
+        async with browser(plan_database, saas_enabled=True, platform_admins={operator}) as granted:
+            granted.cookies.update(staff.cookies)
+            assert (await granted.get("/api/v1/beta/inbox")).json()["platform"] is True
+            response = await granted.get(route)
+            assert response.status_code == 200
+            data = response.json()
+            assert data["accounts"] == data["personal"] == 1
+            assert data["cohort"] == data["returned"] == data["wau"] == 1
+            assert data["days"][-2]["counts"]["active"] == 1
+            assert str(person) not in response.text and str(space) not in response.text
+            assert (await granted.get(f"{route}&space={space}")).status_code == 404
+        assert (await staff.get(route)).status_code == 403
+
+
+@pytest.mark.anyio
+async def test_admin_reinstatement_cannot_restore_invitation(plan_database: Settings) -> None:
+    async with (
+        browser(plan_database, saas_enabled=True) as owner,
+        browser(plan_database, saas_enabled=True) as manager,
+        browser(plan_database, saas_enabled=True) as guest,
+    ):
+        await register_and_login(owner)
+        other = await register_and_login(manager)
+        user = await register_and_login(guest)
+        space = await create_workspace(owner)
+        path = f"/beta/spaces/{space}/invite"
+        first = {"email": other["email"], "role": "manager"}
+        assert (await write(owner, "POST", path, first)).status_code == 204
+        item = (await manager.get("/api/v1/beta/inbox")).json()["invites"][0]
+        assert (await write(manager, "POST", "/beta/join/" + item["id"], {})).status_code == 204
+        grant = f"/workspaces/{space}/members/{other['id']}/administrator"
+        assert (await write(owner, "PUT", grant)).status_code == 204
+        invitation = {"email": user["email"], "role": "viewer"}
+        assert (await write(manager, "POST", path, invitation)).status_code == 204
+        item = (await guest.get("/api/v1/beta/inbox")).json()["invites"][0]
+        assert (await write(owner, "DELETE", grant)).status_code == 204
+        assert (await write(owner, "PUT", grant)).status_code == 204
+        assert (await write(guest, "POST", "/beta/join/" + item["id"], {})).status_code == 404
+        assert not (await guest.get("/api/v1/beta/inbox")).json()["invites"]

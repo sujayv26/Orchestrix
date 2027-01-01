@@ -20,7 +20,7 @@ Owner scope on `feat/saas-productization` starts from `b598b8f`. The owner subse
 
 ### 6-A | Public entry and walkthrough
 
-- Pushed `3c9f427`. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52914404269) passed.
+- Pushed `3c9f42720bacf8f8d2d0c7851a90774b59479723`. [Frontend CI](https://github.com/sujayv26/Orchestrix/actions/runs/52914404269) passed.
 - Implemented signed-out home, interactive release example, accessible theme controls and a three-step tour using verified hosted screenshots. The tour needs no session or workspace read. Existing members retain the directory. Protected deep links and expired sessions retain sign-in.
 - The previous entry required credentials to see the product. New members also had no guided first project. Directory copy now explains the next step. The account action stays closed when email access is unavailable.
 - Production build and type check passed. ESLint on src and e2e and Prettier on changed files passed. Four current app Vitest cases and four Chromium cases passed, including a scoped axe check and widths 320 to 1440. One live-stack case skipped. Use Vitest `--dir src` and ESLint `src e2e` locally because an ignored Phase 4 snapshot under test-results contains old tests and configuration.
@@ -58,6 +58,10 @@ Owner scope on `feat/saas-productization` starts from `b598b8f`. The owner subse
 - Verified push of `218cf7c9f4c60a565ee9c70d2be639b13cf8311d` with [backend](https://github.com/sujayv26/Orchestrix/actions/runs/53117535843) and [frontend](https://github.com/sujayv26/Orchestrix/actions/runs/53117535920) green. The preceding pilot label failure is resolved.
 - Added an independent verified viewer journey through an invitation, graph read, denied write and denied analytics read. The manager workflow opens a real project, keyboard-selects a dependency and inspects the answer and execution record. Chrome-based local Playwright passed both SaaS cases in 18.8 seconds with disposable PostgreSQL. Windows Firefox and WebKit launch limitations remain local.
 - Concurrent dashboard requests could exhaust four slots. A two-second semaphore wait now absorbs bursts. Six Linux beta tests passed including a one-slot queue and rate-limit regression. Linux mypy passed 179 files and Ruff passed. The SaaS CI fixture permits 1,000 requests per minute because all three engines share one peer. The default remains 180.
+
+### 6-F access checks
+- Verified `ee36596b65a87d3bf513e70d0cef2daca172b910` on the private branch. [Backend CI](https://github.com/sujayv26/Orchestrix/actions/runs/53156887780) passed. The revised local container reached the startup log in 52.02 seconds and returned 200 on 72 constrained reads.
+- Two additional Linux PostgreSQL regressions passed. A configured platform reader can open aggregate analytics without reading another workspace or counting staff. Two activities from one returning participant count once on the seventh subsequent day. Restoring workspace administrator access does not revive an older invitation.
 
 ## 2. Status definitions
 
