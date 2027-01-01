@@ -1,5 +1,6 @@
 """FastAPI application entry point."""
 
+from asyncio import Semaphore
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from os import getenv
@@ -8,8 +9,9 @@ from pathlib import Path
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
+from app.account_access import mailer
 from app.api.bookmarks import router as bookmark_router
-from app.api.browser_security import BrowserSecurity
+from app.api.browser_security import AttemptLimiter, BrowserSecurity
 from app.api.errors import register_error_handlers
 from app.api.frontend import mount_frontend
 from app.api.operational import router as operational_router
@@ -74,7 +76,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.database = None
     application.state.evidence_embeddings = None
     application.state.browser_security = BrowserSecurity(config)
+    application.state.mailer = mailer(config)
     application.state.metrics = Metrics()
+    application.state.admission = Semaphore(config.max_concurrent)
+    application.state.api_limit = AttemptLimiter(60)
     application.state.github = (
         synthetic_integration() if config.portfolio_demo else Integration.configure(config)
     )

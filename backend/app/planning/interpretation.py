@@ -249,6 +249,15 @@ def interpret_blocker(
     if output.reason is not None and (not output.reason.strip() or output.reason not in raw):
         raise APIError(422, "INVALID_BLOCKER_REASON")
     task = candidates[0]
+    for match in retrieved:
+        if match.document_version_id in output.evidence_ids and not (
+            task.title.casefold() in (match.excerpt or "").casefold()
+            and block_wording(match.excerpt or "")
+        ):
+            result.missing_information.append(
+                "A citation lacks the task title or a blocker statement. Verify relevance manually."
+            )
+            break
     # A recovery statement can require review, never authorize or apply a change.
     if any(
         task.title.casefold() in (match.excerpt or "").casefold()

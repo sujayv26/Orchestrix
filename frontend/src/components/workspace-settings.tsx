@@ -1,3 +1,5 @@
+import { useInbox } from "@/lib/use-inbox";
+import { Invite, Closure } from "./beta";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus, Users } from "lucide-react";
 import { useId, useRef, useState, type FormEvent } from "react";
@@ -23,7 +25,7 @@ export function CreateWorkspace({ actorId }: { actorId: string }) {
   return (
     <Dialog
       title="New workspace"
-      description="Create a workspace for your projects."
+      description="Start a personal workspace. Only you have access until you add members. Next, create your first project."
       trigger={
         <Button>
           <Plus size={16} aria-hidden="true" /> New workspace
@@ -144,6 +146,7 @@ export function WorkspaceSettings({
   actorId: string;
   workspace: Workspace;
 }) {
+  const inbox = useInbox(actorId);
   const members = useInfiniteQuery(membersOptions(actorId, workspace.id));
   const memberHeading = useRef<HTMLHeadingElement>(null);
   const [removed, setRemoved] = useState("");
@@ -154,13 +157,18 @@ export function WorkspaceSettings({
       <section className="surface workflow-panel">
         <h2>General</h2>
         <WorkspaceForm actorId={actorId} workspace={workspace} />
+        {inbox.data && <Closure actor={actorId} space={workspace.id} />}
       </section>
       <section className="surface directory" aria-labelledby="members-title">
         <div className="directory-heading">
           <h2 id="members-title" ref={memberHeading} tabIndex={-1}>
             Members
           </h2>
-          <MembershipDrawer actorId={actorId} workspaceId={workspace.id} />
+          {inbox.data ? (
+            <Invite actor={actorId} space={workspace.id} />
+          ) : inbox.data === null ? (
+            <MembershipDrawer actorId={actorId} workspaceId={workspace.id} />
+          ) : null}
         </div>
         {removed && (
           <div className="directory-footer">

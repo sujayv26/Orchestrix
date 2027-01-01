@@ -715,3 +715,9 @@ Do not log unrestricted prompts, project documents, credentials or private user 
 Resolve these decisions during their approved development phases.
 
 ---
+
+## Phase 6 evaluation controls
+
+The HTTP service continues to use offline planning. In SaaS mode the workflow reserves daily per-person and per-workspace allowances in PostgreSQL before processing. Decision authority stays in the transactional manager endpoints. The LangGraph tools never approve or apply a plan.
+
+The internal `EvaluationGrant` binds an authorized actor, project and explicit provider settings to a token ceiling and a worst-case cost ceiling. A reservation can consume allowance even if generation fails. Reconcile measured usage and cost separately. There is no customer-facing model switch. Follow the [versioned evaluation protocol](SAAS_BETA.md#live-evaluation-v1) only after separate owner approval. No live model was evaluated during this phase.

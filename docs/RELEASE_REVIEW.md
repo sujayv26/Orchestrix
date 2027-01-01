@@ -1,6 +1,10 @@
-# Portfolio release review
+# Orchestrix release review
 
-**Owner accepted the synthetic portfolio demo · repository private**
+[Phase 6 branch evidence and activation checklist](#phase-6-owner-review) / [Browser captures and pilot guide](SAAS_BETA.md)
+
+## Accepted portfolio baseline
+
+**Owner accepted the synthetic portfolio demo · restricted reviewer sign-in**
 
 [PR #28](https://github.com/sujayv26/Orchestrix/pull/28) · [Runbook](DEPLOYMENT.md) · [Evidence and open gates](PROGRESS_TRACKER.md#10-phase-5--devops-and-release)
 
@@ -63,10 +67,37 @@ On 31 December 2026 the first browser request after more than four hours without
 
 If the first visit fails, wait about a minute and refresh. Avoid keep-alive traffic. Check service startup and database readiness before considering a restart.
 
-## Before changing visibility
+## Repository exposure review
 
 - Gitleaks inspected the candidate source and 97 history commits. The single reviewed match is a tokenizer integrity checksum in `backend/app/evidence/embeddings.py`. No credential was confirmed. Additional redacted scans of the three recovery commits through f9e91a8 found no leaks. The closure review retains the personal email and license findings below. Repeat the scan on the final publication revision.
-- **Personal author email is present in Git history.** Visibility would expose it. Decide whether this is acceptable before publication. A private address setting for future commits leaves existing metadata unchanged. No history was rewritten.
+- **Personal author email is present in Git history.** The current public repository exposes that metadata. Review the existing exposure and future commit address settings. A private address setting for future commits leaves existing metadata unchanged. No history was rewritten.
 - Reviewed tracked environment samples and synthetic screenshots. No active credentials or real issue payloads were identified. The portfolio captures show synthetic data on Render. Keep raw browser artifacts, private logs, provider identifiers and operator credentials outside Git.
 - Original diagrams use local vector shapes. Browser dependency notices ship at `/assets/THIRD-PARTY.txt`. Retain upstream licenses including psycopg's LGPL and the applicable MPL notices. Confirm distribution obligations and choose the project license before public distribution.
 - Keep BLK-002, live model quality and cost, ambiguous task selection, source relevance, full accessibility, production load, uptime and offsite recovery open. The offline demo cannot resolve these gates.
+
+## Phase 6 owner review
+
+**Hold public registration.** The owner approved PR review on the existing public repository. Repository visibility has not been changed during this work. The accepted hosted service and its Neon data are unchanged. The [review guide](SAAS_BETA.md) contains the synthetic browser screenshots, metric definitions, student pilot and evaluation protocol. See the [recovery ledger](PROGRESS_TRACKER.md#phase-6-recovery-ledger) and the PR checks for individual revisions. No real user, retention, time saving or live model outcome is claimed.
+
+### Operational evidence on 1 January 2027
+
+- Read-only Render inspection showed the Free service on main with manual deployment and the existing readiness path. The log and metric samples did not establish why the original idle visit failed. [Render Free](https://render.com/docs/free) can spin down after 15 minutes idle. No artificial traffic was introduced. A hosted cold visit, repeat navigation, database wake-up and correlated Render events still need observation on an approved target.
+- Bytecode is prepared during the Docker build. With a 0.1 CPU and 512 MiB local limit, startup observations were 96.98 s before preparation and 57.40 s after. The revised request limiter image took 52.02 s from container start to the application startup log. Local caches and image contents varied. The roughly 332 MB image grew to 409 MB uncompressed. These single observations cannot predict a hosted cold start or establish that the 502 is fixed.
+- The local runtime with the updated request limiter and disposable PostgreSQL 17 returned 200 on readiness. Four synthetic accounts each had their own workspace and project. A separate driver repeated four rounds of listing workspaces, listing projects and fetching seven-day workspace analytics. The two-reader group made 24 successful requests with a 538.5 ms median, 772 ms nearest-rank p95 and 805 ms maximum. Four readers made 48 successful requests with a 1,197 ms median, 1,795 ms p95 and 2,005 ms maximum. A post-run sample was 135 MiB. These small warm reads exclude signup, write contention, real provider latency and network distance. Start a supervised rehearsal at two simultaneous readers. The cap of ten active accounts is a policy limit. No hosted capacity or uptime commitment is established.
+- A custom-format dump restored into a different disposable database with revision `20270101_0014`, one user, two projects, one activity row and twelve audit rows matching the source. No real database or backup was used. Hosted rollback, offsite retention and measured recovery objectives remain open. See [deployment and recovery](DEPLOYMENT.md#controlled-beta-rehearsal).
+- Trivy on the revised local image found zero critical, 54 high across 17 advisories, 107 medium, 71 low and 23 unknown matches. None of the high matches had a listed fixed version. The prior 53 highs across 16 advisories remain under review above. The added match is `CVE-2026-159452` in `libsqlite3-0`. The application uses PostgreSQL and does not expose a SQLite FTS5 query path. Retain the finding and recheck the base image before release. An unfixed match still needs a risk decision. No suppression was added. The frontend package audit reported zero vulnerabilities. Trivy reported zero high or critical matches in the Python and npm lockfiles. Redacted Gitleaks history scanning through `1b68ebc` reported one match in 112 commits. The value at `backend/app/evidence/embeddings.py:20` is a tokenizer integrity checksum. No credential was confirmed.
+
+### Naming and cost
+
+Keep [the existing reviewer URL](https://orchestrix-portfolio-6g4s.onrender.com). An HTTP check of `orchestrix.onrender.com` returned 503 with a suspended-service routing signal. Treat it as occupied. `orchestrix-app.onrender.com` returned 404 with no server. Prefer that name for an availability check in a separately approved Render creation flow. Routing cannot establish reservation rights. No service was renamed or created.
+
+Registry queries for `orchestrix.dev` and `orchestrix.app` returned registration records. `orchestrix.io` had delegated nameservers despite an inconclusive RDAP lookup. None is confirmed available. Public annual USD list prices for ordinary names at the time of review were [dev](https://porkbun.com/tld/dev) $8.75 first year and $12.87 renewal, [app](https://porkbun.com/tld/app) $10.81 and $14.93, and [io](https://porkbun.com/tld/io) $28.12 and $51.80. These prices do not quote the registered names. Check naming rights, renewal costs and control before any purchase. A custom app hostname is optional. Real transactional mail requires an approved sending identity, which may use an already owned domain.
+
+### Before activating a beta
+
+- [ ] Obtain owner review of the PR, all mandatory checks and the residual advisories. Keep merge and deployment as separate decisions. Verify an isolated target fits free allowances without disturbing the demo.
+- [ ] Confirm a verified sending domain, a restricted sending key in the secure runtime, zero billable overage, and approval for controlled delivery and recovery checks. Leave Google sign-in deferred pending an account-linking policy.
+- [ ] Approve retention and account removal procedures, backup expiry and privacy text. Exercise restore, rollback, alert handling, rate limits behind the real proxy, pool capacity, cold starts, concurrent writes and failure handling with synthetic data. Set recovery objectives from those results.
+- [ ] Verify keyboard-only and screen-reader use, zoom, both themes and narrow screens manually. Assign platform readers and the verified adoption cohort separately. Exclude staff, automation, demos and rehearsals. Obtain pilot consent.
+- [ ] Keep optional integrations disabled until verified. Live AI needs provider, exact model, token prices, total budget and separate consent. GitHub needs a read-only App, selected repositories, revocation and rotation tests and a new owner-approved live check. BLK-002 stays open. Neither is required to run the deterministic planner.
+- [ ] Obtain explicit owner acceptance of admission, capacity and remaining risk before enabling registration. Paid compute, managed retention or a higher-availability tier require a new budget decision.

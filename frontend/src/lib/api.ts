@@ -219,6 +219,36 @@ function decodeEmpty(value: unknown) {
   if (value !== undefined) return invalid();
 }
 
+export function accountOptions(signal: AbortSignal) {
+  return read(
+    "/auth/options",
+    (value) => {
+      const { register, reset } = object(value);
+      if (typeof register !== "boolean" || typeof reset !== "boolean") return invalid();
+      return { register, reset };
+    },
+    signal,
+  );
+}
+
+export function requestCode(email: string, purpose: "register" | "reset") {
+  return write("/auth/email-code", "POST", decodeEmpty, { email, purpose });
+}
+export function finishAccount(email: string, code: string, password: string, fullName?: string) {
+  return fullName === undefined
+    ? write("/auth/reset-password", "POST", decodeEmpty, { email, code, password })
+    : write("/auth/register", "POST", decodeEmpty, { email, code, password, full_name: fullName });
+}
+
+export function createProject(workspaceId: string, projectName: string, sample: boolean) {
+  return write(
+    "/workspaces/" + id(workspaceId) + "/projects",
+    "POST",
+    (value) => decodeProject(object(value).data, workspaceId),
+    { name: projectName, sample },
+  );
+}
+
 export function signIn(email: string, password: string) {
   return write("/auth/login", "POST", decodeSession, { email, password });
 }
@@ -234,6 +264,17 @@ export function actionError(error: unknown) {
     if (error.kind === "contract")
       return "The server returned an unexpected response. Refresh before trying again.";
     const messages: Record<string, string> = {
+      BETA_FULL: "Registration is at capacity. Please try again later.",
+      INVITATION_LIMIT: "Cancel an invitation before adding another.",
+      WORKSPACES_LIMIT: "You have reached the workspace limit.",
+      MEMBERS_LIMIT: "This workspace is at capacity.",
+      TASKS_LIMIT: "This project has reached its task limit.",
+      PROJECTS_LIMIT: "This workspace has reached its project limit.",
+      EVIDENCE_LIMIT: "This project has reached its evidence storage limit.",
+      INVALID_EMAIL_CODE:
+        "The code is invalid or expired. Check the email and use the latest code.",
+      REGISTRATION_DISABLED: "Registration is closed.",
+      RECOVERY_DISABLED: "Recovery is unavailable here.",
       INVALID_CREDENTIALS: "The email or password is incorrect.",
       GITHUB_ACCESS_DENIED:
         "GitHub access was denied. Ask the administrator to check repository access.",

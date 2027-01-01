@@ -1,0 +1,284 @@
+.landing {
+  background: var(--surface);
+  min-height: 100vh;
+  overflow-wrap: anywhere;
+}
+.landing-width {
+  width: min(1180px, 91%);
+  margin: auto;
+}
+.landing header {
+  border-bottom: 1px solid var(--border);
+}
+.landing nav,
+.landing-actions,
+.impact-result,
+.impact-example figcaption,
+.impact-example figcaption span,
+.landing aside,
+.tour-choices button {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.landing nav {
+  min-height: 80px;
+  font-weight: 550;
+}
+.landing nav .ox-logo {
+  margin-right: auto;
+}
+.landing nav a:not(.button) {
+  padding-block: 10px;
+}
+.landing nav a:not(.button):hover {
+  color: var(--primary);
+}
+.landing-hero,
+.landing-tour {
+  display: grid;
+  grid-template-columns: 1fr 1.08fr;
+  gap: 5%;
+  align-items: center;
+  padding-block: clamp(76px, 8vw, 135px);
+}
+.landing-kicker,
+.impact-example small {
+  color: var(--brand-gold);
+  font: 600 12px/1.5 var(--font-mono);
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}
+.landing h1,
+.landing h2,
+.landing h3 {
+  font-weight: 620;
+  letter-spacing: -0.055em;
+  text-wrap: balance;
+  line-height: 1.04;
+}
+.landing h1 {
+  font-size: clamp(48px, 5.8vw, 82px);
+  margin: 22px 0;
+}
+.landing h1 span {
+  color: var(--primary);
+}
+.landing-lede,
+.landing-tour p,
+.landing aside p {
+  color: var(--muted-foreground);
+  line-height: 1.65;
+}
+.landing-lede {
+  font-size: clamp(17px, 1.45vw, 20px);
+  max-width: 45ch;
+}
+.landing-actions {
+  margin-top: 32px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.landing-actions .button {
+  min-height: 48px;
+  padding-inline: 20px;
+}
+.impact-example {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 18px;
+  overflow: hidden;
+  box-shadow:
+    0 26px 65px -30px rgb(40 30 102 / 25%),
+    0 4px 12px -6px rgb(40 30 102 / 12%);
+}
+.impact-example figcaption,
+.impact-result {
+  justify-content: space-between;
+  padding: 16px 22px;
+  font-weight: 560;
+}
+.impact-example figcaption span {
+  gap: 8px;
+}
+.impact-example small {
+  color: var(--muted-foreground);
+  font-size: 10px;
+}
+.impact-map {
+  background:
+    radial-gradient(circle, var(--grid-dot) 0.7px, transparent 1px) center / 16px 16px,
+    var(--background);
+  color: var(--evidence);
+  padding: 4% 2%;
+  border-block: 1px solid var(--border);
+}
+.impact-map[data-blocked="true"] {
+  color: var(--attention);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .impact-map[data-blocked="true"] svg > path {
+    stroke-dasharray: 5 4;
+    animation: trace-path 3s linear 1;
+  }
+  @keyframes trace-path {
+    to {
+      stroke-dashoffset: -54;
+    }
+  }
+}
+.impact-result {
+  font-size: 14px;
+}
+.landing #demo {
+  background: var(--background);
+  border-top: 1px solid var(--border);
+  padding-block: 68px;
+}
+.landing h2 {
+  font-size: clamp(34px, 4vw, 54px);
+  margin: 16px 0 36px;
+}
+.landing-tour {
+  grid-template-columns: 1fr 2.4fr;
+  padding: 0;
+  align-items: start;
+}
+.tour-choices {
+  display: grid;
+  gap: 6px;
+}
+.tour-choices button {
+  font-weight: 550;
+  border: 1px solid transparent;
+  cursor: pointer;
+  padding: 12px;
+  border-radius: 9px;
+}
+.tour-choices button:hover {
+  border-color: var(--control-border);
+}
+.tour-choices button[aria-pressed="true"] {
+  background: var(--selected);
+  color: var(--primary);
+  border-color: currentColor;
+}
+.landing h3 {
+  font-size: 26px;
+  margin: 28px 0 14px;
+  letter-spacing: -0.03em;
+}
+.landing-tour a {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: end;
+  align-items: center;
+  gap: 8px;
+  color: var(--primary);
+  font-weight: 550;
+  font-size: 14px;
+}
+.landing-tour img {
+  width: 100%;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.landing aside {
+  border-top: 1px solid var(--border);
+  margin-top: 42px;
+  padding-top: 32px;
+  gap: 22px;
+}
+.landing aside > svg {
+  flex-shrink: 0;
+  color: var(--evidence);
+}
+.landing aside div {
+  margin-right: auto;
+}
+.landing aside .button {
+  flex-shrink: 0;
+}
+@media (max-width: 900px) {
+  .landing-hero,
+  .landing-tour {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 36px;
+  }
+  .landing-hero {
+    max-width: 620px;
+    padding-block: 54px;
+  }
+  .landing h1 {
+    font-size: clamp(44px, 10vw, 76px);
+  }
+  .landing nav {
+    gap: 12px;
+  }
+  .landing .tour-nav {
+    display: none;
+  }
+  .tour-choices {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .tour-choices button {
+    gap: 6px;
+    padding: 8px;
+  }
+  .landing aside {
+    flex-wrap: wrap;
+  }
+  .landing aside > svg {
+    display: none;
+  }
+}
+@media (max-width: 600px) {
+  .landing nav {
+    min-height: 70px;
+    gap: 10px;
+  }
+  .landing nav .button-primary {
+    display: none;
+  }
+  .landing nav .ox-logo {
+    font-size: clamp(29px, 8vw, 40px);
+  }
+  .landing-actions .button {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+  .impact-result,
+  .impact-example figcaption {
+    padding: 12px;
+    gap: 8px;
+    font-size: 13px;
+  }
+  .impact-result .button {
+    font-size: 13px;
+    padding-inline: 8px;
+    flex-shrink: 0;
+  }
+  .impact-example small {
+    letter-spacing: 0;
+    font-size: 9px;
+  }
+  .landing #demo {
+    padding-block: 46px;
+  }
+  .tour-choices {
+    gap: 3px;
+    font-size: 14px;
+  }
+  .tour-choices button {
+    padding: 7px 5px;
+  }
+  .tour-choices svg {
+    display: none;
+  }
+}
+
+/* Keep the wordmark legible while the orbit animates and themes switch. */
+.landing .ox-logo[data-motion="intro"] .ox-logo__word {
+  animation: none;
+}

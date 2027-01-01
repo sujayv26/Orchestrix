@@ -6,11 +6,11 @@ from datetime import UTC, datetime
 from enum import StrEnum
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.api.errors import APIError
-from app.models import Membership, Project, Task, User, Workspace
+from app.models import Invitation, Membership, Project, Task, User, Workspace
 from app.workspace_models import WorkspaceAuditEvent
 
 
@@ -235,6 +235,13 @@ def add_membership(
 def _require_another_admin(db: Session, membership: Membership) -> None:
     if not membership.is_workspace_admin:
         return
+    # Reinstating an admin must never revive invitations issued under an old grant.
+    db.execute(
+        delete(Invitation).where(
+            Invitation.workspace_id == membership.workspace_id,
+            Invitation.sender == membership.user_id,
+        )
+    )
     other = db.scalar(
         select(Membership.user_id)
         .join(User, User.id == Membership.user_id)

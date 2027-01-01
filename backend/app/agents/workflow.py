@@ -11,6 +11,7 @@ from langgraph.runtime import Runtime
 from langsmith import tracing_context
 from sqlalchemy.orm import Session
 
+from app.agents import budget
 from app.agents.events import Execution, Route, capture, measure
 from app.agents.limits import call, transaction_limits
 from app.api.errors import APIError
@@ -53,6 +54,7 @@ class Tools:
     command: Read | Plan
     authorize: Callable[[UUID | None, UUID | None], None]
     recheck: Callable[[], None]
+    live: budget.EvaluationGrant | None = None
 
 
 _WORKFLOW_SECONDS = 75
@@ -84,7 +86,30 @@ async def dispatch(state: State, runtime: Runtime[Tools]) -> State:
             await call(tools.authorize, None, command.data.source_version_id)
         else:
             await call(tools.authorize, command.data.project_id, None)
+        if "settings" in tools.db.info or tools.live:
+            project_id = (
+                command.project_id
+                if isinstance(command, Read)
+                else (
+                    await call(source_project, tools.db, command.data.source_version_id)
+                    if isinstance(command.data, BriefRetry)
+                    else command.data.project_id
+                )
+            )
+            await call(
+                budget.reserve, tools.db, project_id, tools.actor, route_for(command), tools.live
+            )
         return {"route": route_for(command)}
+
+
+def source_project(db: Session, source: UUID) -> UUID:
+    from app.proposal_models import DocumentVersion
+
+    with db.begin():
+        version = db.get(DocumentVersion, source)
+        if version is None:
+            raise APIError(404, "RESOURCE_NOT_FOUND")
+        return version.project_id
 
 
 def outcome(receipt: planning.Outcome) -> State:
@@ -122,7 +147,16 @@ async def prepare(state: State, runtime: Runtime[Tools]) -> State:
 
 async def generate(state: State, runtime: Runtime[Tools]) -> State:
     with measure("planner") as event:
-        generated = await planning.call_provider(state["run"], runtime.context.actor.correlation_id)
+        tools = runtime.context
+        if tools.live:
+            await call(tools.recheck)
+            await call(tools.authorize, state["run"].key[0], None)
+            await call(planning.recheck_context, tools.db, state["run"], tools.actor)
+            generated = await planning.call_provider(
+                state["run"], tools.actor.correlation_id, tools.live.model_settings
+            )
+        else:
+            generated = await planning.call_provider(state["run"], tools.actor.correlation_id)
         if isinstance(generated, APIError):
             event.status = "failed"
         return {"generated": generated}
@@ -280,6 +314,8 @@ GRAPH = _builder.compile()
 
 async def execute(tools: Tools, execution: Execution) -> PlanningResult | Answer | Report:
     """Run one acyclic request. Disable ambient tracing even on a developer machine."""
+    if tools.live:
+        execution.provider = "openai"
     try:
         with capture(execution), tracing_context(enabled=False), transaction_limits(tools.db):
             async with timeout(_WORKFLOW_SECONDS):

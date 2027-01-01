@@ -1,0 +1,99 @@
+.dialog-surface.observation {
+  width: min(790px, calc(100vw - 24px));
+  max-width: 790px;
+}
+.measurements {
+  display: grid;
+  gap: 18px;
+  font-size: 0.875rem;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+.measurements h3 {
+  font-weight: 650;
+  font-size: 1rem;
+}
+.measurements p,
+.measure-grid {
+  color: var(--muted-foreground);
+}
+.measure-row,
+.trial {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.measure-row select {
+  width: auto;
+  max-width: 100%;
+}
+.measure-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(145px, 100%), 1fr));
+  gap: 10px;
+  font-size: 0.8rem;
+}
+.measure-grid div,
+.metric-plot,
+.trial {
+  border: 1px solid var(--border);
+  border-radius: var(--panel-radius);
+  padding: 14px;
+  min-width: 0;
+}
+.measure-grid strong {
+  font-size: 1.22rem;
+  color: var(--foreground);
+  display: block;
+  margin-top: 5px;
+}
+.measure-bars {
+  display: flex;
+  align-items: end;
+  gap: 2px;
+  height: 132px;
+  margin: 18px 0 8px;
+  background: repeating-linear-gradient(to top, var(--border) 0 1px, transparent 1px 33px);
+}
+.measure-bars div,
+.pilot-bar {
+  border-radius: 3px 3px 0 0;
+  flex: 1;
+  background: var(--primary);
+}
+.measure-bars div {
+  max-width: 46px;
+  margin-inline: auto;
+}
+.measure-bars div:hover,
+.metric-plot .pilot-bar {
+  background: var(--evidence);
+}
+.metric-plot .pilot-bar {
+  height: 10px;
+  margin: 5px 0 10px;
+}
+.metric-plot > div:first-of-type .pilot-bar {
+  background: var(--primary);
+}
+.metric-plot p,
+.metric-plot details {
+  margin-top: 10px;
+}
+.metric-plot table {
+  width: 100%;
+  text-align: left;
+}
+.trial label {
+  min-width: 100px;
+  flex: 1;
+}
+.trial legend {
+  font-weight: 600;
+}
+.measurements summary,
+.workflow-panel summary {
+  cursor: pointer;
+}

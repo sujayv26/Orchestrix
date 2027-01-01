@@ -1,7 +1,9 @@
+import { Pilot } from "@/components/analytics";
+import { Inbox } from "@/components/beta";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Network, ArrowRight, CircleAlert, FolderKanban } from "lucide-react";
 import { lazy, Suspense, useEffect } from "react";
-import { Link, Route, Routes, useParams } from "react-router";
+import { Link, Route, Routes, useParams, useSearchParams } from "react-router";
 import { ApplicationFrame } from "@/components/application-frame";
 import { Directory } from "@/components/directories";
 import { SignInForm } from "@/components/session-controls";
@@ -19,6 +21,9 @@ import {
 } from "@/lib/queries";
 import { projectPath, sections, type ProjectSection } from "@/lib/routes";
 
+const AccountAccess = lazy(() => import("@/components/account-access"));
+const CreateProject = lazy(() => import("@/components/create-project"));
+const Landing = lazy(() => import("@/components/landing"));
 const EvidenceWorkspace = lazy(() => import("@/components/evidence-workspace"));
 const Intelligence = lazy(() => import("@/components/intelligence"));
 const GitHubWorkspace = lazy(() => import("@/components/github-workspace"));
@@ -68,6 +73,7 @@ function ApplicationRoute({
   settings?: boolean;
 }) {
   const params = useParams();
+  const [search] = useSearchParams();
   const session = useQuery(sessionOptions);
   const client = useQueryClient();
   const actor = session.isSuccess ? session.data : null;
@@ -98,8 +104,28 @@ function ApplicationRoute({
   }
 
   if (!actor) {
+    if (!missing && !params.workspaceId) {
+      const access = search.get("access");
+      if (access === "create" || access === "reset")
+        return (
+          <ApplicationFrame
+            title={access === "create" ? "Create account" : "Reset password"}
+            sessionState="signed-out"
+          >
+            <Suspense fallback={<LoadingState label="Opening account access..." />}>
+              <AccountAccess key={access} reset={access === "reset"} />
+            </Suspense>
+          </ApplicationFrame>
+        );
+      if (!sessionExpired(client) && access !== "signin")
+        return (
+          <Suspense fallback={<LoadingState label="Opening Orchestrix..." />}>
+            <Landing />
+          </Suspense>
+        );
+    }
     return (
-      <ApplicationFrame title="Workspaces" sessionState="signed-out">
+      <ApplicationFrame title="Sign in" sessionState="signed-out">
         <SignInForm expired={sessionExpired(client)} />
       </ApplicationFrame>
     );
@@ -176,6 +202,7 @@ function WorkspacesRoute({ session }: { session: Session }) {
         </Suspense>
       }
     >
+      <Inbox actor={session.id} />
       {query.isError && !query.isFetchNextPageError ? (
         <ResourceError error={query.error} retry={() => void query.refetch()} />
       ) : query.data ? (
@@ -254,15 +281,24 @@ function ProjectsRoute({ session, workspace }: { session: Session; workspace: Wo
     <ApplicationFrame
       title={workspace.name}
       description={workspace.description}
+      actions={
+        workspace.role === "manager" ? (
+          <Suspense>
+            <CreateProject key={workspace.id} workspaceId={workspace.id} actorId={session.id} />
+          </Suspense>
+        ) : undefined
+      }
       sessionState="authenticated"
       session={session}
       workspace={workspace}
     >
+      <Pilot key={workspace.id} actor={session.id} space={workspace.id} admin={workspace.isAdmin} />
       {query.isError && !query.isFetchNextPageError ? (
         <ResourceError error={query.error} retry={() => void query.refetch()} />
       ) : query.data ? (
         <Directory
           kind="project"
+          canCreate={workspace.role === "manager"}
           workspaceId={workspace.id}
           items={query.data.pages.flatMap((page) => page.items)}
           hasMore={query.hasNextPage}

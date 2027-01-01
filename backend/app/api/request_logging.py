@@ -10,6 +10,7 @@ from starlette.responses import Response
 from app.api.errors import error_response
 from app.core.logging import logger
 from app.core.metrics import request_metrics
+from app.quotas import admit
 
 CORRELATION_HEADER = "X-Correlation-ID"
 
@@ -22,7 +23,7 @@ async def log_request(request: Request, call_next: RequestResponseEndpoint) -> R
     metrics = request.app.state.metrics
     token = request_metrics.set(metrics)
     try:
-        response = await call_next(request)
+        response = await admit(request, call_next)
     except Exception as exc:
         logger.error(
             "request.failed",

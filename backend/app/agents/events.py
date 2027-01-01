@@ -44,7 +44,7 @@ class Event(BaseModel):
 class Execution(BaseModel):
     correlation_id: UUID
     route: Route
-    provider: Literal["offline_mock", "deterministic"]
+    provider: Literal["offline_mock", "deterministic", "openai"]
     events: list[Event] = Field(default_factory=list, max_length=20)
     ms: float = Field(default=0, ge=0)
 

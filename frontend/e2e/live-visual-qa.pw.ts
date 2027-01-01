@@ -75,7 +75,7 @@ async function scan(page: Page, info: TestInfo, name: string) {
 test("checks both themes and six widths across the primary screens", async ({ page }, info) => {
   test.setTimeout(240_000);
   await page.emulateMedia({ colorScheme: "light", reducedMotion: "reduce" });
-  await page.goto("/");
+  await page.goto("/?access=signin");
   const signIn = page.getByRole("button", { name: "Sign in", exact: true });
   await expect(signIn).toBeVisible();
   await page.keyboard.press("Tab");

@@ -65,6 +65,8 @@ Local email and password authentication uses Argon2id and server-managed opaque 
 
 #### Authentication sessions
 
+Revision `20261231_0011` adds email proof. The `email_challenges` key combines a digest of the normalized address with its purpose. The row holds the random code digest, expiry and optional recovery user reference. Expired rows are removed on subsequent issuance. `verified_emails` records user ID, address and verification time in the same transaction as account creation. Recovery requires the recorded and current addresses to match. Legacy and synthetic identities receive no inferred verification. A downgrade drops both tables and loses verification history. Prefer a forward fix or restore from a protected backup before re-enabling email access.
+
 Revision `20261220_0002` adds `auth_sessions` with a UUID key, restrictive user foreign key, unique 32-byte token digest, UTC creation and activity timestamps, fixed expiration and optional revocation timestamp and reason. The user and expiration indexes support session management. Session tokens remain in the browser cookie. Downgrading this revision removes sessions and requires a fresh login after upgrading.
 
 ### 4.2 workspaces
@@ -747,3 +749,9 @@ Revision `20261229_0010` backfills the existing imported issues as version 1 usi
 `github_sync_runs` has an indexed project and run ID, a unique project/actor/request key, connection generation, bounded counters, sync time and the next time/page cursor. The projection, versions, receipt and audit commit under the same locks. A failed write rolls all of them back. The migration refuses a populated downgrade that could lose evidence or sync history. Test empty round trips on disposable databases and preserve a pre-upgrade backup for recovery.
 
 ---
+
+## Phase 6 migrations
+
+Apply in order with a migration role. Revision 0011 adds email challenges and separately verified identities without backfilling old accounts. Revision 0012 adds invitations unique by workspace and recipient digest. Revision 0013 adds indexed usage reservations with UTC timestamps and unique IDs. Revision 0014 associates usage with projects, adds paired pilot JSON and an audit-time index, and records synthetic project IDs in a separate relation. Historic sample detection uses both the original name and description. Review old accounts manually. Never migrate the hosted portfolio as part of beta activation.
+
+Grant the beta runtime only required application DML. Preserve append-only audit, decision and document-version controls. Keep schema ownership, migration history and privileged database maintenance separate. Before rollback use an isolated restore and compatible application image. Downgrading these migrations discards new data.

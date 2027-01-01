@@ -26,3 +26,9 @@
 **/node_modules
 **/__pycache__
 **/*.test.ts*
+**/test-results
+**/dist
+**/.venv
+**/.mypy_cache
+**/.pytest_cache
+**/.ruff_cache

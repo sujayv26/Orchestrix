@@ -5,6 +5,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Header, Query, Request, Response
 
+from app.analytics import record_read
 from app.api.auth_routes import Actor, DBSession
 from app.plans import dependency_service, impact_service, service, task_service
 from app.plans.audit import AuditQuery, AuditView, list_audit
@@ -270,6 +271,7 @@ def get_task_impact(
     db: DBSession,
 ) -> PlanResult[TaskImpact]:
     result = impact_service.analyze_task_impact(db, project_id, task_id, actor.id)
+    record_read(db, actor.id, project_id, "impact")
     response.headers["X-Project-Version"] = str(result.meta.project_version)
     return result
 

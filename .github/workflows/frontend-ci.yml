@@ -87,6 +87,7 @@ jobs:
       - name: Verify browser workflows on the production build
         env:
           ORCHESTRIX_AUTH_REGISTRATION_ENABLED: "true"
+          ORCHESTRIX_AUTH_RECOVERY_ENABLED: "true"
           ORCHESTRIX_AUTH_ALLOW_INSECURE_LOCAL_COOKIES: "true"
           ORCHESTRIX_AUTH_TRUSTED_ORIGINS: '["http://127.0.0.1:5178"]'
           ORCHESTRIX_AUTH_RATE_WINDOW_SECONDS: "1"
@@ -99,13 +100,26 @@ jobs:
           csrf_secret="$(python -c 'import secrets; print(secrets.token_urlsafe(32))')"
           printf '::add-mask::%s\n' "$csrf_secret"
           export ORCHESTRIX_AUTH_CSRF_SECRET="$csrf_secret"
-          uv run --project backend --no-sync uvicorn app.main:create_app --factory --app-dir backend \
+          export ORCHESTRIX_E2E_INBOX="$(mktemp -d)"
+          backend/.venv/bin/uvicorn tests.browser_app:create_app --factory --app-dir backend \
             --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/orchestrix-browser-api.log" 2>&1 &
           api_pid=$!
-          trap 'kill "$api_pid" 2>/dev/null || true' EXIT
+          trap 'kill "$api_pid" 2>/dev/null || true; rmdir "$ORCHESTRIX_E2E_INBOX" || true' EXIT
           curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 \
             http://127.0.0.1:8000/ready
           npm --prefix frontend run test:e2e
+          # Isolate the verified-account beta from legacy direct-member fixtures.
+          kill "$api_pid"
+          wait "$api_pid" || true
+          export ORCHESTRIX_SAAS_ENABLED=true ORCHESTRIX_E2E_SAAS=1
+          # Three engines run sequential fixture setup through a single loopback source.
+          export ORCHESTRIX_ACCOUNT_CAPACITY=500 ORCHESTRIX_API_PER_MINUTE=1000
+          backend/.venv/bin/uvicorn tests.browser_app:create_app --factory --app-dir backend \
+            --host 127.0.0.1 --port 8000 >> "$RUNNER_TEMP/orchestrix-browser-api.log" 2>&1 &
+          api_pid=$!
+          curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:8000/ready
+          npm --prefix frontend run test:e2e -- onboarding.pw.ts --output=test-results/beta
       - name: Upload browser reports and screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0

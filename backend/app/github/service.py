@@ -34,6 +34,34 @@ from app.proposal_models import DocumentVersion
 from app.workspaces import MANAGER_ROLES, WorkspaceChange, require_workspace
 
 
+class Installations:
+    """Never fall back to another tenant's token. Recheck expiry even on cached clients."""
+
+    def __init__(self, settings: Settings):
+        self.clients = {
+            (i.workspace_id, i.project_id, i.repository_id): (
+                i.expires_at,
+                GitHub(i.token, settings.github_timeout_seconds),
+            )
+            for i in settings.github_installations
+        }
+
+    def client(self, grant: RepositoryGrant) -> GitHub:
+        pair = self.clients.get((grant.workspace_id, grant.project_id, grant.repository_id))
+        if pair is None or pair[0] <= datetime.now(UTC) + timedelta(seconds=15):
+            raise GitHubError("GITHUB_ACCESS_DENIED")
+        return pair[1]
+
+    def verify(self, grant: RepositoryGrant) -> None:
+        self.client(grant).verify(grant)
+
+    def retrieve(self, grant: RepositoryGrant, page: int) -> Batch:
+        return self.client(grant).retrieve(grant, page)
+
+    def changes(self, grant: RepositoryGrant, page: int, since: datetime | None) -> Batch:
+        return self.client(grant).changes(grant, page, since)
+
+
 class Integration:
     """One instance per app. No browser-supplied credentials, hosts or repository paths."""
 
@@ -51,6 +79,8 @@ class Integration:
 
     @classmethod
     def configure(cls, settings: Settings) -> "Integration":
+        if settings.github_installations:
+            return cls(settings.github_grants, Installations(settings))
         token = settings.github_token
         return cls(
             settings.github_grants,

@@ -20,6 +20,7 @@ from sqlalchemy import (
     text,
     true,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -65,6 +66,30 @@ class User(EntityTimestamps, Base):
     auth_provider: Mapped[str | None] = mapped_column(String(50))
     external_subject: Mapped[str | None] = mapped_column(Text)
     is_active: Mapped[bool] = mapped_column(server_default=true())
+
+
+class VerifiedEmail(Base):
+    __tablename__ = "verified_emails"
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    email: Mapped[str] = mapped_column(String(254))
+    verified_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now()
+    )
+
+
+class EmailChallenge(Base):
+    __tablename__ = "email_challenges"
+    __table_args__ = (
+        CheckConstraint("purpose IN ('register','reset')", name="ck_challenge_purpose"),
+        Index("ix_email_challenges_expiry", "expires_at"),
+    )
+    identity: Mapped[bytes] = mapped_column(LargeBinary, primary_key=True)
+    purpose: Mapped[str] = mapped_column(String(8), primary_key=True)
+    digest: Mapped[bytes] = mapped_column(LargeBinary)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    user_id: Mapped[UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
 
 
 class AuthSession(Base):
@@ -250,3 +275,44 @@ class TaskDependency(Base):
     prerequisite_task_id: Mapped[UUID]
     dependent_task_id: Mapped[UUID]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Invitation(Base):
+    __tablename__ = "workspace_invitations"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "recipient", name="uq_invite_recipient"),
+        Index("ix_invitation_recipient", "recipient", "expires_at"),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
+    workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id"))
+    sender: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    recipient: Mapped[bytes] = mapped_column(LargeBinary)
+    role: Mapped[str] = mapped_column(String(30))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Activity(Base):
+    """An idempotent activity fact. Never persist input, email or model output here."""
+
+    __tablename__ = "product_activity"
+    project_id: Mapped[UUID | None] = mapped_column(ForeignKey("projects.id"))
+    measurements: Mapped[dict[str, object] | None] = mapped_column(JSONB(none_as_null=True))
+    __table_args__ = (
+        Index("ix_activity_time", "at"),
+        Index("ix_activity_actor", "actor", "at"),
+        Index("ix_activity_space", "space", "at"),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True)
+    actor: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    space: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id"))
+    at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+    kind: Mapped[str] = mapped_column(String(32))
+    outcome: Mapped[str] = mapped_column(String(20))
+    duration_ms: Mapped[int] = mapped_column(BigInteger, default=0)
+    tokens: Mapped[int] = mapped_column(BigInteger, default=0)
+    micro_usd: Mapped[int] = mapped_column(BigInteger, default=0)
+
+
+class SampleProject(Base):
+    __tablename__ = "sample_projects"
+    project_id: Mapped[UUID] = mapped_column(ForeignKey("projects.id"), primary_key=True)

@@ -206,3 +206,30 @@ async def test_failed_project_audit_rolls_back_plan(
                 )
                 == 1
             )
+
+
+async def test_manager_only_sample_and_independent_task(
+    plan_database: Settings, plan_engine: Engine
+) -> None:
+    async with browser(plan_database) as manager, browser(plan_database) as viewer:
+        await register_and_login(manager)
+        space = await create_workspace(manager)
+        member = await register_and_login(viewer)
+        await add_member(manager, space, UUID(member["id"]), "viewer")
+        path = f"/workspaces/{space}/projects"
+        body = {"name": "Example", "sample": True}
+        assert (await write(viewer, "POST", path, body)).status_code == 403
+        created = await write(manager, "POST", path, body)
+        assert created.status_code == 201
+        project = created.json()["data"]
+        assert project["name"].startswith("Sample - ") and project["version"] == 10
+        response = await manager.get(f"/api/v1/projects/{project['id']}/graph")
+        graph = response.json()["data"]
+        assert len(graph["nodes"]) == 5 and len(graph["edges"]) == 4
+        with Session(plan_engine) as db:
+            events = db.scalars(
+                select(WorkspaceAuditEvent).where(
+                    WorkspaceAuditEvent.project_id == UUID(project["id"])
+                )
+            ).all()
+            assert len(events) == 10

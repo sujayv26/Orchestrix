@@ -15,6 +15,8 @@ The demo uses synthetic issues, keyword retrieval and an offline mock model. Lan
 
 *Hosted walkthrough · Authentication reaches five downstream tasks. Marketing and payment instrumentation stay outside the impact set.*
 
+**SaaS candidate** / [Review the verified-account journey, team invitations and private analytics](docs/SAAS_BETA.md). These branch features have a separate operating mode. The hosted demo still uses restricted access. Pilot screenshots show synthetic test inputs. No real adoption or time-saving claim is made.
+
 ## How a decision moves through the system
 
 ![React, FastAPI services and PostgreSQL in the single-origin build](docs/diagrams/architecture.svg)

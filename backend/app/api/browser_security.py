@@ -104,14 +104,16 @@ class BrowserSecurity:
             name, value, max_age=age, path="/", secure=self.secure, httponly=True, samesite="strict"
         )
 
-    def throttle(self, request: Request, email: str, *, registration: bool = False) -> None:
+    def throttle(
+        self, request: Request, email: str, *, registration: bool = False, issuance: bool = False
+    ) -> None:
         source = request.client.host if request.client is not None else "unknown"
         limit = (
             self.settings.auth_registration_limit
             if registration
             else self.settings.auth_login_limit
         )
-        scope = "register" if registration else "login"
+        scope = "issue" if issuance else ("register" if registration else "login")
         account = sha256(email.encode()).hexdigest()
         if not self.limiter.allow(
             (

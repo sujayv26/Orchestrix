@@ -1,5 +1,6 @@
 """Validated settings loaded from the backend environment."""
 
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Annotated, Literal, Self
 from urllib.parse import urlsplit
@@ -26,6 +27,34 @@ class RepositoryGrant(BaseModel):
     def safe_path(self) -> Self:
         if self.repository.split("/")[1] in {".", ".."}:
             raise ValueError("Invalid repository name")
+        return self
+
+
+class InstallationToken(BaseModel):
+    """Operator-issued, short-lived installation credential bound to a single repository."""
+
+    model_config = ConfigDict(frozen=True, extra="forbid", hide_input_in_errors=True)
+    installation_id: int = Field(gt=0)
+    repository_id: int = Field(gt=0)
+    project_id: UUID
+    workspace_id: UUID
+    expires_at: datetime
+    token: SecretStr = Field(exclude=True, repr=False)
+
+    @model_validator(mode="after")
+    def restricted(self) -> Self:
+        now = datetime.now(UTC)
+        value = self.token.get_secret_value()
+        if (
+            not self.expires_at.tzinfo
+            or not now < self.expires_at <= now + timedelta(hours=1)
+            or not value.startswith("ghs_")
+            or not value.isascii()
+            or not value.isprintable()
+            or " " in value
+            or len(value) < 20
+        ):
+            raise ValueError("Require an unexpired GitHub App installation token")
         return self
 
 
@@ -57,7 +86,28 @@ class Settings(BaseSettings):
     metrics_token: SecretStr | None = Field(default=None, min_length=32, repr=False, exclude=True)
     database_sslmode: Literal["disable", "verify-full"] = "disable"
     auth_registration_enabled: bool = False
+    auth_recovery_enabled: bool = False
+    auth_mail_key: SecretStr | None = Field(default=None, min_length=16, repr=False, exclude=True)
+    auth_mail_from: str | None = Field(
+        default=None, pattern=r"^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$"
+    )
     portfolio_demo: bool = False
+    saas_enabled: bool = False
+    account_capacity: int = Field(default=10, ge=1, le=1000)
+    api_per_minute: int = Field(default=180, ge=1, le=3000)
+    request_bytes: int = Field(default=262144, ge=1024, le=1048576)
+    max_concurrent: int = Field(default=4, ge=1, le=16)
+    database_pool_size: int = Field(default=4, ge=1, le=16)
+    workspaces_per_owner: int = Field(default=3, ge=1, le=100)
+    members_per_workspace: int = Field(default=10, ge=1, le=500)
+    projects_per_workspace: int = Field(default=10, ge=1, le=100)
+    tasks_per_project: int = Field(default=200, ge=1, le=2000)
+    evidence_bytes_per_project: int = Field(default=2000000, ge=1024, le=50000000)
+    workflows_per_user: int = Field(default=30, ge=1, le=500)
+    workflows_per_workspace: int = Field(default=100, ge=1, le=5000)
+    platform_admins: frozenset[UUID] = frozenset()
+    adoption_accounts: frozenset[UUID] = frozenset()
+    excluded_accounts: frozenset[UUID] = frozenset()
     auth_allow_insecure_local_cookies: bool = False
     auth_csrf_secret: SecretStr | None = None
     auth_trusted_origins: tuple[str, ...] = ("http://127.0.0.1:8000", "http://localhost:8000")
@@ -69,6 +119,9 @@ class Settings(BaseSettings):
     auth_global_limit: Annotated[int, Field(gt=0, le=10000)] = 120
     semantic_model_dir: Path | None = None
     github_grants: tuple[RepositoryGrant, ...] = ()
+    github_installations: tuple[InstallationToken, ...] = Field(
+        default=(), repr=False, exclude=True
+    )
     github_token: SecretStr | None = Field(default=None, repr=False, exclude=True)
     github_timeout_seconds: float = Field(default=5, ge=1, le=15)
 
@@ -88,6 +141,21 @@ class Settings(BaseSettings):
             {g.repository_id for g in grants}
         ) != len(grants):
             raise ValueError("Each GitHub project and repository must have a unique grant")
+        if self.github_installations:
+            allowed = {(g.workspace_id, g.project_id, g.repository_id) for g in grants}
+            if (
+                not self.saas_enabled
+                or self.github_token
+                or len(self.github_installations) != len(grants)
+                or {
+                    (i.workspace_id, i.project_id, i.repository_id)
+                    for i in self.github_installations
+                }
+                != allowed
+                or len({i.token.get_secret_value() for i in self.github_installations})
+                != len(grants)
+            ):
+                raise ValueError("Installation grants must match their scoped projects")
         if self.github_token is not None:
             token = self.github_token.get_secret_value()
             if (
@@ -120,13 +188,38 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def validate_auth(self) -> Self:
         """Validate session policy and require explicit hosted security settings."""
+        if self.portfolio_demo and (self.auth_recovery_enabled or self.auth_mail_key):
+            raise ValueError("Portfolio email access is disabled")
+        if bool(self.auth_mail_key) != bool(self.auth_mail_from):
+            raise ValueError("Configure both the mail sender and the sending key")
+        if self.auth_mail_key and (
+            self.environment == "testing"
+            or not self.auth_mail_key.get_secret_value().isascii()
+            or any(
+                c.isspace() or not c.isprintable() for c in self.auth_mail_key.get_secret_value()
+            )
+        ):
+            raise ValueError("Use a valid sending key outside the test environment only")
         if self.auth_idle_seconds > self.auth_absolute_seconds:
             raise ValueError("Idle timeout must fit within the absolute session lifetime")
         if self.auth_csrf_secret is not None and len(self.auth_csrf_secret.get_secret_value()) < 32:
             raise ValueError("CSRF signing secret must have at least 32 characters")
         production = self.environment == "production"
+        if self.saas_enabled:
+            if self.portfolio_demo or self.database_name == "orchestrix_demo":
+                raise ValueError("SaaS requires a separate database")
+            if production and (
+                len(self.auth_trusted_origins) != 1
+                or self.log_level == "DEBUG"
+                or (
+                    (self.auth_registration_enabled or self.auth_recovery_enabled)
+                    and not self.auth_mail_key
+                )
+                or (self.auth_registration_enabled and not self.auth_recovery_enabled)
+            ):
+                raise ValueError("SaaS requires a single HTTPS origin and configured email access")
         if production and (
-            self.auth_registration_enabled
+            (self.auth_registration_enabled and not self.saas_enabled)
             or self.auth_allow_insecure_local_cookies
             or self.auth_csrf_secret is None
         ):

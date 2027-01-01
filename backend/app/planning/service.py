@@ -15,6 +15,7 @@ from app.api.errors import APIError
 from app.evidence.embeddings import Embeddings
 from app.evidence.schemas import EvidenceMode
 from app.evidence.semantic import ranked_search
+from app.llm.config import LLMSettings
 from app.llm.contracts import FailureCode, ProviderFailure
 from app.models import Project
 from app.planning import interpretation, provider
@@ -298,11 +299,22 @@ def reserve(
         return PreparedRun(identity, version.id, kind, version.content, options, context, graph)
 
 
+def recheck_context(db: Session, run: PreparedRun, actor: WorkspaceChange) -> None:
+    with db.begin():
+        project = authorized_project(db, run.key[0], actor.actor_id, roles=CONTRIBUTOR_ROLES)
+        check_project_version(project, run.context.project_version)
+        _source(db, project, run.source_id)
+        require_sources(db, project, run.context.evidence_ids)
+        verify_retrieved(db, project, run.context.evidence)
+
+
 async def call_provider(
-    run: PreparedRun, correlation_id: UUID
+    run: PreparedRun, correlation_id: UUID, live: LLMSettings | None = None
 ) -> BriefOutput | BlockerOutput | APIError:
     try:
         async with timeout(_PROVIDER_SECONDS):
+            if live:
+                return await provider.generate(run.kind, run.raw, run.context, correlation_id, live)
             return await provider.generate(run.kind, run.raw, run.context, correlation_id)
     except ProviderFailure as failure:
         if failure.code in (FailureCode.INVALID_RESPONSE, FailureCode.INCOMPLETE):

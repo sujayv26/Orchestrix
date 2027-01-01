@@ -72,6 +72,14 @@ def matching_tasks(text: str, nodes: list[GraphNode]) -> list[GraphNode]:
         if end > furthest_end:
             longest.add((start, end))
             furthest_end = end
+    if not matches and re.search(r"\b(?:signing in|sign in|log in|logging in)\b", normalized):
+        # Never break a tie between distinct authentication tasks.
+        return [
+            node
+            for node in nodes
+            if node.title.strip().casefold()
+            in {"authentication", "sign-in", "login", "log in", "sign in"}
+        ]
     return [node for node, intervals in matches if intervals & longest]
 
 
