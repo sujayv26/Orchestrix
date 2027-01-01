@@ -1,5 +1,6 @@
 """Single-worker admission and PostgreSQL transaction limits for the beta."""
 
+from asyncio import timeout
 from typing import Any
 
 from sqlalchemy import func, select, text
@@ -20,13 +21,21 @@ async def admit(request: Request, call_next: RequestResponseEndpoint) -> Respons
     if not settings.saas_enabled or not request.url.path.startswith("/api/"):
         return await call_next(request)
     source = request.client.host if request.client else "unknown"
-    if state.inflight >= settings.max_concurrent or not state.api_limit.allow(
+    if not state.api_limit.allow(
         (("source", source, settings.api_per_minute), ("all", "", settings.api_per_minute * 10))
     ):
         return error_response(
             429, "RATE_LIMIT_EXCEEDED", "Please retry later.", headers={"Retry-After": "60"}
         )
-    state.inflight += 1
+    # Navigating to the dashboard fans out into concurrent reads. Queue a short
+    # burst within Uvicorn's connection ceiling instead of dropping the fifth read.
+    try:
+        async with timeout(2):
+            await state.admission.acquire()
+    except TimeoutError:
+        return error_response(
+            503, "SERVER_BUSY", "Please retry shortly.", headers={"Retry-After": "2"}
+        )
     try:
         # Reject unframed writes and ambiguous framing before FastAPI buffers JSON.
         sizes = request.headers.getlist("content-length")
@@ -38,6 +47,7 @@ async def admit(request: Request, call_next: RequestResponseEndpoint) -> Respons
                 sizes
                 and (
                     len(sizes[0]) > 10
+                    or not sizes[0].isascii()
                     or not sizes[0].isdigit()
                     or int(sizes[0]) > settings.request_bytes
                 )
@@ -46,7 +56,7 @@ async def admit(request: Request, call_next: RequestResponseEndpoint) -> Respons
             return error_response(413, "BODY_LIMIT", "Use a smaller request with a content length.")
         return await call_next(request)
     finally:
-        state.inflight -= 1
+        state.admission.release()
 
 
 def enforce_storage(db: Session, context: Any) -> None:

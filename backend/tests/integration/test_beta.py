@@ -152,3 +152,15 @@ async def test_private_metrics_and_paired_samples(plan_database: Settings) -> No
                 assert report(db, cfg, None, 7)["dau"] == 1
         finally:
             engine.dispose()
+
+
+@pytest.mark.anyio
+async def test_short_read_bursts_queue_without_bypassing_limit(plan_database: Settings) -> None:
+    import asyncio
+
+    async with browser(
+        plan_database, saas_enabled=True, max_concurrent=1, api_per_minute=6
+    ) as client:
+        results = await asyncio.gather(*(client.get("/api/v1/auth/options") for _ in range(6)))
+        assert all(response.status_code == 200 for response in results)
+        assert (await client.get("/api/v1/auth/options")).status_code == 429

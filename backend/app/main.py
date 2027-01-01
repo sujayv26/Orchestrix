@@ -1,5 +1,6 @@
 """FastAPI application entry point."""
 
+from asyncio import Semaphore
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from os import getenv
@@ -77,7 +78,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.browser_security = BrowserSecurity(config)
     application.state.mailer = mailer(config)
     application.state.metrics = Metrics()
-    application.state.inflight = 0
+    application.state.admission = Semaphore(config.max_concurrent)
     application.state.api_limit = AttemptLimiter(60)
     application.state.github = (
         synthetic_integration() if config.portfolio_demo else Integration.configure(config)

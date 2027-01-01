@@ -112,7 +112,8 @@ jobs:
           kill "$api_pid"
           wait "$api_pid" || true
           export ORCHESTRIX_SAAS_ENABLED=true ORCHESTRIX_E2E_SAAS=1
-          export ORCHESTRIX_ACCOUNT_CAPACITY=500
+          # Three engines run sequential fixture setup through a single loopback source.
+          export ORCHESTRIX_ACCOUNT_CAPACITY=500 ORCHESTRIX_API_PER_MINUTE=1000
           backend/.venv/bin/uvicorn tests.browser_app:create_app --factory --app-dir backend \
             --host 127.0.0.1 --port 8000 >> "$RUNNER_TEMP/orchestrix-browser-api.log" 2>&1 &
           api_pid=$!

@@ -31,7 +31,7 @@ Owner scope on `feat/saas-productization` starts from `b598b8f`. The owner subse
 - Branch delivery under `feat(auth): verify email ownership and guide first project setup`. Resolve the commit with `git log --oneline --grep="verify email ownership"`. The reviewed portfolio remains on main with no database, credential or configuration changes.
 - Added Alembic `20261231_0011`, purpose-bound email codes, verified-only recovery and session revocation. Reused sign-in, logout, CSRF, throttling, manager permissions and project transactions. Setup resumes from persisted memberships and projects. The optional sample adds five synthetic tasks, four dependencies and ten audit events. See [account security](SECURITY.md#email-proof-and-recovery) and [local verification](DEVELOPMENT.md#provision-a-local-demonstration-account).
 - Disposable PostgreSQL passed 40 authentication, migration and portfolio checks plus 19 project, configuration and mail checks. Ruff and mypy passed. The frontend build, ESLint and 11 focused Vitest cases passed. Chromium completed the tour, real workspace administration and registration through reset. The interrupted verification case passed in Chromium and Firefox. Local WebKit exited at launch on Windows before executing the case. Check the final branch workflow for Linux WebKit.
-- Next review the branch checks, then obtain approval for a controlled email test using a verified sender and a restricted sending key with zero billable overage. No live mail was sent. Keep registration closed pending security acceptance. Google sign-in is deferred. No authorization for 6-C through 6-F, deployment, visibility changes or merge.
+- Next review the branch checks, then obtain approval for a controlled email test using a verified sender and a restricted sending key with zero billable overage. No live mail was sent. Keep registration closed pending security acceptance. Google sign-in is deferred. This initial handoff preceded the later authorization for 6-C through 6-F. Deployment, visibility changes and merge remain outside scope.
 
 ### 6-B acceptance and 6-C admission
 - Verified remote `0962f8dc1e0b70b6d55e2b775041bc3ac82b69bf`. [Backend](https://github.com/sujayv26/Orchestrix/actions/runs/52916057504) and [Ubuntu frontend including WebKit](https://github.com/sujayv26/Orchestrix/actions/runs/52916057542) succeeded. Resend delivery still requires a verified identity, restricted key and zero-overage confirmation.
@@ -53,6 +53,11 @@ Owner scope on `feat/saas-productization` starts from `b598b8f`. The owner subse
 - Analytics pushed at `26596f75928ef551a3f2afd964fc02b9015ae717`. Revoking administrator access now invalidates outstanding invitations. The invitation and analytics queries share the authenticated cache eviction policy. The browser test selects the exact rehearsal label after adding that label to the pilot results.
 - Linux passed ten beta and workspace checks. Vitest passed 47 cases, production build passed, and local Chromium passed the landing and SaaS onboarding tests. Windows Firefox exited before executing. Verify all three on the final Linux PR. Render reports main, manual deployment and Free. The portfolio remains untouched.
 - The isolated database restored revision 0014 and matching counts. Two and four concurrent synthetic readers completed 24 and 48 reads on a constrained container. Local bytecode preparation targets startup overhead. See the release review for limitations.
+
+### 6-F browser and concurrency follow-up
+- Verified push of `218cf7c9f4c60a565ee9c70d2be639b13cf8311d` with [backend](https://github.com/sujayv26/Orchestrix/actions/runs/53117535843) and [frontend](https://github.com/sujayv26/Orchestrix/actions/runs/53117535920) green. The preceding pilot label failure is resolved.
+- Added an independent verified viewer journey through an invitation, graph read, denied write and denied analytics read. The manager workflow opens a real project, keyboard-selects a dependency and inspects the answer and execution record. Chrome-based local Playwright passed both SaaS cases in 18.8 seconds with disposable PostgreSQL. Windows Firefox and WebKit launch limitations remain local.
+- Concurrent dashboard requests could exhaust four slots. A two-second semaphore wait now absorbs bursts. Six Linux beta tests passed including a one-slot queue and rate-limit regression. Linux mypy passed 179 files and Ruff passed. The SaaS CI fixture permits 1,000 requests per minute because all three engines share one peer. The default remains 180.
 
 ## 2. Status definitions
 
@@ -957,7 +962,7 @@ When metadata becomes known after committing, report it in the completion summar
 
 ## 19. Current next action
 
-Owner publication review only. Keep the repository private, preserve BLK-002 and do not retry live credentials. No further development phase is authorized.
+Phase 6 owner review on the private feature branch. Keep registration closed, preserve BLK-002 and do not retry live credentials. No deployment or merge.
 
 ## 20. Completion and authorization rules
 

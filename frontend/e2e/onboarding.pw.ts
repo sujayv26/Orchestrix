@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { test, expect } from "@playwright/test";
-import { live, signInViaForm, testCode } from "./live-support";
+import { apiWrite, live, register, signInViaForm, testCode } from "./live-support";
 
 test.skip(!live, "Requires disposable PostgreSQL and the private test mailbox.");
 test.use({ trace: "off", screenshot: "off", video: "off" });
@@ -63,7 +63,7 @@ test("verify email, resume onboarding, create projects and recover a verified ac
         });
     };
     await expect(page.getByRole("link", { name: "Projects in Personal workspace" })).toBeVisible();
-    await capture("project");
+    await expect(page.getByRole("heading", { name: "Task progress" })).toBeVisible();
     await page.getByRole("link", { name: "Projects in Personal workspace" }).click();
     await page.getByRole("button", { name: "Record pilot" }).click();
     await capture("pilot");
@@ -107,4 +107,107 @@ test("verify email, resume onboarding, create projects and recover a verified ac
   await expect(page.getByText(/Your password has changed/)).toBeVisible();
   await signInViaForm(page, { email, password: next });
   await expect(page.getByRole("link", { name: /Personal workspace/ })).toBeVisible();
+});
+
+test("invited viewer can trace a blocker but cannot change the plan", async ({
+  page,
+  browser,
+}, info) => {
+  test.skip(process.env.ORCHESTRIX_E2E_SAAS !== "1", "Requires SaaS intake.");
+  test.setTimeout(90000);
+  await page.setViewportSize({ width: 1440, height: 960 });
+  const capture = async (name: string) => {
+    if (info.project.name === "chromium")
+      await page.screenshot({
+        path: "test-results/phase6/" + name + ".png",
+        animations: "disabled",
+        fullPage: true,
+      });
+  };
+  const viewer = await register(page, "Team Reviewer");
+  const manager = await register(page, "Team Manager");
+  await page.goto("/");
+  await signInViaForm(page, manager);
+  await expect(page.getByRole("button", { name: "New workspace" })).toBeVisible();
+  const space = await apiWrite(page.request, "/workspaces", "POST", {
+    name: "Gateway Engineering",
+  });
+  expect(space.status()).toBe(201);
+  const ws = (await space.json()).id;
+  const invite = await apiWrite(page.request, "/beta/spaces/" + ws + "/invite", "POST", {
+    email: viewer.email,
+    role: "viewer",
+  });
+  expect(invite.status()).toBe(204);
+  const project = await apiWrite(page.request, "/workspaces/" + ws + "/projects", "POST", {
+    name: "Checkout integration",
+    status: "active",
+  });
+  expect(project.status()).toBe(201);
+  const api = "/projects/" + (await project.json()).data.id;
+  const url = "/workspaces/" + ws + api;
+  const ids: string[] = [];
+  let version = 1;
+  async function add(path: string, data: object) {
+    const response = await apiWrite(page.request, api + path, "POST", data, {
+      "X-Expected-Project-Version": String(version),
+    });
+    expect(response.status()).toBe(201);
+    const body = await response.json();
+    version = body.meta.project_version;
+    return body.data.id as string;
+  }
+  for (const title of ["Authentication", "Checkout", "Quality Assurance", "Release notes"]) {
+    ids.push(await add("/tasks", { title, status: ids.length ? "todo" : "blocked" }));
+  }
+  for (const i of [0, 1]) {
+    await add("/dependencies", { prerequisite_task_id: ids[i], dependent_task_id: ids[i + 1] });
+  }
+  const note = await apiWrite(page.request, api + "/documents", "POST", {
+    title: "Gateway smoke test",
+    content:
+      "Authentication is blocked by an expired test fixture. Checkout depends on Authentication.",
+  });
+  expect(note.status()).toBe(201);
+  await page.goto(url);
+  await expect(page.getByRole("heading", { name: "Task progress" })).toBeVisible();
+  await expect(
+    page.getByRole("region", { name: "Recent activity" }).getByRole("list"),
+  ).toBeVisible();
+  await capture("project");
+  await page.goto(url + "/dependencies");
+  const graph = page.getByRole("region", { name: "Directed task graph" });
+  await expect(graph.locator(".react-flow__edge")).toHaveCount(2);
+  await graph.getByRole("button", { name: /Authentication/ }).press("Enter");
+  await expect(graph.locator(".dependency-edge-highlight")).toHaveCount(2);
+  await capture("dependencies");
+  await page.goto(url + "/intelligence");
+  await page
+    .getByLabel("Ask about this project")
+    .fill("What happens if Authentication remains blocked?");
+  await page.getByRole("button", { name: "Ask", exact: true }).click();
+  await expect(page.getByRole("region", { name: "Project answer" })).toContainText(
+    "Quality Assurance",
+  );
+  await expect(page.getByRole("list", { name: "Project question execution" })).toBeVisible();
+  await capture("execution");
+  const guest = await browser.newPage({ baseURL: "http://127.0.0.1:5178" });
+  try {
+    await guest.goto("/");
+    await signInViaForm(guest, viewer);
+    await guest.getByRole("button", { name: "Accept invitation" }).click();
+    await expect(guest.getByRole("link", { name: /Gateway Engineering/ })).toBeVisible();
+    expect((await guest.request.get("/api/v1" + api + "/graph")).status()).toBe(200);
+    const rejected = await apiWrite(
+      guest.request,
+      api + "/tasks",
+      "POST",
+      { title: "Denied" },
+      { "X-Expected-Project-Version": String(version) },
+    );
+    expect(rejected.status()).toBe(403);
+    expect((await guest.request.get("/api/v1/beta/analytics?space=" + ws)).status()).toBe(403);
+  } finally {
+    await guest.close();
+  }
 });
