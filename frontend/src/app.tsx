@@ -1,3 +1,4 @@
+import { Inbox } from "@/components/beta";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Network, ArrowRight, CircleAlert, FolderKanban } from "lucide-react";
 import { lazy, Suspense, useEffect } from "react";
@@ -200,6 +201,7 @@ function WorkspacesRoute({ session }: { session: Session }) {
         </Suspense>
       }
     >
+      <Inbox actor={session.id} />
       {query.isError && !query.isFetchNextPageError ? (
         <ResourceError error={query.error} retry={() => void query.refetch()} />
       ) : query.data ? (

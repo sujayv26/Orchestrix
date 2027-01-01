@@ -37,6 +37,10 @@ Owner scope on `feat/saas-productization` starts from `b598b8f`. The owner subse
 - Verified remote `0962f8dc1e0b70b6d55e2b775041bc3ac82b69bf`. [Backend](https://github.com/sujayv26/Orchestrix/actions/runs/52916057504) and [Ubuntu frontend including WebKit](https://github.com/sujayv26/Orchestrix/actions/runs/52916057542) succeeded. Resend delivery still requires a verified identity, restricted key and zero-overage confirmation.
 - New SaaS mode defaults off, forbids the portfolio database, requires verified identities and enforces admission, account and storage caps. Focused Linux authentication, configuration and capacity tests passed 23 cases against disposable PostgreSQL. No change to the hosted service.
 
+### 6-C collaboration
+- Admission pushed at `774e84d0099c58741d659fa20dcb618e84ec4efc`. Added email-bound in-app invitations, role and sender rechecks, authenticated closure and the directory and settings controls. Migration 0012 is additive. Logical workspace deletion revokes access and retains project records.
+- Linux beta, migration and workspace tests passed 38 cases. Linux mypy passed 174 files. Frontend Vitest passed 47 cases. ESLint and types passed after splitting the inbox hook. Browser integration remains to be checked.
+
 ## 2. Status definitions
 
 | Status | Meaning |

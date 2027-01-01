@@ -274,3 +274,17 @@ class TaskDependency(Base):
     prerequisite_task_id: Mapped[UUID]
     dependent_task_id: Mapped[UUID]
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
+
+
+class Invitation(Base):
+    __tablename__ = "workspace_invitations"
+    __table_args__ = (
+        UniqueConstraint("workspace_id", "recipient", name="uq_invite_recipient"),
+        Index("ix_invitation_recipient", "recipient", "expires_at"),
+    )
+    id: Mapped[UUID] = mapped_column(primary_key=True, server_default=func.gen_random_uuid())
+    workspace_id: Mapped[UUID] = mapped_column(ForeignKey("workspaces.id"))
+    sender: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+    recipient: Mapped[bytes] = mapped_column(LargeBinary)
+    role: Mapped[str] = mapped_column(String(30))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))

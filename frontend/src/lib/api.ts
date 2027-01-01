@@ -264,6 +264,13 @@ export function actionError(error: unknown) {
     if (error.kind === "contract")
       return "The server returned an unexpected response. Refresh before trying again.";
     const messages: Record<string, string> = {
+      BETA_FULL: "Registration is at capacity. Please try again later.",
+      INVITATION_LIMIT: "Cancel an invitation before adding another.",
+      WORKSPACES_LIMIT: "You have reached the workspace limit.",
+      MEMBERS_LIMIT: "This workspace is at capacity.",
+      TASKS_LIMIT: "This project has reached its task limit.",
+      PROJECTS_LIMIT: "This workspace has reached its project limit.",
+      EVIDENCE_LIMIT: "This project has reached its evidence storage limit.",
       INVALID_EMAIL_CODE:
         "The code is invalid or expired. Check the email and use the latest code.",
       REGISTRATION_DISABLED: "Registration is closed.",

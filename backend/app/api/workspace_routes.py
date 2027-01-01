@@ -219,6 +219,8 @@ def add_member(
     actor: Actor,
     db: DBSession,
 ) -> MemberView:
+    if request.app.state.browser_security.settings.saas_enabled:
+        raise APIError(403, "INVITATION_REQUIRED")
     change = _change(request, actor)
     with db.begin():
         _locked_admin(db, workspace_id, actor)
