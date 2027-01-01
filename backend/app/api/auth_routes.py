@@ -89,7 +89,14 @@ def register(
     email = _email(request, security, data.email, "register")
     if "\x00" in data.full_name:
         raise APIError(422, "VALIDATION_ERROR")
-    complete(db, security.passwords, email, data)
+    settings = security.settings
+    complete(
+        db,
+        security.passwords,
+        email,
+        data,
+        settings.account_capacity if settings.saas_enabled else None,
+    )
 
 
 @router.post("/reset-password", status_code=204)

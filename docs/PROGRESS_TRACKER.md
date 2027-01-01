@@ -16,7 +16,7 @@
 
 ## Phase 6 recovery ledger
 
-Owner scope on `feat/saas-productization` starts from `b598b8f`. Only 6-A and 6-B are authorized. Preserve manual deployment, restricted registration, private reviewer access and all [release gates](RELEASE_REVIEW.md). No merge, hosting change or new spending.
+Owner scope on `feat/saas-productization` starts from `b598b8f`. The owner subsequently authorized 6-C through 6-F and a review PR, with registration and deployment still closed. Preserve manual deployment, restricted registration, private reviewer access and all [release gates](RELEASE_REVIEW.md). No merge, hosting change or new spending.
 
 ### 6-A | Public entry and walkthrough
 
@@ -32,6 +32,10 @@ Owner scope on `feat/saas-productization` starts from `b598b8f`. Only 6-A and 6-
 - Added Alembic `20261231_0011`, purpose-bound email codes, verified-only recovery and session revocation. Reused sign-in, logout, CSRF, throttling, manager permissions and project transactions. Setup resumes from persisted memberships and projects. The optional sample adds five synthetic tasks, four dependencies and ten audit events. See [account security](SECURITY.md#email-proof-and-recovery) and [local verification](DEVELOPMENT.md#provision-a-local-demonstration-account).
 - Disposable PostgreSQL passed 40 authentication, migration and portfolio checks plus 19 project, configuration and mail checks. Ruff and mypy passed. The frontend build, ESLint and 11 focused Vitest cases passed. Chromium completed the tour, real workspace administration and registration through reset. The interrupted verification case passed in Chromium and Firefox. Local WebKit exited at launch on Windows before executing the case. Check the final branch workflow for Linux WebKit.
 - Next review the branch checks, then obtain approval for a controlled email test using a verified sender and a restricted sending key with zero billable overage. No live mail was sent. Keep registration closed pending security acceptance. Google sign-in is deferred. No authorization for 6-C through 6-F, deployment, visibility changes or merge.
+
+### 6-B acceptance and 6-C admission
+- Verified remote `0962f8dc1e0b70b6d55e2b775041bc3ac82b69bf`. [Backend](https://github.com/sujayv26/Orchestrix/actions/runs/52916057504) and [Ubuntu frontend including WebKit](https://github.com/sujayv26/Orchestrix/actions/runs/52916057542) succeeded. Resend delivery still requires a verified identity, restricted key and zero-overage confirmation.
+- New SaaS mode defaults off, forbids the portfolio database, requires verified identities and enforces admission, account and storage caps. Focused Linux authentication, configuration and capacity tests passed 23 cases against disposable PostgreSQL. No change to the hosted service.
 
 ## 2. Status definitions
 

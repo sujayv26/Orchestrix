@@ -14,7 +14,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from app.core.config import Settings
-from app.models import AuthSession, User
+from app.models import AuthSession, User, VerifiedEmail
 
 _TOKEN = re.compile(r"[A-Za-z0-9_-]{43}")
 _EMAIL = re.compile(r"[a-z0-9!#$%&'*+/=?^_`{|}~.-]+@[a-z0-9-]+(?:\.[a-z0-9-]+)+", re.ASCII)
@@ -101,7 +101,16 @@ def login_user(
     email: str | None,
 ) -> tuple[SafeUser, str] | None:
     user = session.scalar(select(User).where(User.email == email))
-    encoded = user.password_hash if user is not None and user.is_active else None
+    eligible = (
+        user is not None
+        and user.is_active
+        and (
+            not settings.saas_enabled
+            or session.scalar(select(VerifiedEmail.email).where(VerifiedEmail.user_id == user.id))
+            == email
+        )
+    )
+    encoded = user.password_hash if user is not None and eligible else None
     if not passwords.verify(encoded, credentials.password) or user is None or encoded is None:
         return None
     locked = session.scalar(
@@ -153,7 +162,15 @@ def active_session(
         return None
     now = datetime.now(UTC)
     user = session.get(User, record.user_id)
-    if user is None or not user.is_active:
+    if (
+        user is None
+        or not user.is_active
+        or (
+            settings.saas_enabled
+            and session.scalar(select(VerifiedEmail.email).where(VerifiedEmail.user_id == user.id))
+            != user.email
+        )
+    ):
         record.revoked_at = now
         record.revocation_reason = "inactive"
         return None

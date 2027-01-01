@@ -8,7 +8,7 @@ from typing import Annotated, Literal
 
 import httpx
 from pydantic import BaseModel, ConfigDict, Field, SecretStr
-from sqlalchemy import delete, func, select, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
@@ -110,7 +110,11 @@ def issue(db: Session, email: str, purpose: Purpose) -> str | None:
 
 
 def complete(
-    db: Session, passwords: Passwords, email: str, data: VerifiedRegistration | Reset
+    db: Session,
+    passwords: Passwords,
+    email: str,
+    data: VerifiedRegistration | Reset,
+    capacity: int | None = None,
 ) -> None:
     """Consume exactly once in the same transaction as the account change."""
     registering = isinstance(data, VerifiedRegistration)
@@ -128,6 +132,13 @@ def complete(
         if row is None:
             raise APIError(400, "INVALID_EMAIL_CODE")
         if isinstance(data, VerifiedRegistration):
+            if capacity is not None:
+                # Serialize the final slot even when two different codes arrive together.
+                db.execute(text("SELECT pg_advisory_xact_lock(62001)"))
+                if (
+                    db.scalar(select(func.count()).select_from(User).where(User.is_active)) or 0
+                ) >= capacity:
+                    raise APIError(409, "BETA_FULL")
             created = db.scalar(
                 insert(User)
                 .values(

@@ -63,6 +63,19 @@ class Settings(BaseSettings):
         default=None, pattern=r"^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$"
     )
     portfolio_demo: bool = False
+    saas_enabled: bool = False
+    account_capacity: int = Field(default=10, ge=1, le=1000)
+    api_per_minute: int = Field(default=180, ge=1, le=3000)
+    request_bytes: int = Field(default=262144, ge=1024, le=1048576)
+    max_concurrent: int = Field(default=4, ge=1, le=16)
+    database_pool_size: int = Field(default=4, ge=1, le=16)
+    workspaces_per_owner: int = Field(default=3, ge=1, le=100)
+    members_per_workspace: int = Field(default=10, ge=1, le=500)
+    projects_per_workspace: int = Field(default=10, ge=1, le=100)
+    tasks_per_project: int = Field(default=200, ge=1, le=2000)
+    evidence_bytes_per_project: int = Field(default=2000000, ge=1024, le=50000000)
+    platform_admins: frozenset[UUID] = frozenset()
+    excluded_accounts: frozenset[UUID] = frozenset()
     auth_allow_insecure_local_cookies: bool = False
     auth_csrf_secret: SecretStr | None = None
     auth_trusted_origins: tuple[str, ...] = ("http://127.0.0.1:8000", "http://localhost:8000")
@@ -142,8 +155,21 @@ class Settings(BaseSettings):
         if self.auth_csrf_secret is not None and len(self.auth_csrf_secret.get_secret_value()) < 32:
             raise ValueError("CSRF signing secret must have at least 32 characters")
         production = self.environment == "production"
+        if self.saas_enabled:
+            if self.portfolio_demo or self.database_name == "orchestrix_demo":
+                raise ValueError("SaaS requires a separate database")
+            if production and (
+                len(self.auth_trusted_origins) != 1
+                or self.log_level == "DEBUG"
+                or (
+                    (self.auth_registration_enabled or self.auth_recovery_enabled)
+                    and not self.auth_mail_key
+                )
+                or (self.auth_registration_enabled and not self.auth_recovery_enabled)
+            ):
+                raise ValueError("SaaS requires a single HTTPS origin and configured email access")
         if production and (
-            self.auth_registration_enabled
+            (self.auth_registration_enabled and not self.saas_enabled)
             or self.auth_allow_insecure_local_cookies
             or self.auth_csrf_secret is None
         ):

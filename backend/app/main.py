@@ -10,7 +10,7 @@ from starlette.middleware.cors import CORSMiddleware
 
 from app.account_access import mailer
 from app.api.bookmarks import router as bookmark_router
-from app.api.browser_security import BrowserSecurity
+from app.api.browser_security import AttemptLimiter, BrowserSecurity
 from app.api.errors import register_error_handlers
 from app.api.frontend import mount_frontend
 from app.api.operational import router as operational_router
@@ -77,6 +77,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     application.state.browser_security = BrowserSecurity(config)
     application.state.mailer = mailer(config)
     application.state.metrics = Metrics()
+    application.state.inflight = 0
+    application.state.api_limit = AttemptLimiter(60)
     application.state.github = (
         synthetic_integration() if config.portfolio_demo else Integration.configure(config)
     )

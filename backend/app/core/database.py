@@ -54,7 +54,7 @@ class Database:
             url,
             connect_args=connect_args,
             pool_pre_ping=True,
-            pool_size=4,
+            pool_size=settings.database_pool_size,
             max_overflow=1,
             pool_timeout=3,
             hide_parameters=True,
@@ -110,4 +110,12 @@ def get_session(request: Request) -> Iterator[Session]:
     if database is None:
         raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE)
     with database.session() as session:
+        settings = request.app.state.browser_security.settings
+        if settings.saas_enabled:
+            from sqlalchemy import event
+
+            from app.quotas import enforce_storage
+
+            session.info["settings"] = settings
+            event.listen(session, "after_flush", enforce_storage)
         yield session
