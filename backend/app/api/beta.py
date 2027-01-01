@@ -91,6 +91,8 @@ def invite(
 ) -> None:
     with db.begin():
         admin(db, space, actor.id)
+        if identity(data.email) == identity(actor.email):
+            raise APIError(409, "MEMBERSHIP_EXISTS")
         recipient = identity(data.email)
         db.execute(
             delete(Invitation).where(

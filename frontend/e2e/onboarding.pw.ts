@@ -81,7 +81,7 @@ test("verify email, resume onboarding, create projects and recover a verified ac
     await page.getByRole("button", { name: "Workspace analytics" }).click();
     await expect(page.getByText(/1 correct pair/)).toBeVisible();
     await page.getByLabel("Date range").selectOption("7");
-    await expect(page.getByText(/Local rehearsal/)).toBeVisible();
+    await expect(page.getByText("Local rehearsal", { exact: true })).toBeVisible();
     await capture("analytics");
     await page.getByText(/1 correct pair/).scrollIntoViewIfNeeded();
     await capture("pilot-results");

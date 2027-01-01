@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { apiRead, ApiError, id, object, name, list } from "./api";
 export function useInbox(actor: string) {
   return useQuery({
-    queryKey: ["beta-inbox", actor],
+    queryKey: ["authorized", actor, "beta-inbox"],
     retry: false,
     queryFn: async ({ signal }) => {
       try {

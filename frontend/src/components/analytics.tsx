@@ -96,7 +96,9 @@ export function Analytics({ actor, space }: { actor: string; space?: string }) {
   const [metric, setMetric] = useState("active");
   const [open, setOpen] = useState(false);
   const query = useQuery({
-    queryKey: ["measurement", actor, space, range],
+    queryKey: space
+      ? ["authorized", actor, "workspace", space, "measurement", range]
+      : ["authorized", actor, "measurement", range],
     enabled: open,
     retry: false,
     gcTime: 0,
@@ -323,7 +325,9 @@ export function Pilot({ actor, space, admin }: { actor: string; space: string; a
       });
       form.reset();
       setKey(crypto.randomUUID());
-      await client.invalidateQueries({ queryKey: ["measurement", actor] });
+      await client.invalidateQueries({
+        queryKey: ["authorized", actor, "workspace", space, "measurement"],
+      });
     }, "Pair recorded. Thank you for taking part.");
   }
   return (

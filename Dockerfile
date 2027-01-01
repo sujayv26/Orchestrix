@@ -24,6 +24,8 @@ COPY --from=dependencies /srv/.venv .venv
 COPY backend/app app
 COPY backend/migrations migrations
 COPY backend/alembic.ini ./
+# The runtime is read-only. Compile imports at build time to spare cold-start CPU.
+RUN python -m compileall -q -j 2 /srv/app /srv/.venv/lib/python3.11/site-packages
 COPY --from=client /ui/dist web
 ENV ORCHESTRIX_ENVIRONMENT=production PGSSLROOTCERT=/etc/ssl/certs/ca-certificates.crt
 USER 10001:10001

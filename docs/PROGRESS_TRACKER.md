@@ -49,6 +49,11 @@ Owner scope on `feat/saas-productization` starts from `b598b8f`. The owner subse
 - Workflow budgets pushed at `c61e69d256f466604e78b9cc14da2e3a0dca7802`. Migration 0014 adds sample exclusions, optional measurements and an audit time index. Analytics requires an explicit platform grant or active workspace administration. Only admitted production accounts count toward adoption.
 - Linux passed 35 beta and migration tests including synthetic exclusion, private access, deduplication and legacy upgrades. Linux mypy passed 179 files. Vitest passed 47 cases. Frontend build, type check and lint passed. Chromium passed local landing and SaaS onboarding through password reset with the synthetic mailbox. Earlier branch CI caught transient low wordmark contrast during its fade. The landing page now keeps text visible while the orbit animates. Additional CI exercises SaaS onboarding on Linux.
 
+### 6-F local verification
+- Analytics pushed at `26596f75928ef551a3f2afd964fc02b9015ae717`. Revoking administrator access now invalidates outstanding invitations. The invitation and analytics queries share the authenticated cache eviction policy. The browser test selects the exact rehearsal label after adding that label to the pilot results.
+- Linux passed ten beta and workspace checks. Vitest passed 47 cases, production build passed, and local Chromium passed the landing and SaaS onboarding tests. Windows Firefox exited before executing. Verify all three on the final Linux PR. Render reports main, manual deployment and Free. The portfolio remains untouched.
+- The isolated database restored revision 0014 and matching counts. Two and four concurrent synthetic readers completed 24 and 48 reads on a constrained container. Local bytecode preparation targets startup overhead. See the release review for limitations.
+
 ## 2. Status definitions
 
 | Status | Meaning |
