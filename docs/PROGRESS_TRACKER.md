@@ -79,6 +79,14 @@ Work began on `feat/saas-productization` from `b598b8f`. The following entries a
 - The [isolated acceptance rehearsal](RELEASE_REVIEW.md#engineering-acceptance-on-1-january-2027) covered verified PostgreSQL TLS, migrations, two restores, default closure, synthetic exclusions, role checks and concurrent edits. Test-only actors were verified with an in-process inbox, excluded from production aggregation and never sent to a provider.
 - Render reported the earlier restricted deployment and manual settings. No hosted mutation, live AI request, integration credential retry or expenditure. The owner has no sending domain and chose to hold real email and registration. Neon backup configuration, hosted isolation, rollback and real capacity remain unverified. No real adoption or productivity results were collected.
 
+### Hosted deployment recovery on 2 January 2027
+
+- [PR #32](https://github.com/sujayv26/Orchestrix/pull/32) merged documentation head `fc33df339d19bcb93da11b99bcad594d87cb2bf0` as `a6448ea6cd589990dea03430b951eb61b5e91d77` on 1 January. Five documentation files changed. No workflow path matched. The PR #31 runtime and its passing checks still apply.
+- Restored Neon access through the existing named CLI OAuth profile. No reauthentication or new key is needed. The Free project and PostgreSQL 18 endpoint responded over verified TLS. The hosted database remained at `20261229_0010`. No hosted migrations, writes or service changes were made.
+- [Restore and migration evidence](RELEASE_REVIEW.md#neon-rehearsal-on-2-january-2027) covers two local restores from a fresh encrypted logical backup, the clean and populated upgrade paths, limited permissions and the Phase 5 fallback. The temporary copies and key were discarded. No durable backup was created.
+- The owner confirmed Render Free headroom and zero paid overages for this period. The service inventory still showed only the restricted manual deployment. No new spend. The preferred free hostname remains unassigned to this project. Registration, recovery and real mail stay off.
+- **Owner hold.** No image publication or deployment. Resume at the [isolated deployment gates](DEPLOYMENT.md#isolated-deployment-gates) after the owner designates secure storage, separate key custody and retention, and approves image delivery. Do not migrate the demo or reuse its identities. Hosted recovery, pilot capacity, end-to-end authenticated checks, privacy and manual accessibility acceptance remain open. Keep BLK-002 and paid model execution on hold.
+
 ## 2. Status definitions
 
 | Status | Meaning |
