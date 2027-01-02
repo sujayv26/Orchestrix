@@ -6,7 +6,7 @@ import { lazy, Suspense, useEffect } from "react";
 import { Link, Route, Routes, useParams, useSearchParams } from "react-router";
 import { ApplicationFrame } from "@/components/application-frame";
 import { Directory } from "@/components/directories";
-import { SignInForm } from "@/components/session-controls";
+import { SignInForm, GoogleEmailForm } from "@/components/session-controls";
 import { Button } from "@/components/ui/controls";
 import { LoadingState, StateCard } from "@/components/ui/state";
 import { ApiError, isResourceId, type Session, type Workspace } from "@/lib/api";
@@ -99,6 +99,14 @@ function ApplicationRoute({
             Try again
           </Button>
         </StateCard>
+      </ApplicationFrame>
+    );
+  }
+
+  if (search.get("access") === "google" && !params.workspaceId && !missing) {
+    return (
+      <ApplicationFrame title="Confirm email" sessionState="signed-out">
+        <GoogleEmailForm />
       </ApplicationFrame>
     );
   }

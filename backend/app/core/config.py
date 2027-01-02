@@ -91,6 +91,15 @@ class Settings(BaseSettings):
     auth_mail_from: str | None = Field(
         default=None, pattern=r"^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$"
     )
+    google_oauth_enabled: bool = False
+    google_oauth_allowed_emails: frozenset[str] = Field(
+        default_factory=frozenset, repr=False, exclude=True
+    )
+    google_oauth_client_id: str | None = Field(default=None, max_length=256)
+    google_oauth_client_secret: SecretStr | None = Field(
+        default=None, min_length=16, max_length=256, repr=False, exclude=True
+    )
+    google_oauth_redirect_uri: str | None = Field(default=None, max_length=512)
     portfolio_demo: bool = False
     saas_enabled: bool = False
     account_capacity: int = Field(default=10, ge=1, le=1000)
@@ -190,6 +199,34 @@ class Settings(BaseSettings):
         """Validate session policy and require explicit hosted security settings."""
         if self.portfolio_demo and (self.auth_recovery_enabled or self.auth_mail_key):
             raise ValueError("Portfolio email access is disabled")
+        if self.portfolio_demo and self.google_oauth_enabled:
+            raise ValueError("Portfolio Google sign-in is disabled")
+        if self.google_oauth_enabled:
+            if (
+                not self.google_oauth_client_id
+                or not self.google_oauth_client_id.strip()
+                or not self.google_oauth_client_secret
+                or not self.google_oauth_client_secret.get_secret_value().strip()
+                or not self.google_oauth_redirect_uri
+            ):
+                raise ValueError("Google OAuth requires client ID, secret and redirect URI")
+            parsed_redirect = urlsplit(self.google_oauth_redirect_uri)
+            redirect_loopback = parsed_redirect.hostname in {"localhost", "127.0.0.1", "::1"}
+            if (
+                parsed_redirect.scheme not in {"https", "http"}
+                or not parsed_redirect.hostname
+                or parsed_redirect.username is not None
+                or parsed_redirect.path != "/api/v1/auth/google/callback"
+                or f"{parsed_redirect.scheme}://{parsed_redirect.netloc}"
+                not in self.auth_trusted_origins
+                or parsed_redirect.query
+                or parsed_redirect.fragment
+                or (
+                    parsed_redirect.scheme == "http"
+                    and (self.environment == "production" or not redirect_loopback)
+                )
+            ):
+                raise ValueError("Google OAuth redirect URI must be exact HTTPS or local loopback")
         if bool(self.auth_mail_key) != bool(self.auth_mail_from):
             raise ValueError("Configure both the mail sender and the sending key")
         if self.auth_mail_key and (

@@ -14,7 +14,7 @@ from app.analytics import Pair, report
 from app.api.auth_routes import Actor, DBSession
 from app.api.browser_security import Browser
 from app.api.errors import APIError
-from app.auth import normalize_email
+from app.auth import active_session, normalize_email, token_digest
 from app.models import (
     Activity,
     AuthSession,
@@ -50,7 +50,8 @@ class Invite(BaseModel):
 
 
 class Confirm(BaseModel):
-    password: SecretStr = Field(min_length=1, max_length=128)
+    password: SecretStr | None = Field(default=None, min_length=1, max_length=128)
+    google: bool = False
 
 
 def admin(db: DBSession, space: UUID, user: UUID) -> Workspace:
@@ -67,7 +68,7 @@ def identity(email: str) -> bytes:
 
 
 @router.get("/inbox")
-def inbox(actor: Actor, db: DBSession, security: Browser) -> dict[str, object]:
+def inbox(request: Request, actor: Actor, db: DBSession, security: Browser) -> dict[str, object]:
     rows = db.execute(
         select(Invitation, Workspace.name)
         .join(Workspace, Workspace.id == Invitation.workspace_id)
@@ -80,6 +81,10 @@ def inbox(actor: Actor, db: DBSession, security: Browser) -> dict[str, object]:
         .limit(50)
     )
     return {
+        "google": db.scalar(select(User.auth_provider).where(User.id == actor.id)) == "google",
+        "confirmed": security.google.confirmations.get(
+            (token_digest(request.cookies.get(security.session_cookie)) or b"").hex()
+        ),
         "platform": actor.id in security.settings.platform_admins,
         "invites": [{"id": item.id, "name": name, "role": item.role} for item, name in rows],
     }
@@ -151,11 +156,30 @@ def join(invite_id: UUID, actor: Actor, db: DBSession, request: Request) -> None
 
 
 def authenticate(
-    db: DBSession, actor: Actor, data: Confirm, security: Browser, request: Request
+    db: DBSession, actor: Actor, data: Confirm, security: Browser, request: Request, target: str
 ) -> User:
     security.throttle(request, actor.email)
     user = db.scalar(select(User).where(User.id == actor.id, User.is_active).with_for_update())
-    if not user or not security.passwords.verify(user.password_hash, data.password):
+    if user and user.auth_provider == "google":
+        raw = request.cookies.get(security.session_cookie)
+        digest = token_digest(raw)
+        current = active_session(db, raw, security.settings)
+        if (
+            not security.settings.google_oauth_enabled
+            or not data.google
+            or data.password
+            or current is None
+            or current.id != actor.id
+            or digest is None
+            or security.google.confirmations.get(digest.hex(), consume=True) != target
+        ):
+            raise APIError(403, "REAUTH_REQUIRED")
+        return user
+    if (
+        not user
+        or not data.password
+        or not security.passwords.verify(user.password_hash, data.password)
+    ):
         raise APIError(403, "INVALID_CREDENTIALS")
     return user
 
@@ -166,7 +190,7 @@ def close_space(
 ) -> None:
     with db.begin():
         workspace = admin(db, space, actor.id)
-        authenticate(db, actor, data, security, request)
+        authenticate(db, actor, data, security, request, str(space))
         workspace.archived_at = datetime.now(UTC)
         workspace.name = "Deleted workspace"
         workspace.description = None
@@ -191,7 +215,7 @@ def close_account(
     security: Browser,
 ) -> None:
     with db.begin():
-        user = authenticate(db, actor, data, security, request)
+        user = authenticate(db, actor, data, security, request, "account")
         change = WorkspaceChange(actor.id, UUID(request.state.correlation_id))
         spaces = db.scalars(
             select(Workspace)
@@ -221,6 +245,8 @@ def close_account(
         user.email = f"deleted-{uuid4().hex}@invalid"
         user.full_name = "Deleted user"
         user.password_hash = None
+        user.auth_provider = None
+        user.external_subject = None
         user.is_active = False
     security.clear(response)
 

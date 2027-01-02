@@ -1,6 +1,6 @@
 import { Analytics } from "./analytics";
 import { useInbox } from "@/lib/use-inbox";
-import { apiWrite, id, decodeEmpty } from "@/lib/api";
+import { apiWrite, id, decodeEmpty, object, name, invalid } from "@/lib/api";
 import { type FormEvent } from "react";
 import { useAction } from "@/lib/use-action";
 import { Button, Input } from "./ui/controls";
@@ -59,41 +59,90 @@ export function Invite({ actor, space }: { actor: string; space: string }) {
 
 export function Closure({ actor, space }: { actor: string; space?: string }) {
   const action = useAction(actor, space);
+  const inbox = useInbox(actor);
+  const google = inbox.data?.google;
+  const verified = inbox.data?.confirmed === (space ?? "account");
+  const reauthFailed = new URLSearchParams(window.location.search).get("reauth") === "failed";
+  function verify() {
+    void action.run(async () => {
+      const url = await apiWrite(
+        "/auth/google/reauth",
+        "POST",
+        (value) => {
+          const result = new URL(name(object(value).url));
+          if (
+            result.origin !== "https://accounts.google.com" ||
+            result.pathname !== "/o/oauth2/v2/auth"
+          )
+            return invalid();
+          return result.href;
+        },
+        { space },
+      );
+      window.location.assign(url);
+    });
+  }
   const label = space ? "Delete workspace" : "Delete account";
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     void action.run(async () => {
-      await apiWrite(space ? "/beta/spaces/" + id(space) : "/beta/account", "DELETE", decodeEmpty, {
-        password: data.get("password"),
-      });
+      await apiWrite(
+        space ? "/beta/spaces/" + id(space) : "/beta/account",
+        "DELETE",
+        decodeEmpty,
+        google ? { google: true } : { password: data.get("password") },
+      );
       window.location.replace("/");
     });
   }
   return (
-    <Dialog
-      title={label}
-      description={
-        space
-          ? "Everyone loses access immediately. Project content and audit history remain archived."
-          : "This removes your sign-in identity and memberships. Assign another administrator or close any workspace where you are the only admin. Shared contributions and audit history remain."
-      }
-      trigger={<Button variant="secondary">{label}</Button>}
-    >
-      <form onSubmit={submit} className="workflow-form">
-        <label>
-          Current password
-          <Input name="password" type="password" autoComplete="current-password" required />
-        </label>
-        <label>
-          <input type="checkbox" required /> I understand this cannot be undone in the app.
-        </label>
-        <ActionFeedback error={action.error} />
-        <Button type="submit" disabled={action.pending}>
-          Confirm deletion
-        </Button>
-      </form>
-    </Dialog>
+    <>
+      {google && reauthFailed && (
+        <p role="alert">
+          Google could not confirm your identity. Verify again with the same account.
+        </p>
+      )}
+      {google && verified && (
+        <p role="status">Google verified. Open {label} to confirm within three minutes.</p>
+      )}
+      <Dialog
+        title={label}
+        description={
+          space
+            ? "Everyone loses access immediately. Project content and audit history remain archived."
+            : "This removes your sign-in identity and memberships. Assign another administrator or close any workspace where you are the only admin. Shared contributions and audit history remain."
+        }
+        trigger={<Button variant="secondary">{label}</Button>}
+      >
+        <form onSubmit={submit} className="workflow-form">
+          {google ? (
+            <>
+              <p>
+                {verified
+                  ? "Identity verified. Confirm within three minutes or verify again."
+                  : "Verify your Google account, then return here to confirm deletion."}
+              </p>
+              <Button type="button" variant="secondary" onClick={verify} disabled={action.pending}>
+                {verified ? "Verify again" : "Verify with Google"}
+              </Button>
+            </>
+          ) : (
+            <label>
+              Current password
+              <Input name="password" type="password" autoComplete="current-password" required />
+            </label>
+          )}
+          <label>
+            <input type="checkbox" required /> I understand this cannot be undone in the app.
+          </label>
+          <ActionFeedback error={action.error} />
+          <Button type="submit" disabled={action.pending || (google && !verified)}>
+            Confirm deletion
+          </Button>
+        </form>
+      </Dialog>
+    </>
   );
 }
 
@@ -129,8 +178,21 @@ export function Inbox({ actor }: { actor: string }) {
         </div>
       ))}
       <ActionFeedback error={action.error} />
-      <details>
+      <details open={new URLSearchParams(window.location.search).has("reauth") || undefined}>
         <summary>Account and privacy</summary>
+        {inbox.data.google && (
+          <p>
+            Use{" "}
+            <a
+              className="text-action"
+              href="https://accounts.google.com/signin/recovery"
+              rel="noreferrer"
+            >
+              Google account recovery
+            </a>{" "}
+            if you lose access. This account has no Orchestrix password.
+          </p>
+        )}
         <p>
           Verified email, membership, project history and product activity are stored. Workspace
           administrators manage access. Platform administrators see aggregated usage. Deleting your

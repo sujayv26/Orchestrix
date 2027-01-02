@@ -11,6 +11,8 @@ export function useInbox(actor: string) {
           (v) => {
             const data = object(v);
             return {
+              google: data.google === true,
+              confirmed: typeof data.confirmed === "string" ? data.confirmed : null,
               platform: data.platform === true,
               invites: list(data.invites, (entry) => {
                 const i = object(entry);

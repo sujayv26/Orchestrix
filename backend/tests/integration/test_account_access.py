@@ -33,6 +33,7 @@ async def test_email_proof_and_recovery(
         assert (await client.get("/api/v1/auth/options")).json() == {
             "register": True,
             "reset": True,
+            "google": False,
         }
         assert (await write(client, "POST", "/auth/register", body)).status_code == 422
         old = await registration_code(client, email)

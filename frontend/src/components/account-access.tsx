@@ -41,6 +41,26 @@ export default function AccountAccess({ reset }: { reset: boolean }) {
     <section className="surface workflow-panel sign-in-panel">
       <div className="section-label">Workspace access</div>
       <h1>{heading}</h1>
+      {options.data?.google && (
+        <div className="workflow-stack">
+          {reset && (
+            <p>
+              Signed up with Google? Use{" "}
+              <a
+                className="text-action"
+                href="https://accounts.google.com/signin/recovery"
+                rel="noreferrer"
+              >
+                Google account recovery
+              </a>
+              , then sign in again with the same Google account.
+            </p>
+          )}
+          <Button asChild variant="secondary">
+            <a href="/api/v1/auth/google/start">Continue with Google</a>
+          </Button>
+        </div>
+      )}
       {options.isError ? (
         <>
           <p role="alert">Could not check account access.</p>
@@ -50,9 +70,13 @@ export default function AccountAccess({ reset }: { reset: boolean }) {
         </>
       ) : !options.data[purpose] ? (
         <p>
-          {reset
-            ? "Password recovery is unavailable here. Ask the owner for help with private demo access."
-            : "Registration is closed. You can explore the product tour without an account."}
+          {options.data.google
+            ? reset
+              ? "Email and password recovery is unavailable."
+              : "Email and password registration is closed."
+            : reset
+              ? "Password recovery is unavailable here. Ask the owner for help with private demo access."
+              : "Registration is closed. You can explore the product tour without an account."}
         </p>
       ) : step === "done" ? (
         <p role="status">

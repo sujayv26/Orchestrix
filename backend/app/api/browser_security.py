@@ -12,6 +12,7 @@ from fastapi import Depends, HTTPException, Request, Response
 from app.api.errors import APIError
 from app.auth import Passwords, token_digest
 from app.core.config import Settings
+from app.google_oauth import GoogleFlows
 
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 _CSRF_TTL = 1800
@@ -48,12 +49,14 @@ class BrowserSecurity:
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
+        self.google = GoogleFlows()
         self.passwords = Passwords()
         self.limiter = AttemptLimiter(settings.auth_rate_window_seconds)
         self.secure = not settings.auth_allow_insecure_local_cookies
         prefix = "__Host-" if self.secure else ""
         self.session_cookie = f"{prefix}orchestrix_session"
         self.csrf_cookie = f"{prefix}orchestrix_csrf"
+        self.oauth_cookie = f"{prefix}orchestrix_oauth"
         supplied = settings.auth_csrf_secret
         self._key = supplied.get_secret_value().encode() if supplied else token_bytes(32)
 
@@ -95,6 +98,36 @@ class BrowserSecurity:
         self._set_cookie(response, self.session_cookie, token, self.settings.auth_absolute_seconds)
         self._set_cookie(response, self.csrf_cookie, "", 0)
 
+    def set_oauth_state(self, response: Response, payload: str, max_age: int = 600) -> None:
+        signature = digest(self._key, f"oauth:{payload}".encode(), "sha256").hex()
+        response.set_cookie(
+            self.oauth_cookie,
+            f"{payload}.{signature}",
+            max_age=max_age,
+            path="/",
+            secure=self.secure,
+            httponly=True,
+            samesite="lax",
+        )
+
+    def read_oauth_state(self, raw: str | None) -> str | None:
+        if not raw or len(raw) > 1024 or not raw.isascii() or "." not in raw:
+            return None
+        payload, signature = raw.rsplit(".", 1)
+        expected = digest(self._key, f"oauth:{payload}".encode(), "sha256").hex()
+        return payload if compare_digest(signature, expected) else None
+
+    def clear_oauth_state(self, response: Response) -> None:
+        response.set_cookie(
+            self.oauth_cookie,
+            "",
+            max_age=0,
+            path="/",
+            secure=self.secure,
+            httponly=True,
+            samesite="lax",
+        )
+
     def clear(self, response: Response) -> None:
         for cookie in (self.session_cookie, self.csrf_cookie):
             self._set_cookie(response, cookie, "", 0)
@@ -103,6 +136,25 @@ class BrowserSecurity:
         response.set_cookie(
             name, value, max_age=age, path="/", secure=self.secure, httponly=True, samesite="strict"
         )
+
+    def throttle_google(self, request: Request, *, subject: str | None = None) -> None:
+        keys: tuple[tuple[str, str, int], ...]
+        if subject is None:
+            source = request.client.host if request.client else "unknown"
+            keys = (
+                ("all", "", self.settings.auth_global_limit),
+                ("login:source", source, self.settings.auth_login_limit),
+            )
+        else:
+            keys = (
+                (
+                    "google:subject",
+                    sha256(subject.encode()).hexdigest(),
+                    self.settings.auth_login_limit,
+                ),
+            )
+        if not self.limiter.allow(keys):
+            raise HTTPException(429, headers={"Retry-After": str(self.limiter.seconds)})
 
     def throttle(
         self, request: Request, email: str, *, registration: bool = False, issuance: bool = False

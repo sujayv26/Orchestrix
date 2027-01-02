@@ -24,10 +24,17 @@ function renderApplication(path = "/") {
 }
 
 it("protects a direct workspace link and offers native sign-in", async () => {
-  const fetcher = vi.fn().mockResolvedValueOnce(new Response(null, { status: 401 }));
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(new Response(null, { status: 401 }))
+    .mockResolvedValueOnce(Response.json({ register: false, reset: false, google: true }));
   vi.stubGlobal("fetch", fetcher);
   const dispose = renderApplication("/workspaces/1eb5bdfb-5864-4d07-8f1d-dd75d9069671");
   expect(await screen.findByRole("button", { name: "Sign in" })).toBeEnabled();
+  expect(await screen.findByRole("link", { name: "Continue with Google" })).toHaveAttribute(
+    "href",
+    "/api/v1/auth/google/start",
+  );
   expect(screen.queryByRole("link", { name: /review app/i })).not.toBeInTheDocument();
   expect(document.querySelector('a[href^="/app"]')).toBeNull();
   expect(screen.getByRole("img", { name: "Orchestrix" })).toHaveAttribute("data-motion", "intro");
@@ -39,8 +46,9 @@ it("protects a direct workspace link and offers native sign-in", async () => {
   expect(screen.getByLabelText("Password")).toHaveAttribute("type", "text");
   await userEvent.click(reveal);
   expect(screen.getByLabelText("Password")).toHaveAttribute("type", "password");
-  expect(fetcher).toHaveBeenCalledTimes(1);
+  expect(fetcher).toHaveBeenCalledTimes(2);
   expect(fetcher.mock.calls[0]?.[0]).toBe("/api/v1/auth/me");
+  expect(fetcher.mock.calls[1]?.[0]).toBe("/api/v1/auth/options");
   dispose();
 });
 

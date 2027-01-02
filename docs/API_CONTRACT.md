@@ -25,7 +25,7 @@ Links that lack a workspace require a valid session and authorized lookup. A mis
 
 - Business endpoints use /api/v1. All business paths shown below are relative to it. The root operational exceptions are GET /health and GET /ready.
 - Communication format: JSON.
-- Authentication: local email and password with server-managed opaque browser sessions.
+- Authentication: local email and password or optional Google sign-in with server-managed opaque browser sessions.
 - Data validation: Pydantic.
 - Entity identifiers: UUID.
 - Timestamp format: ISO 8601 with timezone information.
@@ -57,7 +57,11 @@ Successful login issues a server-managed opaque session in an `HttpOnly` cookie.
 
 | Method | Endpoint | Purpose |
 |---|---|---|
-| GET | /auth/options | Available actions as boolean `register` and `reset` flags |
+| GET | /auth/options | Available actions as boolean `register`, `reset` and `google` flags |
+| GET | /auth/google/start | Set an attempt cookie and redirect to Google. Disabled returns 403. |
+| GET | /auth/google/callback | Consume state and exchange the code. Redirect to the app, mailbox verification or a safe error. |
+| POST | /auth/google/confirm | Submit a 43-character `code` from the same browser. Returns a local `path`. |
+| POST | /auth/google/reauth | Authenticated SaaS Google account. Send `{}` for account or `{ "space": "<uuid>" }` for workspace. Returns a Google authorization `url`. |
 | POST | /auth/email-code | Request a verification or recovery code |
 | POST | /auth/register | Complete email verification and registration |
 | POST | /auth/reset-password | Replace the password and revoke all sessions |
@@ -810,7 +814,7 @@ All routes below are under `/api/v1/beta`. Require an active verified session. D
 | GET /inbox | Own pending invitations and the separate platform-read flag |
 | POST /spaces/{space}/invite or /cancel | Workspace administrator. Body contains email and role. Returns 204 without confirming registration. |
 | POST /join/{invite_id} | Matching verified recipient. Send an empty JSON object. Returns 204 once. |
-| DELETE /account or /spaces/{space} | JSON password confirmation, plus workspace administrator for space closure. Returns 204. See [retention](SECURITY.md#controlled-saas-boundary). |
+| DELETE /account or /spaces/{space} | JSON password confirmation or `{ "google": true }` with a fresh session-bound proof. Space closure also requires workspace administrator. Returns 204. See [retention](SECURITY.md#controlled-saas-boundary). |
 | GET /analytics?days=30 | Platform grant required. Adding `space` selects only that workspace and requires its administrator. Days must be 7, 30 or 90. [Measurements](SAAS_BETA.md#measurement-dictionary-v1) |
 | POST /spaces/{space}/pilot | Current member. Send consent=true, UUID key, task category, rating 1-5, and manual and assisted objects each with seconds, correct and corrections. Returns 204. Same actor, workspace and key deduplicate. |
 
