@@ -4,6 +4,8 @@ The candidate merged into main in [PR #31](https://github.com/sujayv26/Orchestri
 
 [Landing](beta/landing-1440.png) / [Registration](beta/register.png) / [Verification](beta/verification.png) / [Workspace](beta/workspace.png) / [Project](beta/project.png) / [Dependency graph](beta/dependencies.png) / [Execution](beta/execution.png) / [Workspace analytics](beta/analytics.png) / [Mobile](beta/mobile-analytics.png) / [Comparison form](beta/pilot.png) / [Synthetic calculation](beta/pilot-results.png)
 
+**Deployment hold, 2 January 2027.** The [Neon restore rehearsal](RELEASE_REVIEW.md#neon-rehearsal-on-2-january-2027) used isolated local databases. The owner has paused image publication and deployment pending [backup custody and image delivery decisions](DEPLOYMENT.md#isolated-deployment-gates). Keep the adoption cohort empty and defer invitations, real mail and registration. No hosted pilot size has been established.
+
 ## Three-minute review
 
 1. Follow the [development guide](DEVELOPMENT.md) for PostgreSQL and the [Ubuntu browser workflow](../.github/workflows/frontend-ci.yml) for the private inbox. Use only a disposable database named `orchestrix_test`. Apply Alembic through `20270101_0014`. Start the test factory with `ORCHESTRIX_SAAS_ENABLED=true`. Keep the test inbox out of the runtime image. The second browser pass runs `npm --prefix frontend run test:e2e -- onboarding.pw.ts` with the SaaS flag. The first pass retains the original restricted-mode coverage.
