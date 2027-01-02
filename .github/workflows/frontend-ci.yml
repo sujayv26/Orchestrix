@@ -120,6 +120,15 @@ jobs:
           curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 \
             http://127.0.0.1:8000/ready
           npm --prefix frontend run test:e2e -- onboarding.pw.ts --output=test-results/beta
+          kill "$api_pid"
+          wait "$api_pid" || true
+          # Synthetic provider with a per-process signing key. No OAuth secrets or callback logs.
+          backend/.venv/bin/uvicorn tests.browser_app:google_app --factory --app-dir backend \
+            --host 127.0.0.1 --port 8000 --no-access-log >> "$RUNNER_TEMP/orchestrix-browser-api.log" 2>&1 &
+          api_pid=$!
+          curl --fail --silent --show-error --retry 20 --retry-connrefused --retry-delay 1 \
+            http://127.0.0.1:8000/ready
+          ORCHESTRIX_E2E_GOOGLE=1 npm --prefix frontend run test:e2e -- google.pw.ts --output=test-results/google-browser
       - name: Upload browser reports and screenshots
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@bbbca2ddaa5d8feaa63e36b76fdaad77386f024f # v7.0.0

@@ -19,7 +19,8 @@ from app.core.logging import logger
 from app.models import AuthSession, EmailChallenge, User, VerifiedEmail
 
 Purpose = Literal["register", "reset"]
-Delivery = Callable[[str, Purpose, str], None]
+DeliveryPurpose = Literal["register", "reset", "google"]
+Delivery = Callable[[str, DeliveryPurpose, str], None]
 Code = Annotated[SecretStr, Field(min_length=43, max_length=43)]
 
 
@@ -45,10 +46,10 @@ def mailer(settings: Settings) -> Delivery | None:
     if not key or not sender:
         return None
 
-    def deliver(email: str, purpose: Purpose, code: str) -> None:
+    def deliver(email: str, purpose: DeliveryPurpose, code: str) -> None:
         subject = (
             "Verify your Orchestrix email"
-            if purpose == "register"
+            if purpose != "reset"
             else "Reset your Orchestrix password"
         )
         try:

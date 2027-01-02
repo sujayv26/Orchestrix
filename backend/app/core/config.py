@@ -92,6 +92,9 @@ class Settings(BaseSettings):
         default=None, pattern=r"^[a-zA-Z0-9._+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$"
     )
     google_oauth_enabled: bool = False
+    google_oauth_allowed_emails: frozenset[str] = Field(
+        default_factory=frozenset, repr=False, exclude=True
+    )
     google_oauth_client_id: str | None = Field(default=None, max_length=256)
     google_oauth_client_secret: SecretStr | None = Field(
         default=None, min_length=16, max_length=256, repr=False, exclude=True
@@ -213,6 +216,9 @@ class Settings(BaseSettings):
                 parsed_redirect.scheme not in {"https", "http"}
                 or not parsed_redirect.hostname
                 or parsed_redirect.username is not None
+                or parsed_redirect.path != "/api/v1/auth/google/callback"
+                or f"{parsed_redirect.scheme}://{parsed_redirect.netloc}"
+                not in self.auth_trusted_origins
                 or parsed_redirect.query
                 or parsed_redirect.fragment
                 or (

@@ -12,6 +12,7 @@ from fastapi import Depends, HTTPException, Request, Response
 from app.api.errors import APIError
 from app.auth import Passwords, token_digest
 from app.core.config import Settings
+from app.google_oauth import GoogleFlows
 
 _SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
 _CSRF_TTL = 1800
@@ -48,6 +49,7 @@ class BrowserSecurity:
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
+        self.google = GoogleFlows()
         self.passwords = Passwords()
         self.limiter = AttemptLimiter(settings.auth_rate_window_seconds)
         self.secure = not settings.auth_allow_insecure_local_cookies
@@ -134,6 +136,25 @@ class BrowserSecurity:
         response.set_cookie(
             name, value, max_age=age, path="/", secure=self.secure, httponly=True, samesite="strict"
         )
+
+    def throttle_google(self, request: Request, *, subject: str | None = None) -> None:
+        keys: tuple[tuple[str, str, int], ...]
+        if subject is None:
+            source = request.client.host if request.client else "unknown"
+            keys = (
+                ("all", "", self.settings.auth_global_limit),
+                ("login:source", source, self.settings.auth_login_limit),
+            )
+        else:
+            keys = (
+                (
+                    "google:subject",
+                    sha256(subject.encode()).hexdigest(),
+                    self.settings.auth_login_limit,
+                ),
+            )
+        if not self.limiter.allow(keys):
+            raise HTTPException(429, headers={"Retry-After": str(self.limiter.seconds)})
 
     def throttle(
         self, request: Request, email: str, *, registration: bool = False, issuance: bool = False

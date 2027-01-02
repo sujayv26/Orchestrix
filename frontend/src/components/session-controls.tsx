@@ -2,7 +2,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, LogOut } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { accountOptions, signIn, signOut } from "@/lib/api";
+import { accountOptions, signIn, signOut, apiWrite, name, object, invalid } from "@/lib/api";
 import { endSession, startSession } from "@/lib/queries";
 import { useAction } from "@/lib/use-action";
 import { Button, Input } from "./ui/controls";
@@ -19,8 +19,58 @@ const oauthErrors: Record<string, string> = {
   inactive: "This account is inactive.",
   invalid_state: "Your Google sign-in session expired. Try again.",
   registration_closed: "New account sign-up is closed. Use an invited account.",
-  unverified_email: "Your Google account email must be verified before signing in.",
+  unverified_email:
+    "We could not verify this email. Use a verified Google address or contact the workspace owner.",
 };
+
+export function GoogleEmailForm() {
+  const action = useAction();
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const code = String(new FormData(event.currentTarget).get("code")).trim();
+    void action.run(async () => {
+      const path = await apiWrite(
+        "/auth/google/confirm",
+        "POST",
+        (value) => {
+          const target = name(object(value).path);
+          if (
+            target !== "/" &&
+            !/^\/(workspaces\/[a-f0-9-]{36}\/settings)?\?reauth=verified$/.test(target)
+          )
+            return invalid();
+          return target;
+        },
+        { code },
+      );
+      window.location.replace(path);
+    });
+  }
+  return (
+    <section className="surface workflow-panel sign-in-panel">
+      <h1>Confirm your email</h1>
+      <p>
+        Google does not manage this mailbox. Enter the code sent to your email in this browser
+        within ten minutes of starting sign-in.
+      </p>
+      <form className="workflow-form" onSubmit={submit}>
+        <label>
+          Email code
+          <Input name="code" autoComplete="one-time-code" required minLength={43} maxLength={43} />
+        </label>
+        <Button type="submit" disabled={action.pending || Boolean(action.error)}>
+          Confirm email
+        </Button>
+        {action.error && (
+          <p role="alert">Verification failed. Start again to request a new code.</p>
+        )}
+      </form>
+      <Link className="text-action" to="/?access=signin">
+        Return to sign-in
+      </Link>
+    </section>
+  );
+}
 
 export function SignInForm({ expired }: { expired: boolean }) {
   const client = useQueryClient();
@@ -97,9 +147,9 @@ export function SignInForm({ expired }: { expired: boolean }) {
       </form>
       {options.data?.google && (
         <div className="workflow-actions">
-          <a className="button secondary" href="/api/v1/auth/google/start">
-            Continue with Google
-          </a>
+          <Button asChild variant="secondary">
+            <a href="/api/v1/auth/google/start">Continue with Google</a>
+          </Button>
         </div>
       )}
       <Link className="text-action" to="/?access=reset">

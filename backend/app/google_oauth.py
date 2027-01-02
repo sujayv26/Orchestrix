@@ -1,29 +1,67 @@
 """Google OAuth 2.0 / OpenID Connect authorization code flow with PKCE."""
 
 import base64
-import json
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from hmac import compare_digest
 from secrets import token_urlsafe
+from threading import Lock
 from time import time
+from typing import Generic, TypeVar, cast
 from urllib.parse import urlencode
+from uuid import UUID
 
 import httpx
+from google.auth import exceptions
+from google.auth import transport as google_transport
+from google.oauth2 import id_token as google_token
 from sqlalchemy import func, select, text, update
+from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from app.api.errors import APIError
-from app.auth import SafeUser, normalize_email, token_digest
+from app.auth import SafeUser, normalize_email
 from app.core.config import Settings
 from app.models import AuthSession, User, VerifiedEmail
 
 _AUTH_ENDPOINT = "https://accounts.google.com/o/oauth2/v2/auth"
 _TOKEN_ENDPOINT = "https://oauth2.googleapis.com/token"
-_VALID_ISSUERS = frozenset({"https://accounts.google.com", "accounts.google.com"})
+
 _STATE_TTL_SECONDS = 600
-_CLOCK_SKEW_SECONDS = 60
+T = TypeVar("T")
+
+
+class Pending(Generic[T]):
+    """Bounded single-worker storage. Pop under lock so concurrent callbacks cannot replay."""
+
+    def __init__(self) -> None:
+        self._items: dict[str, tuple[int, T]] = {}
+        self._lock = Lock()
+
+    def put(self, key: str, value: T, expiry: int) -> None:
+        with self._lock:
+            now = time()
+            self._items = {k: v for k, v in self._items.items() if v[0] > now}
+            if len(self._items) >= 4096:
+                raise APIError(429, "RATE_LIMIT_EXCEEDED")
+            self._items[key] = (expiry, value)
+
+    def get(self, key: str, *, consume: bool = False) -> T | None:
+        with self._lock:
+            item = self._items.pop(key, None) if consume else self._items.get(key)
+            return item[1] if item and item[0] > time() else None
+
+
+@dataclass(frozen=True, slots=True)
+class Reauthentication:
+    actor: UUID
+    target: str
+    started: int
+
+    @property
+    def destination(self) -> str:
+        return "/" if self.target == "account" else f"/workspaces/{self.target}/settings"
 
 
 @dataclass(frozen=True, slots=True)
@@ -33,38 +71,8 @@ class OAuthAttempt:
     code_verifier: str
     expires_at: int
 
-    def encode(self) -> str:
-        raw = json.dumps(
-            {
-                "s": self.state,
-                "n": self.nonce,
-                "v": self.code_verifier,
-                "e": self.expires_at,
-            },
-            separators=(",", ":"),
-        ).encode("ascii")
-        return base64.urlsafe_b64encode(raw).decode("ascii").rstrip("=")
-
-    @classmethod
-    def decode(cls, payload: str) -> "OAuthAttempt | None":
-        try:
-            padded = payload + "=" * (-len(payload) % 4)
-            data = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("ascii"))
-        except (ValueError, UnicodeDecodeError):
-            return None
-        if not isinstance(data, dict):
-            return None
-        state, nonce, verifier, exp = data.get("s"), data.get("n"), data.get("v"), data.get("e")
-        if (
-            not isinstance(state, str)
-            or not isinstance(nonce, str)
-            or not isinstance(verifier, str)
-            or not isinstance(exp, int)
-        ):
-            return None
-        if exp < int(time()):
-            return None
-        return cls(state=state, nonce=nonce, code_verifier=verifier, expires_at=exp)
+    session_digest: bytes | None = None
+    reauth: Reauthentication | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -72,11 +80,30 @@ class GoogleIdentity:
     sub: str
     email: str
     full_name: str
+    needs_email: bool
 
 
-def new_attempt() -> OAuthAttempt:
+@dataclass(frozen=True, slots=True)
+class EmailProof:
+    identity: GoogleIdentity
+    attempt: OAuthAttempt
+    digest: bytes
+
+
+class GoogleFlows:
+    def __init__(self) -> None:
+        self.attempts = Pending[OAuthAttempt]()
+        self.challenges = Pending[EmailProof]()
+        self.confirmations = Pending[str]()
+
+
+def new_attempt(
+    session_digest: bytes | None = None, reauth: Reauthentication | None = None
+) -> OAuthAttempt:
     return OAuthAttempt(
         state=token_urlsafe(32),
+        session_digest=session_digest,
+        reauth=reauth,
         nonce=token_urlsafe(32),
         code_verifier=token_urlsafe(48),
         expires_at=int(time()) + _STATE_TTL_SECONDS,
@@ -100,52 +127,68 @@ def authorization_url(settings: Settings, attempt: OAuthAttempt) -> str:
         "code_challenge_method": "S256",
         "prompt": "select_account",
     }
+    if attempt.reauth:
+        params["max_age"] = "0"
     return f"{_AUTH_ENDPOINT}?{urlencode(params)}"
 
 
-def verify_id_token(id_token: str, settings: Settings, expected_nonce: str) -> GoogleIdentity:
-    """Validate OIDC claims from a token received directly from Google over verified TLS."""
-    parts = id_token.split(".")
-    if len(parts) != 3:
-        raise APIError(401, "INVALID_OAUTH_TOKEN")
-    try:
-        padded = parts[1] + "=" * (-len(parts[1]) % 4)
-        claims = json.loads(base64.urlsafe_b64decode(padded.encode("ascii")).decode("utf-8"))
-    except (ValueError, UnicodeDecodeError):
-        raise APIError(401, "INVALID_OAUTH_TOKEN") from None
-    if not isinstance(claims, dict):
-        raise APIError(401, "INVALID_OAUTH_TOKEN")
+@dataclass(frozen=True)
+class CertificateResponse:
+    status: int
+    data: bytes
 
-    iss = claims.get("iss")
-    aud = claims.get("aud")
-    exp = claims.get("exp")
+
+def verify_id_token(
+    token: str, settings: Settings, attempt: OAuthAttempt, client: httpx.Client
+) -> GoogleIdentity:
+    """Use Google's verifier and its fixed certificate endpoint over our bounded HTTP client."""
+
+    def certificates(url: str, method: str = "GET") -> CertificateResponse:
+        response = client.request(method, url)
+        return CertificateResponse(response.status_code, response.content)
+
+    audience = settings.google_oauth_client_id
+    if not audience:
+        raise APIError(403, "GOOGLE_AUTH_DISABLED")
+    try:
+        claims = google_token.verify_oauth2_token(  # type: ignore[no-untyped-call]
+            token, cast(google_transport.Request, certificates), audience=audience
+        )
+    except (exceptions.GoogleAuthError, ValueError, TypeError, KeyError, AttributeError):
+        raise APIError(401, "INVALID_OAUTH_TOKEN") from None
     nonce = claims.get("nonce")
     sub = claims.get("sub")
+    exp = claims.get("exp")
+    if (
+        claims.get("aud") != audience
+        or claims.get("azp", audience) != audience
+        or type(exp) is not int
+        or exp <= time()
+        or not isinstance(nonce, str)
+        or not nonce.isascii()
+        or not compare_digest(nonce, attempt.nonce)
+        or not isinstance(sub, str)
+        or not sub.isascii()
+        or not sub.isprintable()
+        or not sub
+        or sub.strip() != sub
+        or len(sub) > 255
+    ):
+        raise APIError(401, "INVALID_OAUTH_TOKEN")
+    if attempt.reauth:
+        auth_time = claims.get("auth_time")
+        if type(auth_time) is not int or not attempt.reauth.started <= auth_time <= time() + 30:
+            raise APIError(403, "REAUTH_REQUIRED")
     raw_email = claims.get("email")
-    verified = claims.get("email_verified")
-
-    now = int(time())
-    if iss not in _VALID_ISSUERS or aud != settings.google_oauth_client_id:
-        raise APIError(401, "INVALID_OAUTH_TOKEN")
-    if not isinstance(exp, (int, float)) or exp + _CLOCK_SKEW_SECONDS < now:
-        raise APIError(401, "INVALID_OAUTH_TOKEN")
-    if not isinstance(nonce, str) or not compare_digest(nonce, expected_nonce):
-        raise APIError(401, "INVALID_OAUTH_TOKEN")
-    if verified is not True:
-        raise APIError(403, "EMAIL_NOT_VERIFIED")
-    if not isinstance(sub, str) or not sub.strip() or len(sub) > 255:
-        raise APIError(401, "INVALID_OAUTH_TOKEN")
     email = normalize_email(raw_email) if isinstance(raw_email, str) else None
-    if email is None:
-        raise APIError(401, "INVALID_OAUTH_TOKEN")
-
+    if not email or claims.get("email_verified") is not True:
+        raise APIError(403, "EMAIL_NOT_VERIFIED")
+    domain = email.rsplit("@", 1)[1]
+    hosted = claims.get("hd")
+    authoritative = domain == "gmail.com" or (isinstance(hosted, str) and hosted.lower() == domain)
     raw_name = claims.get("name")
-    full_name = (
-        raw_name.replace("\x00", "").strip()[:150]
-        if isinstance(raw_name, str) and raw_name.replace("\x00", "").strip()
-        else email.split("@", 1)[0][:150]
-    )
-    return GoogleIdentity(sub=sub.strip(), email=email, full_name=full_name)
+    name = raw_name.replace("\x00", "").strip() if isinstance(raw_name, str) else ""
+    return GoogleIdentity(sub, email, (name or email.split("@")[0])[:150], not authoritative)
 
 
 def exchange_code(
@@ -178,19 +221,19 @@ def exchange_code(
             )
             response.raise_for_status()
             payload = response.json()
+            token = payload.get("id_token") if isinstance(payload, dict) else None
+            if not isinstance(token, str):
+                raise APIError(401, "INVALID_OAUTH_TOKEN")
+            return verify_id_token(token, settings, attempt, client)
     except (httpx.HTTPError, ValueError):
         raise APIError(502, "OAUTH_EXCHANGE_FAILED") from None
-    id_token = payload.get("id_token") if isinstance(payload, dict) else None
-    if not isinstance(id_token, str):
-        raise APIError(401, "INVALID_OAUTH_TOKEN")
-    return verify_id_token(id_token, settings, attempt.nonce)
 
 
 def complete_google_login(
     session: Session,
     settings: Settings,
     identity: GoogleIdentity,
-    old_token: str | None,
+    old_digest: bytes | None,
 ) -> tuple[SafeUser, str]:
     """Resolve or provision a Google-backed user and issue a standard opaque session."""
     user = session.scalar(
@@ -212,24 +255,30 @@ def complete_google_login(
             )
             if active_count >= settings.account_capacity:
                 raise APIError(409, "BETA_FULL")
-        user = User(
-            email=identity.email,
-            full_name=identity.full_name,
-            password_hash=None,
-            auth_provider="google",
-            external_subject=identity.sub,
+        user = session.scalar(
+            insert(User)
+            .values(
+                email=identity.email,
+                full_name=identity.full_name,
+                password_hash=None,
+                auth_provider="google",
+                external_subject=identity.sub,
+            )
+            .on_conflict_do_nothing()
+            .returning(User)
         )
-        session.add(user)
-        session.flush()
+        if user is None:
+            raise APIError(409, "ACCOUNT_CONFLICT")
         session.add(VerifiedEmail(user_id=user.id, email=identity.email))
     else:
         if not user.is_active:
             raise APIError(403, "ACCOUNT_INACTIVE")
-        if session.get(VerifiedEmail, user.id) is None and user.email == identity.email:
+        if user.email != identity.email:
+            raise APIError(409, "ACCOUNT_CONFLICT")
+        if session.get(VerifiedEmail, user.id) is None:
             session.add(VerifiedEmail(user_id=user.id, email=user.email))
 
     now = datetime.now(UTC)
-    old_digest = token_digest(old_token)
     if old_digest is not None:
         session.execute(
             update(AuthSession)

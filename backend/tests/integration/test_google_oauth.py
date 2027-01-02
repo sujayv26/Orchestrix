@@ -1,10 +1,8 @@
 """Integration tests for Google OAuth start/callback lifecycle against PostgreSQL."""
 
-import base64
-import json
 from time import time
 from urllib.parse import parse_qs, urlsplit
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 import httpx
 import pytest
@@ -16,9 +14,12 @@ from sqlalchemy.orm import Session
 from app.core.config import Settings
 from app.main import create_app
 from app.models import AuthSession, User, VerifiedEmail
+from tests.google_provider import GoogleProvider
 from tests.integration.api_helpers import (
     ORIGIN,
     BrowserClient,
+    create_project,
+    create_workspace,
     credentials,
     registration_code,
     write,
@@ -36,10 +37,7 @@ def anyio_backend() -> str:
     return "asyncio"
 
 
-def _fake_id_token(claims: dict[str, object]) -> str:
-    header = base64.urlsafe_b64encode(b'{"alg":"RS256","typ":"JWT"}').decode().rstrip("=")
-    payload = base64.urlsafe_b64encode(json.dumps(claims).encode()).decode().rstrip("=")
-    return f"{header}.{payload}.signature"
+provider = GoogleProvider()
 
 
 def _google_settings(settings: Settings, *, register: bool) -> Settings:
@@ -57,8 +55,10 @@ def _google_settings(settings: Settings, *, register: bool) -> Settings:
 
 def _mock_google(sub: str, email: str, name: str, nonce_box: list[str]) -> httpx.MockTransport:
     def handler(request: httpx.Request) -> httpx.Response:
+        if request.method == "GET":
+            return provider.certificates(request)
         assert str(request.url) == "https://oauth2.googleapis.com/token"
-        token = _fake_id_token(
+        token = provider.sign(
             {
                 "iss": "https://accounts.google.com",
                 "aud": CLIENT_ID,
@@ -68,6 +68,8 @@ def _mock_google(sub: str, email: str, name: str, nonce_box: list[str]) -> httpx
                 "email": email,
                 "email_verified": True,
                 "name": name,
+                "auth_time": int(time()),
+                "hd": email.split("@")[1] if name != "Third party" else None,
             }
         )
         return httpx.Response(200, json={"id_token": token})
@@ -154,9 +156,7 @@ async def test_google_oauth_signup_login_rotation_and_conflict(
         assert client.cookies.get(COOKIE) != first_token
 
         with Session(migrated_engine) as db:
-            sessions = db.scalars(
-                select(AuthSession).where(AuthSession.user_id == user.id)
-            ).all()
+            sessions = db.scalars(select(AuthSession).where(AuthSession.user_id == user.id)).all()
             assert len(sessions) == 2
             assert sum(1 for s in sessions if s.revocation_reason == "rotation") == 1
 
@@ -207,3 +207,137 @@ async def test_google_oauth_blocks_silent_link_and_closed_registration(
         )
         assert rejected.status_code == 303
         assert rejected.headers["location"] == "/?access=signin&oauth_error=registration_closed"
+
+
+async def _callback(client: BrowserClient, nonce: list[str], *, target: str = "") -> httpx.Response:
+    if target:
+        payload = {} if target == "account" else {"space": target}
+        auth = await write(client, "POST", "/auth/google/reauth", payload)
+        assert auth.status_code == 200
+        url = auth.json()["url"]
+    else:
+        auth = await client.get("/api/v1/auth/google/start")
+        assert auth.status_code == 302
+        url = auth.headers["location"]
+    query = parse_qs(urlsplit(url).query)
+    if target:
+        assert query["max_age"] == ["0"]
+    nonce[0] = query["nonce"][0]
+    return await client.get(
+        "/api/v1/auth/google/callback", params={"code": "offline", "state": query["state"][0]}
+    )
+
+
+async def test_mailbox_proof_bound_to_browser_and_one_time(plan_database: Settings) -> None:
+    email = credentials()["email"]
+    nonce = [""]
+    app = create_app(_google_settings(plan_database, register=True))
+    app.state.google_oauth_transport = _mock_google("external", email, "Third party", nonce)
+    path = "/auth/google/confirm"
+    async with app.router.lifespan_context(app), BrowserClient(app) as client:
+        delivery = app.state.mailer
+        app.state.mailer = None
+        assert "unverified_email" in (await _callback(client, nonce)).headers["location"]
+        app.state.mailer = delivery
+        assert (await _callback(client, nonce)).headers["location"] == "/?access=google"
+        assert (await client.get("/api/v1/auth/me")).status_code == 401
+        code = {"code": client.inbox[email, "google"]}
+        async with BrowserClient(app) as other:
+            assert (await write(other, "POST", path, code)).status_code == 400
+        assert (await client.post("/api/v1" + path, json=code)).status_code == 403
+        assert (await write(client, "POST", path, code)).status_code == 200
+        assert (await client.get("/api/v1/auth/me")).json()["email"] == email
+        assert (await write(client, "POST", path, code)).status_code == 400
+
+
+async def test_google_recovery_isolation_and_bound_closure(plan_database: Settings) -> None:
+    email = credentials()["email"]
+    nonce = [""]
+    config = _google_settings(plan_database, register=True).model_copy(
+        update={
+            "saas_enabled": True,
+            "auth_recovery_enabled": True,
+            "auth_login_limit": 50,
+        }
+    )
+    app = create_app(config)
+
+    def provider_for(subject: str, address: str) -> None:
+        app.state.google_oauth_transport = _mock_google(subject, address, "Reviewer", nonce)
+
+    async with app.router.lifespan_context(app), BrowserClient(app) as client:
+        provider_for("alice", email)
+        assert (await _callback(client, nonce)).headers["location"] == "/"
+        actor = (await client.get("/api/v1/auth/me")).json()
+        space = await create_workspace(client)
+        project = (await create_project(client, space)).json()["data"]["id"]
+        assert (
+            await write(client, "POST", "/auth/email-code", {"email": email, "purpose": "reset"})
+        ).status_code == 204
+        assert (email, "reset") not in client.inbox
+        assert (await write(client, "POST", "/auth/logout")).status_code == 204
+        assert (await client.get("/api/v1/auth/me")).status_code == 401
+        provider_for("alice", credentials()["email"])
+        assert "account_conflict" in (await _callback(client, nonce)).headers["location"]
+        provider_for("alice", email)
+        assert (await _callback(client, nonce)).headers["location"] == "/"
+        assert (await client.get("/api/v1/auth/me")).json() == actor
+        close = {"google": True}
+        account = "/beta/account"
+        assert (await write(client, "DELETE", account, close)).status_code == 403
+        assert (await client.post("/api/v1/auth/google/reauth", json={})).status_code == 403
+        provider_for("bob", credentials()["email"])
+        assert (
+            "reauth=failed"
+            in (await _callback(client, nonce, target="account")).headers["location"]
+        )
+        async with BrowserClient(app) as other:
+            assert (await _callback(other, nonce)).headers["location"] == "/"
+            assert (await other.get(f"/api/v1/projects/{project}")).status_code == 404
+            assert (await other.get(f"/api/v1/workspaces/{space}")).status_code == 404
+            provider_for("alice", email)
+            assert (await _callback(other, nonce)).headers["location"] == "/"
+            assert (
+                "verified" in (await _callback(client, nonce, target="account")).headers["location"]
+            )
+            assert (await write(other, "DELETE", account, close)).status_code == 403
+            assert (await write(client, "DELETE", account, close)).status_code == 409
+            assert (await write(client, "DELETE", account, close)).status_code == 403
+            workspace = f"/beta/spaces/{space}"
+            assert (
+                "verified"
+                in (await _callback(client, nonce, target=str(space))).headers["location"]
+            )
+            assert (await write(client, "DELETE", account, close)).status_code == 403
+            assert (
+                "verified"
+                in (await _callback(client, nonce, target=str(space))).headers["location"]
+            )
+            assert (await write(client, "DELETE", workspace, close)).status_code == 204
+            assert (
+                "verified" in (await _callback(client, nonce, target="account")).headers["location"]
+            )
+            assert (await write(client, "DELETE", account, close)).status_code == 204
+            assert (await other.get("/api/v1/auth/me")).status_code == 401
+            with Session(app.state.database.engine) as db:
+                user = db.get(User, UUID(actor["id"]))
+                assert user and not user.is_active and not user.external_subject
+                assert not user.auth_provider and not db.get(VerifiedEmail, user.id)
+
+
+async def test_google_allowlist_and_limit(plan_database: Settings) -> None:
+    nonce = [""]
+    settings = _google_settings(plan_database, register=True).model_copy(
+        update={
+            "google_oauth_allowed_emails": frozenset({"allowed@example.test"}),
+            "auth_login_limit": 2,
+        }
+    )
+    app = create_app(settings)
+    app.state.google_oauth_transport = _mock_google(
+        "other", "outsider@example.test", "Other", nonce
+    )
+    async with app.router.lifespan_context(app), BrowserClient(app) as client:
+        assert "failed" in (await _callback(client, nonce)).headers["location"]
+        assert (await client.get("/api/v1/auth/me")).status_code == 401
+        assert (await client.get("/api/v1/auth/google/start")).status_code == 429
