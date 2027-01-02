@@ -1,19 +1,40 @@
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowRight, LogOut } from "lucide-react";
 import { useId, useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
-import { signIn, signOut } from "@/lib/api";
+import { Link, useNavigate, useSearchParams } from "react-router";
+import { accountOptions, signIn, signOut } from "@/lib/api";
 import { endSession, startSession } from "@/lib/queries";
 import { useAction } from "@/lib/use-action";
 import { Button, Input } from "./ui/controls";
 import { Dialog } from "./ui/dialog";
 import { ActionFeedback } from "./ui/state";
 
+const oauthErrors: Record<string, string> = {
+  account_conflict:
+    "An account with this email already exists. Sign in with your password instead.",
+  beta_full: "Sign-up is currently full.",
+  cancelled: "Google sign-in was cancelled.",
+  disabled: "Google sign-in is not enabled on this server.",
+  failed: "Google sign-in could not be completed. Try again.",
+  inactive: "This account is inactive.",
+  invalid_state: "Your Google sign-in session expired. Try again.",
+  registration_closed: "New account sign-up is closed. Use an invited account.",
+  unverified_email: "Your Google account email must be verified before signing in.",
+};
+
 export function SignInForm({ expired }: { expired: boolean }) {
   const client = useQueryClient();
   const action = useAction();
   const base = useId();
   const [visible, setVisible] = useState(false);
+  const [search] = useSearchParams();
+  const options = useQuery({
+    queryKey: ["access-options"],
+    queryFn: ({ signal }) => accountOptions(signal),
+    retry: false,
+  });
+  const oauthError = search.get("oauth_error");
+  const oauthMessage = oauthError ? (oauthErrors[oauthError] ?? oauthErrors.failed) : null;
 
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -36,6 +57,7 @@ export function SignInForm({ expired }: { expired: boolean }) {
       <h1 id={base + "-title"}>{expired ? "Your session expired" : "Welcome back"}</h1>
       <p className="workflow-muted">Sign in to explore dependencies and review changes.</p>
       {expired && <p role="status">Sign in again to return to this page.</p>}
+      {oauthMessage && <p role="alert">{oauthMessage}</p>}
       <form className="workflow-form" onSubmit={submit}>
         <label htmlFor={base + "-email"}>Email</label>
         <Input
@@ -73,6 +95,13 @@ export function SignInForm({ expired }: { expired: boolean }) {
           </Button>
         </div>
       </form>
+      {options.data?.google && (
+        <div className="workflow-actions">
+          <a className="button secondary" href="/api/v1/auth/google/start">
+            Continue with Google
+          </a>
+        </div>
+      )}
       <Link className="text-action" to="/?access=reset">
         Forgot password?
       </Link>

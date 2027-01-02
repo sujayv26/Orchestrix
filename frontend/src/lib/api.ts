@@ -223,9 +223,10 @@ export function accountOptions(signal: AbortSignal) {
   return read(
     "/auth/options",
     (value) => {
-      const { register, reset } = object(value);
+      const { register, reset, google } = object(value);
       if (typeof register !== "boolean" || typeof reset !== "boolean") return invalid();
-      return { register, reset };
+      if (google !== undefined && typeof google !== "boolean") return invalid();
+      return { register, reset, google: Boolean(google) };
     },
     signal,
   );

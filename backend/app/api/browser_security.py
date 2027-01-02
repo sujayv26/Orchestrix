@@ -54,6 +54,7 @@ class BrowserSecurity:
         prefix = "__Host-" if self.secure else ""
         self.session_cookie = f"{prefix}orchestrix_session"
         self.csrf_cookie = f"{prefix}orchestrix_csrf"
+        self.oauth_cookie = f"{prefix}orchestrix_oauth"
         supplied = settings.auth_csrf_secret
         self._key = supplied.get_secret_value().encode() if supplied else token_bytes(32)
 
@@ -94,6 +95,36 @@ class BrowserSecurity:
     def set_session(self, response: Response, token: str) -> None:
         self._set_cookie(response, self.session_cookie, token, self.settings.auth_absolute_seconds)
         self._set_cookie(response, self.csrf_cookie, "", 0)
+
+    def set_oauth_state(self, response: Response, payload: str, max_age: int = 600) -> None:
+        signature = digest(self._key, f"oauth:{payload}".encode(), "sha256").hex()
+        response.set_cookie(
+            self.oauth_cookie,
+            f"{payload}.{signature}",
+            max_age=max_age,
+            path="/",
+            secure=self.secure,
+            httponly=True,
+            samesite="lax",
+        )
+
+    def read_oauth_state(self, raw: str | None) -> str | None:
+        if not raw or len(raw) > 1024 or not raw.isascii() or "." not in raw:
+            return None
+        payload, signature = raw.rsplit(".", 1)
+        expected = digest(self._key, f"oauth:{payload}".encode(), "sha256").hex()
+        return payload if compare_digest(signature, expected) else None
+
+    def clear_oauth_state(self, response: Response) -> None:
+        response.set_cookie(
+            self.oauth_cookie,
+            "",
+            max_age=0,
+            path="/",
+            secure=self.secure,
+            httponly=True,
+            samesite="lax",
+        )
 
     def clear(self, response: Response) -> None:
         for cookie in (self.session_cookie, self.csrf_cookie):

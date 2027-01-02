@@ -1,8 +1,10 @@
 """Cookie-based authentication endpoints and current-user dependency."""
 
+from hmac import compare_digest
 from typing import Annotated
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response
+from fastapi.responses import RedirectResponse
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
@@ -18,6 +20,13 @@ from app.auth import (
 )
 from app.core.database import get_session
 from app.core.logging import logger
+from app.google_oauth import (
+    OAuthAttempt,
+    authorization_url,
+    complete_google_login,
+    exchange_code,
+    new_attempt,
+)
 
 router = APIRouter(prefix="/auth", tags=["authentication"])
 DBSession = Annotated[Session, Depends(get_session)]
@@ -54,7 +63,72 @@ def access_options(request: Request, security: Browser) -> dict[str, bool]:
     return {
         "register": enabled and security.settings.auth_registration_enabled,
         "reset": enabled and security.settings.auth_recovery_enabled,
+        "google": security.settings.google_oauth_enabled and not security.settings.portfolio_demo,
     }
+
+
+def _oauth_redirect(security: Browser, error: str | None = None) -> RedirectResponse:
+    target = f"/?access=signin&oauth_error={error}" if error else "/"
+    redirect = RedirectResponse(url=target, status_code=303)
+    security.clear_oauth_state(redirect)
+    return redirect
+
+
+@router.get("/google/start")
+def google_start(request: Request, security: Browser) -> RedirectResponse:
+    if not security.settings.google_oauth_enabled or security.settings.portfolio_demo:
+        raise APIError(403, "GOOGLE_AUTH_DISABLED")
+    security.throttle(request, "google:start")
+    attempt = new_attempt()
+    redirect = RedirectResponse(url=authorization_url(security.settings, attempt), status_code=302)
+    security.set_oauth_state(redirect, attempt.encode())
+    return redirect
+
+
+@router.get("/google/callback")
+def google_callback(
+    request: Request,
+    security: Browser,
+    db: DBSession,
+    code: str | None = None,
+    state: str | None = None,
+    error: str | None = None,
+) -> RedirectResponse:
+    if not security.settings.google_oauth_enabled or security.settings.portfolio_demo:
+        return _oauth_redirect(security, "disabled")
+    if error is not None or not code or not state:
+        return _oauth_redirect(security, "cancelled")
+    security.throttle(request, "google:callback")
+    signed = security.read_oauth_state(request.cookies.get(security.oauth_cookie))
+    attempt = OAuthAttempt.decode(signed) if signed else None
+    if attempt is None or not compare_digest(state, attempt.state):
+        return _oauth_redirect(security, "invalid_state")
+    try:
+        transport = getattr(request.app.state, "google_oauth_transport", None)
+        identity = exchange_code(security.settings, code, attempt, transport=transport)
+        with db.begin():
+            actor, token = complete_google_login(
+                db,
+                security.settings,
+                identity,
+                request.cookies.get(security.session_cookie),
+            )
+    except APIError as exc:
+        mapping = {
+            "ACCOUNT_CONFLICT": "account_conflict",
+            "ACCOUNT_INACTIVE": "inactive",
+            "BETA_FULL": "beta_full",
+            "EMAIL_NOT_VERIFIED": "unverified_email",
+            "REGISTRATION_DISABLED": "registration_closed",
+        }
+        return _oauth_redirect(security, mapping.get(exc.code, "failed"))
+    redirect = _oauth_redirect(security)
+    security.set_session(redirect, token)
+    logger.info(
+        "security.google_login",
+        extra={"correlation_id": request.state.correlation_id, "user_id": str(actor.id)},
+    )
+    return redirect
 
 
 def _email(
