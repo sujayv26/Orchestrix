@@ -383,3 +383,11 @@ uv run --no-sync python -m tests.evaluation.runner --profile semantic
 ```
 
 The commands write `backend/test-results/ai-evaluation-core.json` or `backend/test-results/ai-evaluation-semantic.json` by default. Pass `--output` to choose a location. Both use the mock planner and test manager review. The optional profile adds real local embeddings and requires the provisioned pgvector extension. The report records quality observations separately from failed guarantees and includes timings and reproducibility metadata. [Methodology and sample sizes](TESTING_STRATEGY.md#milestone-35-offline-evaluation)
+
+## Local Google sign-in
+
+Use a dedicated local PostgreSQL database and a single API worker with `--no-access-log`. Keep the portfolio off. Register the exact web callback `http://127.0.0.1:5173/api/v1/auth/google/callback` and include `http://127.0.0.1:5173` in the trusted origins for the Vite proxy. Use loopback cookies only for local HTTP.
+
+Set the backend-only `ORCHESTRIX_GOOGLE_OAUTH_*` fields from [.env.example](../backend/.env.example) through private environment configuration. Set `ALLOWED_EMAILS` to a JSON array containing only the approved lowercase address before enabling local registration for the first login. An empty array does not restrict admission. Leave mail unconfigured for a Google-only trial. Native registration then remains unavailable. Restore registration to false after provisioning. Never add a secret to the frontend or a tracked file.
+
+For offline browser checks use the disposable migrated `orchestrix_test` database, testing environment, no credentials for Google or mail, and `uv run --locked uvicorn tests.browser_app:google_app --factory --host 127.0.0.1 --port 8000 --no-access-log` from backend. From frontend set `$env:ORCHESTRIX_E2E_GOOGLE='1'` and run `npm run test:e2e -- google.pw.ts`. The test uses an ephemeral signing key and synthetic accounts. Never expose the test factory publicly.
