@@ -92,7 +92,8 @@ Work began on `feat/saas-productization` from `b598b8f`. The following entries a
 - [PR #33](https://github.com/sujayv26/Orchestrix/pull/33) merged at `b27f7c62a108de5a5685366c28c2d97db97a51f4`. Only documentation changed. No CI workflow path matched.
 - `bc27b93` updated the README, retained Royal Orbit and refined six original diagrams. GitHub rendered 26 image elements. All decoded in local light and dark previews at 320, 375 and 920 pixels without horizontal overflow. Both linked CI runs reported success on `102a158`. No runtime code changed.
 - [Single-service plan](DEPLOYMENT.md#single-service-consolidation) supersedes the proposed second service. Verified the Render project, ungrouped service, paused Blueprint, current Neon capacity and [archived image](RELEASE_REVIEW.md#container-and-host-recheck). [Google identity](SAAS_BETA.md#google-sign-in-feasibility) remains a design assessment. No move, source change, backup upload, registration, image publication or deployment occurred. New spending was zero.
-- Resume with current billing counters, private storage and separate key custody, 30-day expiry policy, image distribution approval and a safe transition plan. Keep publication and deployment on hold. The existing service and demo data remain protected. No user activity or productivity was inferred.
+- The owner verified January 2027 GitHub zero-spend controls and sufficient personal OneDrive capacity. No registry publication, backup upload or account setting change was authorized by these confirmations.
+- Resume with workspace-specific Render usage, separate key custody, 30-day retention and deletion rules, private image distribution approval and a safe transition plan. Keep publication, deployment and registration on hold. The existing service and demo data remain protected. No user activity or productivity was inferred.
 
 ## 2. Status definitions
 
